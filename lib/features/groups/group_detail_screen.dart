@@ -13,6 +13,9 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../attachments/attachment_providers.dart';
+import '../attachments/data/attachment_repository.dart';
+import '../attachments/ui/attachment_list.dart';
 import '../exams/ui/exams_card.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
@@ -513,6 +516,11 @@ class GroupDetailScreen extends ConsumerWidget {
                     onAddNote: archived
                         ? null
                         : () => _addGroupNote(context, ref, group, students),
+                  ),
+                  const SizedBox(height: AppSpacing.large),
+                  AttachmentsCard(
+                    scope: GroupAttachments(group.id),
+                    readOnly: archived,
                   ),
                 ],
               ),
@@ -1071,6 +1079,7 @@ class GroupDetailScreen extends ConsumerWidget {
           students: result.notInSource,
           sourceName: source.name,
         );
+        if (removed > 0) await ref.read(documentGarbageCollectorProvider)();
       }
 
       final parts = [

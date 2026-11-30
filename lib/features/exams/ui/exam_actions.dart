@@ -14,6 +14,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../shared/utils/formatting.dart';
 import '../../../shared/utils/grade_categories.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../attachments/attachment_providers.dart';
 import '../../groups/group_export_service.dart';
 import '../../settings/grade_system_controller.dart';
 import '../data/exam_repository.dart';
@@ -130,21 +131,10 @@ Future<bool> deleteExam(BuildContext context, WidgetRef ref, Exam exam) async {
   return true;
 }
 
-Future<void> _collectDocumentGarbage(WidgetRef ref) async {
-  final store = ref.read(examDocumentStoreProvider);
-  if (store == null) return;
-  try {
-    await store.collectGarbage(
-      await ref.read(examRepositoryProvider).referencedDocumentHashes(),
-    );
-  } on FileSystemException catch (error) {
-    developer.log(
-      'Document cleanup failed',
-      name: 'classi.exams',
-      error: error,
-    );
-  }
-}
+/// Exam PDFs share the documents folder with attachments, so the cleanup runs
+/// over both.
+Future<void> _collectDocumentGarbage(WidgetRef ref) =>
+    ref.read(documentGarbageCollectorProvider)();
 
 Future<void> openExamDocument(
   BuildContext context,

@@ -11,6 +11,7 @@ import 'package:drift/src/runtime/executor/stream_queries.dart';
 
 import 'cipher_opener.dart';
 import 'database_indexes.dart';
+import 'tables/attachments_table.dart';
 import 'tables/attendance_logs_table.dart';
 import 'tables/exam_expectations_table.dart';
 import 'tables/exam_participants_table.dart';
@@ -49,6 +50,7 @@ typedef TimeframeGrade = TimeframeGradesTableData;
 
 @DriftDatabase(
   tables: [
+    AttachmentsTable,
     AttendanceLogsTable,
     ExamsTable,
     ExamExpectationsTable,
@@ -101,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Exposed statically so callers can compare it against the version on disk
   /// before opening (and therefore migrating) a library.
-  static const int currentSchemaVersion = 36;
+  static const int currentSchemaVersion = 37;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -413,6 +415,15 @@ class AppDatabase extends _$AppDatabase {
         await _createIndexes();
         await _createUpdatedAtTriggers();
       }
+
+      if (from < 37) {
+        // Encrypted files of groups, students, lessons and the library.
+        if (!await _hasTable(attachmentsTable.actualTableName)) {
+          await migrator.createTable(attachmentsTable);
+        }
+        await _createIndexes();
+        await _createUpdatedAtTriggers();
+      }
     },
   );
 
@@ -441,6 +452,7 @@ class AppDatabase extends _$AppDatabase {
   /// Tables that have a `created_at` column, used to backfill `updated_at`
   /// during the v28 migration.
   static const List<String> _tablesWithCreatedAt = [
+    'attachments_table',
     'attendance_logs_table',
     'exam_expectations_table',
     'exam_participants_table',

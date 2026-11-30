@@ -102,4 +102,10 @@ const List<String> databaseIndexStatements = [
       'ON timeframe_grades_table (timeframe_id)',
   'CREATE INDEX IF NOT EXISTS idx_timeframe_grades_student_id '
       'ON timeframe_grades_table (student_id)',
+
+  // Files are listed per group, per student, and per lesson day of a group.
+  'CREATE INDEX IF NOT EXISTS idx_attachments_group_id_lesson_date '
+      'ON attachments_table (group_id, lesson_date)',
+  'CREATE INDEX IF NOT EXISTS idx_attachments_student_id '
+      'ON attachments_table (student_id)',
 ];

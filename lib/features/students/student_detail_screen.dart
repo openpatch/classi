@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:go_router/go_router.dart';
 
+import '../attachments/attachment_providers.dart';
+import '../attachments/data/attachment_repository.dart';
+import '../attachments/ui/attachment_list.dart';
 import '../exams/exam_providers.dart';
 import '../exams/ui/exam_actions.dart' show examLocation;
 import '../exams/ui/student_exam_results_card.dart';
@@ -256,7 +259,7 @@ class StudentDetailScreen extends ConsumerWidget {
         );
 
         return DefaultTabController(
-          length: 6,
+          length: 7,
           child: Scaffold(
             appBar: AppBar(
               backgroundColor: groupColor,
@@ -302,6 +305,8 @@ class StudentDetailScreen extends ConsumerWidget {
                 ),
               ],
               bottom: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 tabs: [
                   Tab(text: 'attendance'.tr()),
                   Tab(text: 'grades'.tr()),
@@ -309,6 +314,7 @@ class StudentDetailScreen extends ConsumerWidget {
                   Tab(text: 'homework'.tr()),
                   Tab(text: 'notes'.tr()),
                   Tab(text: 'lists'.tr()),
+                  Tab(text: 'attachments'.tr()),
                 ],
               ),
             ),
@@ -356,6 +362,15 @@ class StudentDetailScreen extends ConsumerWidget {
                           studentId: student.id,
                           listItemsValue: listItemsValue,
                         ),
+                        ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            AttachmentList(
+                              scope: StudentAttachments(student.id),
+                              readOnly: group?.archivedAt != null,
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -389,6 +404,7 @@ class StudentDetailScreen extends ConsumerWidget {
       onDelete: () async {
         try {
           await ref.read(studentRepositoryProvider).deleteStudent(student.id);
+          await ref.read(documentGarbageCollectorProvider)();
           deleted = true;
         } catch (e, st) {
           developer.log(

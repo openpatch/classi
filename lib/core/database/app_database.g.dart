@@ -1849,6 +1849,775 @@ class StudentsTableCompanion extends UpdateCompanion<StudentsTableData> {
   }
 }
 
+class $AttachmentsTableTable extends AttachmentsTable
+    with TableInfo<$AttachmentsTableTable, Attachment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttachmentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 255,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileSha256Meta = const VerificationMeta(
+    'fileSha256',
+  );
+  @override
+  late final GeneratedColumn<String> fileSha256 = GeneratedColumn<String>(
+    'file_sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileKeyMeta = const VerificationMeta(
+    'fileKey',
+  );
+  @override
+  late final GeneratedColumn<String> fileKey = GeneratedColumn<String>(
+    'file_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagsJsonMeta = const VerificationMeta(
+    'tagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> tagsJson = GeneratedColumn<String>(
+    'tags_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES groups_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _studentIdMeta = const VerificationMeta(
+    'studentId',
+  );
+  @override
+  late final GeneratedColumn<int> studentId = GeneratedColumn<int>(
+    'student_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES students_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _lessonDateMeta = const VerificationMeta(
+    'lessonDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lessonDate = GeneratedColumn<DateTime>(
+    'lesson_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    fileName,
+    sizeBytes,
+    fileSha256,
+    fileKey,
+    note,
+    tagsJson,
+    groupId,
+    studentId,
+    lessonDate,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attachments_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Attachment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('file_sha256')) {
+      context.handle(
+        _fileSha256Meta,
+        fileSha256.isAcceptableOrUnknown(data['file_sha256']!, _fileSha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileSha256Meta);
+    }
+    if (data.containsKey('file_key')) {
+      context.handle(
+        _fileKeyMeta,
+        fileKey.isAcceptableOrUnknown(data['file_key']!, _fileKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileKeyMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('tags_json')) {
+      context.handle(
+        _tagsJsonMeta,
+        tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta),
+      );
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('student_id')) {
+      context.handle(
+        _studentIdMeta,
+        studentId.isAcceptableOrUnknown(data['student_id']!, _studentIdMeta),
+      );
+    }
+    if (data.containsKey('lesson_date')) {
+      context.handle(
+        _lessonDateMeta,
+        lessonDate.isAcceptableOrUnknown(data['lesson_date']!, _lessonDateMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Attachment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Attachment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      fileSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_sha256'],
+      )!,
+      fileKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_key'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      tagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags_json'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      ),
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}student_id'],
+      ),
+      lessonDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}lesson_date'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AttachmentsTableTable createAlias(String alias) {
+    return $AttachmentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class Attachment extends DataClass implements Insertable<Attachment> {
+  final int id;
+
+  /// Display name, editable; starts as the original file name.
+  final String title;
+
+  /// The name the file had when it was added. Its extension decides how the
+  /// file is opened again.
+  final String fileName;
+  final int sizeBytes;
+
+  /// SHA-256 of the encrypted file in the documents folder.
+  final String fileSha256;
+
+  /// Base64 AES-256-GCM key of the file.
+  final String fileKey;
+  final String? note;
+
+  /// Tags (free text, also used as folders), as a JSON list of strings.
+  final String tagsJson;
+  final int? groupId;
+  final int? studentId;
+
+  /// The day of the group's lessons this file belongs to, at midnight local
+  /// time. Only meaningful together with [groupId].
+  final DateTime? lessonDate;
+  final DateTime createdAt;
+
+  /// When this row was last modified. Used by the three-way sync merge to
+  /// resolve concurrent edits to the same row (last-write-wins per row).
+  final DateTime updatedAt;
+  const Attachment({
+    required this.id,
+    required this.title,
+    required this.fileName,
+    required this.sizeBytes,
+    required this.fileSha256,
+    required this.fileKey,
+    this.note,
+    required this.tagsJson,
+    this.groupId,
+    this.studentId,
+    this.lessonDate,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['file_name'] = Variable<String>(fileName);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['file_sha256'] = Variable<String>(fileSha256);
+    map['file_key'] = Variable<String>(fileKey);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['tags_json'] = Variable<String>(tagsJson);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<int>(groupId);
+    }
+    if (!nullToAbsent || studentId != null) {
+      map['student_id'] = Variable<int>(studentId);
+    }
+    if (!nullToAbsent || lessonDate != null) {
+      map['lesson_date'] = Variable<DateTime>(lessonDate);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AttachmentsTableCompanion toCompanion(bool nullToAbsent) {
+    return AttachmentsTableCompanion(
+      id: Value(id),
+      title: Value(title),
+      fileName: Value(fileName),
+      sizeBytes: Value(sizeBytes),
+      fileSha256: Value(fileSha256),
+      fileKey: Value(fileKey),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      tagsJson: Value(tagsJson),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      studentId: studentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(studentId),
+      lessonDate: lessonDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lessonDate),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Attachment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Attachment(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      fileSha256: serializer.fromJson<String>(json['fileSha256']),
+      fileKey: serializer.fromJson<String>(json['fileKey']),
+      note: serializer.fromJson<String?>(json['note']),
+      tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      groupId: serializer.fromJson<int?>(json['groupId']),
+      studentId: serializer.fromJson<int?>(json['studentId']),
+      lessonDate: serializer.fromJson<DateTime?>(json['lessonDate']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'fileName': serializer.toJson<String>(fileName),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'fileSha256': serializer.toJson<String>(fileSha256),
+      'fileKey': serializer.toJson<String>(fileKey),
+      'note': serializer.toJson<String?>(note),
+      'tagsJson': serializer.toJson<String>(tagsJson),
+      'groupId': serializer.toJson<int?>(groupId),
+      'studentId': serializer.toJson<int?>(studentId),
+      'lessonDate': serializer.toJson<DateTime?>(lessonDate),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Attachment copyWith({
+    int? id,
+    String? title,
+    String? fileName,
+    int? sizeBytes,
+    String? fileSha256,
+    String? fileKey,
+    Value<String?> note = const Value.absent(),
+    String? tagsJson,
+    Value<int?> groupId = const Value.absent(),
+    Value<int?> studentId = const Value.absent(),
+    Value<DateTime?> lessonDate = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Attachment(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    fileName: fileName ?? this.fileName,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    fileSha256: fileSha256 ?? this.fileSha256,
+    fileKey: fileKey ?? this.fileKey,
+    note: note.present ? note.value : this.note,
+    tagsJson: tagsJson ?? this.tagsJson,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    studentId: studentId.present ? studentId.value : this.studentId,
+    lessonDate: lessonDate.present ? lessonDate.value : this.lessonDate,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Attachment copyWithCompanion(AttachmentsTableCompanion data) {
+    return Attachment(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      fileSha256: data.fileSha256.present
+          ? data.fileSha256.value
+          : this.fileSha256,
+      fileKey: data.fileKey.present ? data.fileKey.value : this.fileKey,
+      note: data.note.present ? data.note.value : this.note,
+      tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      lessonDate: data.lessonDate.present
+          ? data.lessonDate.value
+          : this.lessonDate,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Attachment(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('fileName: $fileName, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('fileSha256: $fileSha256, ')
+          ..write('fileKey: $fileKey, ')
+          ..write('note: $note, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('groupId: $groupId, ')
+          ..write('studentId: $studentId, ')
+          ..write('lessonDate: $lessonDate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    fileName,
+    sizeBytes,
+    fileSha256,
+    fileKey,
+    note,
+    tagsJson,
+    groupId,
+    studentId,
+    lessonDate,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Attachment &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.fileName == this.fileName &&
+          other.sizeBytes == this.sizeBytes &&
+          other.fileSha256 == this.fileSha256 &&
+          other.fileKey == this.fileKey &&
+          other.note == this.note &&
+          other.tagsJson == this.tagsJson &&
+          other.groupId == this.groupId &&
+          other.studentId == this.studentId &&
+          other.lessonDate == this.lessonDate &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> fileName;
+  final Value<int> sizeBytes;
+  final Value<String> fileSha256;
+  final Value<String> fileKey;
+  final Value<String?> note;
+  final Value<String> tagsJson;
+  final Value<int?> groupId;
+  final Value<int?> studentId;
+  final Value<DateTime?> lessonDate;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const AttachmentsTableCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.fileSha256 = const Value.absent(),
+    this.fileKey = const Value.absent(),
+    this.note = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.lessonDate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  AttachmentsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required String fileName,
+    required int sizeBytes,
+    required String fileSha256,
+    required String fileKey,
+    this.note = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.lessonDate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : title = Value(title),
+       fileName = Value(fileName),
+       sizeBytes = Value(sizeBytes),
+       fileSha256 = Value(fileSha256),
+       fileKey = Value(fileKey);
+  static Insertable<Attachment> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? fileName,
+    Expression<int>? sizeBytes,
+    Expression<String>? fileSha256,
+    Expression<String>? fileKey,
+    Expression<String>? note,
+    Expression<String>? tagsJson,
+    Expression<int>? groupId,
+    Expression<int>? studentId,
+    Expression<DateTime>? lessonDate,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (fileName != null) 'file_name': fileName,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (fileSha256 != null) 'file_sha256': fileSha256,
+      if (fileKey != null) 'file_key': fileKey,
+      if (note != null) 'note': note,
+      if (tagsJson != null) 'tags_json': tagsJson,
+      if (groupId != null) 'group_id': groupId,
+      if (studentId != null) 'student_id': studentId,
+      if (lessonDate != null) 'lesson_date': lessonDate,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  AttachmentsTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? fileName,
+    Value<int>? sizeBytes,
+    Value<String>? fileSha256,
+    Value<String>? fileKey,
+    Value<String?>? note,
+    Value<String>? tagsJson,
+    Value<int?>? groupId,
+    Value<int?>? studentId,
+    Value<DateTime?>? lessonDate,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return AttachmentsTableCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      fileName: fileName ?? this.fileName,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      fileSha256: fileSha256 ?? this.fileSha256,
+      fileKey: fileKey ?? this.fileKey,
+      note: note ?? this.note,
+      tagsJson: tagsJson ?? this.tagsJson,
+      groupId: groupId ?? this.groupId,
+      studentId: studentId ?? this.studentId,
+      lessonDate: lessonDate ?? this.lessonDate,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (fileSha256.present) {
+      map['file_sha256'] = Variable<String>(fileSha256.value);
+    }
+    if (fileKey.present) {
+      map['file_key'] = Variable<String>(fileKey.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (tagsJson.present) {
+      map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (studentId.present) {
+      map['student_id'] = Variable<int>(studentId.value);
+    }
+    if (lessonDate.present) {
+      map['lesson_date'] = Variable<DateTime>(lessonDate.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('fileName: $fileName, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('fileSha256: $fileSha256, ')
+          ..write('fileKey: $fileKey, ')
+          ..write('note: $note, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('groupId: $groupId, ')
+          ..write('studentId: $studentId, ')
+          ..write('lessonDate: $lessonDate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AttendanceLogsTableTable extends AttendanceLogsTable
     with TableInfo<$AttendanceLogsTableTable, AttendanceLogsTableData> {
   @override
@@ -11973,6 +12742,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $GroupsTableTable groupsTable = $GroupsTableTable(this);
   late final $StudentsTableTable studentsTable = $StudentsTableTable(this);
+  late final $AttachmentsTableTable attachmentsTable = $AttachmentsTableTable(
+    this,
+  );
   late final $AttendanceLogsTableTable attendanceLogsTable =
       $AttendanceLogsTableTable(this);
   late final $ExamsTableTable examsTable = $ExamsTableTable(this);
@@ -12015,6 +12787,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     schoolYearsTable,
     groupsTable,
     studentsTable,
+    attachmentsTable,
     attendanceLogsTable,
     examsTable,
     examExpectationsTable,
@@ -12049,6 +12822,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('students_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'groups_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attachments_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'students_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attachments_table', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -12774,6 +13561,29 @@ final class $$GroupsTableTableReferences
     );
   }
 
+  static MultiTypedResultKey<$AttachmentsTableTable, List<Attachment>>
+  _attachmentsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.attachmentsTable,
+    aliasName: $_aliasNameGenerator(
+      db.groupsTable.id,
+      db.attachmentsTable.groupId,
+    ),
+  );
+
+  $$AttachmentsTableTableProcessedTableManager get attachmentsTableRefs {
+    final manager = $$AttachmentsTableTableTableManager(
+      $_db,
+      $_db.attachmentsTable,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _attachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ExamsTableTable, List<Exam>> _examsTableRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -12996,6 +13806,31 @@ class $$GroupsTableTableFilterComposer
           }) => $$StudentsTableTableFilterComposer(
             $db: $db,
             $table: $db.studentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> attachmentsTableRefs(
+    Expression<bool> Function($$AttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$AttachmentsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.attachmentsTable,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AttachmentsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.attachmentsTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13336,6 +14171,31 @@ class $$GroupsTableTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> attachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$AttachmentsTableTableAnnotationComposer a) f,
+  ) {
+    final $$AttachmentsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.attachmentsTable,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AttachmentsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.attachmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> examsTableRefs<T extends Object>(
     Expression<T> Function($$ExamsTableTableAnnotationComposer a) f,
   ) {
@@ -13504,6 +14364,7 @@ class $$GroupsTableTableTableManager
           PrefetchHooks Function({
             bool schoolYearId,
             bool studentsTableRefs,
+            bool attachmentsTableRefs,
             bool examsTableRefs,
             bool lessonSlotsTableRefs,
             bool listsTableRefs,
@@ -13587,6 +14448,7 @@ class $$GroupsTableTableTableManager
               ({
                 schoolYearId = false,
                 studentsTableRefs = false,
+                attachmentsTableRefs = false,
                 examsTableRefs = false,
                 lessonSlotsTableRefs = false,
                 listsTableRefs = false,
@@ -13598,6 +14460,7 @@ class $$GroupsTableTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (studentsTableRefs) db.studentsTable,
+                    if (attachmentsTableRefs) db.attachmentsTable,
                     if (examsTableRefs) db.examsTable,
                     if (lessonSlotsTableRefs) db.lessonSlotsTable,
                     if (listsTableRefs) db.listsTable,
@@ -13656,6 +14519,27 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).studentsTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.groupId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (attachmentsTableRefs)
+                        await $_getPrefetchedData<
+                          GroupsTableData,
+                          $GroupsTableTable,
+                          Attachment
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroupsTableTableReferences
+                              ._attachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).attachmentsTableRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.groupId == item.id,
@@ -13811,6 +14695,7 @@ typedef $$GroupsTableTableProcessedTableManager =
       PrefetchHooks Function({
         bool schoolYearId,
         bool studentsTableRefs,
+        bool attachmentsTableRefs,
         bool examsTableRefs,
         bool lessonSlotsTableRefs,
         bool listsTableRefs,
@@ -13873,6 +14758,29 @@ final class $$StudentsTableTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$AttachmentsTableTable, List<Attachment>>
+  _attachmentsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.attachmentsTable,
+    aliasName: $_aliasNameGenerator(
+      db.studentsTable.id,
+      db.attachmentsTable.studentId,
+    ),
+  );
+
+  $$AttachmentsTableTableProcessedTableManager get attachmentsTableRefs {
+    final manager = $$AttachmentsTableTableTableManager(
+      $_db,
+      $_db.attachmentsTable,
+    ).filter((f) => f.studentId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _attachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -14257,6 +15165,31 @@ class $$StudentsTableTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> attachmentsTableRefs(
+    Expression<bool> Function($$AttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$AttachmentsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.attachmentsTable,
+      getReferencedColumn: (t) => t.studentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AttachmentsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.attachmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> attendanceLogsTableRefs(
@@ -14716,6 +15649,31 @@ class $$StudentsTableTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> attachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$AttachmentsTableTableAnnotationComposer a) f,
+  ) {
+    final $$AttachmentsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.attachmentsTable,
+      getReferencedColumn: (t) => t.studentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AttachmentsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.attachmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> attendanceLogsTableRefs<T extends Object>(
     Expression<T> Function($$AttendanceLogsTableTableAnnotationComposer a) f,
   ) {
@@ -15042,6 +16000,7 @@ class $$StudentsTableTableTableManager
           StudentsTableData,
           PrefetchHooks Function({
             bool groupId,
+            bool attachmentsTableRefs,
             bool attendanceLogsTableRefs,
             bool examParticipantsTableRefs,
             bool examScoresTableRefs,
@@ -15130,6 +16089,7 @@ class $$StudentsTableTableTableManager
           prefetchHooksCallback:
               ({
                 groupId = false,
+                attachmentsTableRefs = false,
                 attendanceLogsTableRefs = false,
                 examParticipantsTableRefs = false,
                 examScoresTableRefs = false,
@@ -15146,6 +16106,7 @@ class $$StudentsTableTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (attachmentsTableRefs) db.attachmentsTable,
                     if (attendanceLogsTableRefs) db.attendanceLogsTable,
                     if (examParticipantsTableRefs) db.examParticipantsTable,
                     if (examScoresTableRefs) db.examScoresTable,
@@ -15196,6 +16157,27 @@ class $$StudentsTableTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (attachmentsTableRefs)
+                        await $_getPrefetchedData<
+                          StudentsTableData,
+                          $StudentsTableTable,
+                          Attachment
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StudentsTableTableReferences
+                              ._attachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StudentsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).attachmentsTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.studentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (attendanceLogsTableRefs)
                         await $_getPrefetchedData<
                           StudentsTableData,
@@ -15470,6 +16452,7 @@ typedef $$StudentsTableTableProcessedTableManager =
       StudentsTableData,
       PrefetchHooks Function({
         bool groupId,
+        bool attachmentsTableRefs,
         bool attendanceLogsTableRefs,
         bool examParticipantsTableRefs,
         bool examScoresTableRefs,
@@ -15483,6 +16466,576 @@ typedef $$StudentsTableTableProcessedTableManager =
         bool seatingPlanPositionsTableRefs,
         bool timeframeGradesTableRefs,
       })
+    >;
+typedef $$AttachmentsTableTableCreateCompanionBuilder =
+    AttachmentsTableCompanion Function({
+      Value<int> id,
+      required String title,
+      required String fileName,
+      required int sizeBytes,
+      required String fileSha256,
+      required String fileKey,
+      Value<String?> note,
+      Value<String> tagsJson,
+      Value<int?> groupId,
+      Value<int?> studentId,
+      Value<DateTime?> lessonDate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$AttachmentsTableTableUpdateCompanionBuilder =
+    AttachmentsTableCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> fileName,
+      Value<int> sizeBytes,
+      Value<String> fileSha256,
+      Value<String> fileKey,
+      Value<String?> note,
+      Value<String> tagsJson,
+      Value<int?> groupId,
+      Value<int?> studentId,
+      Value<DateTime?> lessonDate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$AttachmentsTableTableReferences
+    extends BaseReferences<_$AppDatabase, $AttachmentsTableTable, Attachment> {
+  $$AttachmentsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
+      db.groupsTable.createAlias(
+        $_aliasNameGenerator(db.attachmentsTable.groupId, db.groupsTable.id),
+      );
+
+  $$GroupsTableTableProcessedTableManager? get groupId {
+    final $_column = $_itemColumn<int>('group_id');
+    if ($_column == null) return null;
+    final manager = $$GroupsTableTableTableManager(
+      $_db,
+      $_db.groupsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
+      db.studentsTable.createAlias(
+        $_aliasNameGenerator(
+          db.attachmentsTable.studentId,
+          db.studentsTable.id,
+        ),
+      );
+
+  $$StudentsTableTableProcessedTableManager? get studentId {
+    final $_column = $_itemColumn<int>('student_id');
+    if ($_column == null) return null;
+    final manager = $$StudentsTableTableTableManager(
+      $_db,
+      $_db.studentsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_studentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AttachmentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $AttachmentsTableTable> {
+  $$AttachmentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileSha256 => $composableBuilder(
+    column: $table.fileSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileKey => $composableBuilder(
+    column: $table.fileKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupsTableTableFilterComposer get groupId {
+    final $$GroupsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StudentsTableTableFilterComposer get studentId {
+    final $$StudentsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studentId,
+      referencedTable: $db.studentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StudentsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.studentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttachmentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttachmentsTableTable> {
+  $$AttachmentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileSha256 => $composableBuilder(
+    column: $table.fileSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileKey => $composableBuilder(
+    column: $table.fileKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupsTableTableOrderingComposer get groupId {
+    final $$GroupsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StudentsTableTableOrderingComposer get studentId {
+    final $$StudentsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studentId,
+      referencedTable: $db.studentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StudentsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.studentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttachmentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttachmentsTableTable> {
+  $$AttachmentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get fileSha256 => $composableBuilder(
+    column: $table.fileSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileKey =>
+      $composableBuilder(column: $table.fileKey, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get tagsJson =>
+      $composableBuilder(column: $table.tagsJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$GroupsTableTableAnnotationComposer get groupId {
+    final $$GroupsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StudentsTableTableAnnotationComposer get studentId {
+    final $$StudentsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studentId,
+      referencedTable: $db.studentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StudentsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.studentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttachmentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttachmentsTableTable,
+          Attachment,
+          $$AttachmentsTableTableFilterComposer,
+          $$AttachmentsTableTableOrderingComposer,
+          $$AttachmentsTableTableAnnotationComposer,
+          $$AttachmentsTableTableCreateCompanionBuilder,
+          $$AttachmentsTableTableUpdateCompanionBuilder,
+          (Attachment, $$AttachmentsTableTableReferences),
+          Attachment,
+          PrefetchHooks Function({bool groupId, bool studentId})
+        > {
+  $$AttachmentsTableTableTableManager(
+    _$AppDatabase db,
+    $AttachmentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttachmentsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttachmentsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttachmentsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> fileSha256 = const Value.absent(),
+                Value<String> fileKey = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
+                Value<int?> studentId = const Value.absent(),
+                Value<DateTime?> lessonDate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => AttachmentsTableCompanion(
+                id: id,
+                title: title,
+                fileName: fileName,
+                sizeBytes: sizeBytes,
+                fileSha256: fileSha256,
+                fileKey: fileKey,
+                note: note,
+                tagsJson: tagsJson,
+                groupId: groupId,
+                studentId: studentId,
+                lessonDate: lessonDate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required String fileName,
+                required int sizeBytes,
+                required String fileSha256,
+                required String fileKey,
+                Value<String?> note = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
+                Value<int?> studentId = const Value.absent(),
+                Value<DateTime?> lessonDate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => AttachmentsTableCompanion.insert(
+                id: id,
+                title: title,
+                fileName: fileName,
+                sizeBytes: sizeBytes,
+                fileSha256: fileSha256,
+                fileKey: fileKey,
+                note: note,
+                tagsJson: tagsJson,
+                groupId: groupId,
+                studentId: studentId,
+                lessonDate: lessonDate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AttachmentsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({groupId = false, studentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (groupId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.groupId,
+                                referencedTable:
+                                    $$AttachmentsTableTableReferences
+                                        ._groupIdTable(db),
+                                referencedColumn:
+                                    $$AttachmentsTableTableReferences
+                                        ._groupIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (studentId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.studentId,
+                                referencedTable:
+                                    $$AttachmentsTableTableReferences
+                                        ._studentIdTable(db),
+                                referencedColumn:
+                                    $$AttachmentsTableTableReferences
+                                        ._studentIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AttachmentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttachmentsTableTable,
+      Attachment,
+      $$AttachmentsTableTableFilterComposer,
+      $$AttachmentsTableTableOrderingComposer,
+      $$AttachmentsTableTableAnnotationComposer,
+      $$AttachmentsTableTableCreateCompanionBuilder,
+      $$AttachmentsTableTableUpdateCompanionBuilder,
+      (Attachment, $$AttachmentsTableTableReferences),
+      Attachment,
+      PrefetchHooks Function({bool groupId, bool studentId})
     >;
 typedef $$AttendanceLogsTableTableCreateCompanionBuilder =
     AttendanceLogsTableCompanion Function({
@@ -24420,6 +25973,8 @@ class $AppDatabaseManager {
       $$GroupsTableTableTableManager(_db, _db.groupsTable);
   $$StudentsTableTableTableManager get studentsTable =>
       $$StudentsTableTableTableManager(_db, _db.studentsTable);
+  $$AttachmentsTableTableTableManager get attachmentsTable =>
+      $$AttachmentsTableTableTableManager(_db, _db.attachmentsTable);
   $$AttendanceLogsTableTableTableManager get attendanceLogsTable =>
       $$AttendanceLogsTableTableTableManager(_db, _db.attendanceLogsTable);
   $$ExamsTableTableTableManager get examsTable =>

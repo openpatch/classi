@@ -89,6 +89,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                 )
               : Text('notes'.tr()),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.folder_outlined),
+              tooltip: 'attachments_general'.tr(),
+              onPressed: () => context.push('/notes/files'),
+            ),
             if (_searching)
               IconButton(
                 icon: const Icon(Icons.close),

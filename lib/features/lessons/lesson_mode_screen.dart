@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../attachments/ui/attachment_list.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -182,6 +183,15 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                   : '${group.name} · $sessionLabel',
             ),
             actions: [
+              IconButton(
+                onPressed: () => showLessonAttachmentsSheet(
+                  context,
+                  groupId: widget.groupId,
+                  date: _selectedDate,
+                ),
+                icon: const Icon(Icons.folder_outlined),
+                tooltip: 'attachments_lesson'.tr(),
+              ),
               IconButton(
                 onPressed: studentsValue.hasValue
                     ? () => _openGroupBuilder(context)

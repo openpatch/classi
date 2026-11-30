@@ -23,6 +23,7 @@ import '../../features/setup/setup_screen.dart';
 import '../../features/setup/unlock_screen.dart';
 import '../../features/students/student_detail_screen.dart';
 import '../../features/students/student_summary_screen.dart';
+import '../../features/attachments/ui/files_screen.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/startup_screen.dart';
 
@@ -250,6 +251,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/notes',
             builder: (context, state) => const NotesScreen(),
+            routes: [
+              GoRoute(
+                path: 'files',
+                builder: (context, state) => const FilesScreen(),
+              ),
+            ],
           ),
           // School years moved out of Settings: the year scopes the whole app,
           // so it belongs alongside the other top-level destinations rather

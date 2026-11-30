@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../attachments/attachment_providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -433,6 +434,7 @@ class _GroupsList extends ConsumerWidget {
         if (confirmed) {
           try {
             await repository.deleteGroup(group.id);
+            await ref.read(documentGarbageCollectorProvider)();
           } catch (e, st) {
             developer.log(
               'Failed to delete group',
