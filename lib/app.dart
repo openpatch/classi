@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers/app_providers.dart';
 import 'core/sync/app_lifecycle_observer.dart';
 import 'shared/router/app_router.dart';
+import 'core/system_theme/system_theme_loader.dart';
 import 'shared/theme/app_ui.dart';
+import 'shared/theme/system_color_scheme.dart';
 import 'shared/widgets/app_updater.dart';
 import 'shared/widgets/security_activity_boundary.dart';
 
@@ -39,7 +41,12 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeProvider);
+    final userThemeMode = ref.watch(themeModeProvider);
+    final systemTheme = ref.watch(systemThemeControllerProvider).state;
+    final paletteIsDark = systemTheme.isDark;
+    final themeMode = paletteIsDark == null
+        ? userThemeMode
+        : (paletteIsDark ? ThemeMode.dark : ThemeMode.light);
     return SecurityActivityBoundary(
       onActivity: () => ref.read(appSessionProvider).registerActivity(),
       child: MaterialApp.router(
@@ -49,8 +56,8 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
         supportedLocales: context.supportedLocales,
         localizationsDelegates: context.localizationDelegates,
         themeMode: themeMode,
-        theme: _buildTheme(Brightness.light),
-        darkTheme: _buildTheme(Brightness.dark),
+        theme: _buildTheme(Brightness.light, systemTheme),
+        darkTheme: _buildTheme(Brightness.dark, systemTheme),
         routerConfig: router,
         builder: (context, child) {
           final routedChild = child ?? const SizedBox.shrink();
@@ -62,13 +69,18 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
     );
   }
 
-  ThemeData _buildTheme(Brightness brightness) {
+  ThemeData _buildTheme(Brightness brightness, LoadedSystemTheme system) {
     const baseColor = Color(0xFF017460); // OpenPatch Green
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: baseColor,
-      brightness: brightness,
-    );
+    final palette = system.palette;
+    final colorScheme = palette == null
+        ? ColorScheme.fromSeed(seedColor: baseColor, brightness: brightness)
+        : colorSchemeFromPalette(
+            palette,
+            brightness: brightness,
+            roles: system.roles,
+          );
+    final font = system.font;
     final outlineSide = BorderSide(
       color: colorScheme.outlineVariant.withValues(alpha: 0.75),
     );
@@ -81,6 +93,11 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      fontFamily: font?.family,
+      fontFamilyFallback: font?.fallback.isEmpty ?? true
+          ? null
+          : font!.fallback,
+      extensions: [AppFontFamilies(monospace: font?.monospace ?? 'monospace')],
       scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,

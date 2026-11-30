@@ -475,6 +475,7 @@
   "tap_student_for_actions": "Tap a seat to update attendance, homework, material, grades, or notes.",
   "theme": "Theme",
   "theme_auto": "Auto",
+  "theme_controlled_by_config": "Colors and fonts come from {path}.",
   "theme_dark": "Dark",
   "theme_light": "Light",
   "today": "Today",

@@ -43,6 +43,7 @@ import '../storage/library_backup_service.dart';
 import '../storage/project_settings_store.dart';
 import '../sync/device_identity_service.dart';
 import '../update/app_update_controller.dart';
+import '../system_theme/system_theme_controller.dart';
 
 final keyServiceProvider = Provider<KeyService>((ref) => KeyService());
 
@@ -189,6 +190,14 @@ final themeControllerProvider = ChangeNotifierProvider<ThemeController>((ref) {
   });
   return controller;
 });
+
+/// Desktop theme from `~/.config/classi/config.json`, live-reloaded.
+final systemThemeControllerProvider =
+    ChangeNotifierProvider<SystemThemeController>((ref) {
+      final controller = SystemThemeController();
+      unawaited(controller.initialize());
+      return controller;
+    });
 
 final themeModeProvider = Provider<ThemeMode>(
   (ref) => ref.watch(themeControllerProvider).themeMode,

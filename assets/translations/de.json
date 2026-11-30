@@ -475,6 +475,7 @@
   "tap_student_for_actions": "Tippe einen Platz an, um Anwesenheit, Hausaufgaben, Material, Noten oder Notizen zu bearbeiten.",
   "theme": "Design",
   "theme_auto": "Auto",
+  "theme_controlled_by_config": "Farben und Schriften kommen aus {path}.",
   "theme_dark": "Dunkel",
   "theme_light": "Hell",
   "today": "Heute",

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../theme/system_color_scheme.dart';
 import 'empty_state.dart';
 
 const String supportEmail = 'classi@openpatch.org';
@@ -215,7 +216,7 @@ class ErrorReportDetails extends StatelessWidget {
                       child: SelectableText(
                         detail,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
+                          fontFamily: AppFontFamilies.of(context).monospace,
                         ),
                       ),
                     ),

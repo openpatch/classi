@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../shared/theme/system_color_scheme.dart';
 import '../../../shared/utils/formatting.dart';
 import '../../../shared/utils/grade_categories.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -300,7 +301,10 @@ Future<void> showTypstError(BuildContext context, Object error) {
               const SizedBox(height: 12),
               SelectableText(
                 details.$2,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                style: TextStyle(
+                  fontFamily: AppFontFamilies.of(context).monospace,
+                  fontSize: 12,
+                ),
               ),
             ],
           ],

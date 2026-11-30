@@ -60,32 +60,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _SectionCard(
-              title: 'theme'.tr(),
-              child: SegmentedButton<ThemeMode>(
-                segments: [
-                  ButtonSegment(
-                    value: ThemeMode.light,
-                    label: Text('theme_light'.tr()),
-                    icon: const Icon(Icons.light_mode_outlined),
-                  ),
-                  ButtonSegment(
-                    value: ThemeMode.system,
-                    label: Text('theme_auto'.tr()),
-                    icon: const Icon(Icons.brightness_auto_outlined),
-                  ),
-                  ButtonSegment(
-                    value: ThemeMode.dark,
-                    label: Text('theme_dark'.tr()),
-                    icon: const Icon(Icons.dark_mode_outlined),
-                  ),
-                ],
-                selected: {ref.watch(themeModeProvider)},
-                onSelectionChanged: (selection) => ref
-                    .read(themeControllerProvider)
-                    .setThemeMode(selection.first),
-              ),
-            ),
+            _SectionCard(title: 'theme'.tr(), child: _ThemeModeSection()),
             const SizedBox(height: 16),
             const _SectionCard(title: '', child: _GradeSystemsSection()),
             const SizedBox(height: 16),
@@ -547,7 +522,12 @@ class _ChangePassphraseFormState extends ConsumerState<_ChangePassphraseForm> {
         stackTrace: st,
       );
       if (!mounted) return;
-      showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+      showErrorSnackBar(
+        context,
+        'generic_error'.tr(),
+        error: e,
+        stackTrace: st,
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -582,9 +562,7 @@ class _SecuritySection extends ConsumerWidget {
         namedArgs: {'count': value.inSeconds.toString()},
       );
     }
-    return 'minutes_count'.tr(
-      namedArgs: {'count': value.inMinutes.toString()},
-    );
+    return 'minutes_count'.tr(namedArgs: {'count': value.inMinutes.toString()});
   }
 
   @override
@@ -1356,5 +1334,64 @@ class _BackupListTile extends StatelessWidget {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
     return '$bytes B';
+  }
+}
+
+class _ThemeModeSection extends ConsumerWidget {
+  const _ThemeModeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final systemTheme = ref.watch(systemThemeControllerProvider);
+    final controlledByConfig = systemTheme.state.isDark != null;
+    final errors = systemTheme.state.errors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedButton<ThemeMode>(
+          segments: [
+            ButtonSegment(
+              value: ThemeMode.light,
+              label: Text('theme_light'.tr()),
+              icon: const Icon(Icons.light_mode_outlined),
+            ),
+            ButtonSegment(
+              value: ThemeMode.system,
+              label: Text('theme_auto'.tr()),
+              icon: const Icon(Icons.brightness_auto_outlined),
+            ),
+            ButtonSegment(
+              value: ThemeMode.dark,
+              label: Text('theme_dark'.tr()),
+              icon: const Icon(Icons.dark_mode_outlined),
+            ),
+          ],
+          selected: {ref.watch(themeModeProvider)},
+          onSelectionChanged: controlledByConfig
+              ? null
+              : (selection) => ref
+                    .read(themeControllerProvider)
+                    .setThemeMode(selection.first),
+        ),
+        if (controlledByConfig) ...[
+          const SizedBox(height: 8),
+          Text(
+            'theme_controlled_by_config'.tr(
+              namedArgs: {'path': systemTheme.configPath},
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        for (final error in errors) ...[
+          const SizedBox(height: 8),
+          Text(
+            error,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }
