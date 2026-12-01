@@ -1,0 +1,6 @@
+Features
+
+- Store encrypted files for groups, students, lessons and the library
+- Theme and fonts from ~/.config/classi/config.json
+
+
