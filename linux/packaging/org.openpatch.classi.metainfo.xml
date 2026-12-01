@@ -83,6 +83,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.26.0" date="2026-12-01">
+      <description>
+        <ul>
+          <li>Store encrypted files for groups, students, lessons and the library</li>
+          <li>Theme and fonts from ~/.config/classi/config.json</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.25.1" date="2026-11-25">
       <description>
         <ul>

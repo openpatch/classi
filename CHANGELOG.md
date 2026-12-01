@@ -2,7 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.25.1] - 2026-11-25
+## [1.26.0] - 2026-12-01
+
+### Features
+
+- Store encrypted files for groups, students, lessons and the library
+- Theme and fonts from ~/.config/classi/config.json
+
+
+## [1.25.0] - 2026-11-25
 
 ### Bug Fixes
 
