@@ -33,6 +33,9 @@ class StudentPickerController extends ChangeNotifier {
   StudentPickerMemoryMode _memoryMode = StudentPickerMemoryMode.off;
   Set<int> _pickedStudentIds = const {};
   Set<int> _lessonPickedIds = const {};
+  // Students taken off the wheel by hand while the memory is off. Kept only
+  // for as long as the picker is open, since that mode stores nothing.
+  Set<int> _sessionExcludedIds = const {};
   bool _isLoaded = false;
 
   // Settings writes are read-modify-write over one shared file, so they run
@@ -88,6 +91,48 @@ class StudentPickerController extends ChangeNotifier {
     await _write(_writePicked);
   }
 
+  /// Whether [studentId] is currently kept off the wheel, either because they
+  /// were picked or because they were taken off by hand.
+  bool isExcluded(int studentId) => _memoryMode == StudentPickerMemoryMode.off
+      ? _sessionExcludedIds.contains(studentId)
+      : _pickedStudentIds.contains(studentId);
+
+  /// Takes [studentId] off the wheel by hand, as if they had been picked.
+  ///
+  /// With a memory scope this is stored like a pick, so it lasts as long as
+  /// that scope does. With the memory off it only lasts while the picker is
+  /// open.
+  Future<void> exclude(int studentId) async {
+    if (_memoryMode == StudentPickerMemoryMode.off) {
+      if (_sessionExcludedIds.contains(studentId)) return;
+      _sessionExcludedIds = {..._sessionExcludedIds, studentId};
+      notifyListeners();
+      return;
+    }
+    await markPicked(studentId);
+  }
+
+  /// Puts [studentId] back on the wheel, even if they were already picked.
+  ///
+  /// Forgets them in the current scope and in today's lesson, so a later
+  /// [resetLesson] does not have to know about them.
+  Future<void> include(int studentId) async {
+    if (_memoryMode == StudentPickerMemoryMode.off) {
+      if (!_sessionExcludedIds.contains(studentId)) return;
+      _sessionExcludedIds = {..._sessionExcludedIds}..remove(studentId);
+      notifyListeners();
+      return;
+    }
+    if (!_pickedStudentIds.contains(studentId) &&
+        !_lessonPickedIds.contains(studentId)) {
+      return;
+    }
+    _pickedStudentIds = {..._pickedStudentIds}..remove(studentId);
+    _lessonPickedIds = {..._lessonPickedIds}..remove(studentId);
+    notifyListeners();
+    await _write(_writePicked);
+  }
+
   /// Forgets the picks made during this lesson, keeping the rest of the year.
   Future<void> resetLesson() async {
     if (_lessonPickedIds.isEmpty) return;
@@ -113,6 +158,7 @@ class StudentPickerController extends ChangeNotifier {
   Future<void> resetMemory() async {
     _pickedStudentIds = const {};
     _lessonPickedIds = const {};
+    _sessionExcludedIds = const {};
     notifyListeners();
     await _write(
       (settings) => ProjectSettingsStore.removePath(settings, _groupMemoryPath),
@@ -133,14 +179,14 @@ class StudentPickerController extends ChangeNotifier {
 
   /// The students still eligible to be picked, given the full student list.
   ///
-  /// When memory is off, every student is eligible. When all students have
-  /// been picked, the set wraps around and everyone is eligible again — call
-  /// [startRound] before spinning to clear the memory for the new round.
+  /// When memory is off, every student not taken off by hand is eligible.
+  /// When all students have been picked, the set wraps around and everyone is
+  /// eligible again — call [startRound] before spinning to clear the memory
+  /// for the new round.
   List<T> eligibleStudents<T>(List<T> all, int Function(T) idOf) {
-    if (_memoryMode == StudentPickerMemoryMode.off) return all;
     final remaining = [
       for (final item in all)
-        if (!_pickedStudentIds.contains(idOf(item))) item,
+        if (!isExcluded(idOf(item))) item,
     ];
     return remaining.isEmpty ? all : remaining;
   }

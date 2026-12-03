@@ -309,4 +309,63 @@ void main() {
       expect(() => controller.pickedStudentIds.add(2), throwsUnsupportedError);
     });
   });
+
+  group('editing the wheel by hand', () {
+    test('puts a picked student back in the school year', () async {
+      final controller = await controllerFor();
+      await controller.setMemoryMode(StudentPickerMemoryMode.schoolYear);
+      await controller.markPicked(1);
+      await controller.markPicked(2);
+
+      await controller.include(1);
+
+      expect(controller.pickedStudentIds, {2});
+      expect(controller.lessonPickedIds, {2});
+      expect(controller.eligibleStudents([1, 2, 3], (id) => id), [1, 3]);
+
+      final reloaded = await controllerFor(date: tuesday);
+      expect(reloaded.pickedStudentIds, {2});
+    });
+
+    test('puts a picked student back in the lesson', () async {
+      final controller = await controllerFor();
+      await controller.setMemoryMode(StudentPickerMemoryMode.lesson);
+      await controller.markPicked(1);
+
+      await controller.include(1);
+
+      final reloaded = await controllerFor();
+      expect(reloaded.pickedStudentIds, isEmpty);
+    });
+
+    test('takes a student off and keeps that in the scope', () async {
+      final controller = await controllerFor();
+      await controller.setMemoryMode(StudentPickerMemoryMode.schoolYear);
+
+      await controller.exclude(3);
+
+      expect(controller.isExcluded(3), isTrue);
+      expect(controller.eligibleStudents([1, 2, 3], (id) => id), [1, 2]);
+
+      final reloaded = await controllerFor(date: tuesday);
+      expect(reloaded.isExcluded(3), isTrue);
+    });
+
+    test('takes a student off for the session when memory is off', () async {
+      final controller = await controllerFor();
+
+      await controller.exclude(2);
+
+      expect(controller.eligibleStudents([1, 2, 3], (id) => id), [1, 3]);
+      expect(controller.pickedStudentIds, isEmpty);
+      expect(settings.snapshot, isEmpty);
+
+      await controller.include(2);
+      expect(controller.eligibleStudents([1, 2, 3], (id) => id), [1, 2, 3]);
+
+      await controller.exclude(2);
+      final reopened = await controllerFor();
+      expect(reopened.isExcluded(2), isFalse);
+    });
+  });
 }

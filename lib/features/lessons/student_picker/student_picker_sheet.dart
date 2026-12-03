@@ -121,7 +121,16 @@ class _StudentPickerSheetState extends ConsumerState<StudentPickerSheet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (_result != null) ...[
-                    _ResultCard(student: _result!, sortField: sortField),
+                    _ResultCard(
+                      student: _result!,
+                      sortField: sortField,
+                      // Lets a student who could not answer have another go
+                      // without waiting for the next round.
+                      onPutBack:
+                          !_isSpinning && controller.isExcluded(_result!.id)
+                          ? () => _putBack(_result!)
+                          : null,
+                    ),
                     const SizedBox(height: AppSpacing.large),
                   ],
                   SpinningWheel(
@@ -166,6 +175,13 @@ class _StudentPickerSheetState extends ConsumerState<StudentPickerSheet> {
                     alignment: WrapAlignment.center,
                     spacing: AppSpacing.small,
                     children: [
+                      TextButton.icon(
+                        onPressed: _isSpinning
+                            ? null
+                            : () => _editWheel(present, sortField),
+                        icon: const Icon(Icons.checklist),
+                        label: Text('picker_edit_wheel'.tr()),
+                      ),
                       TextButton.icon(
                         onPressed:
                             _isSpinning || controller.lessonPickedIds.isEmpty
@@ -246,6 +262,32 @@ class _StudentPickerSheetState extends ConsumerState<StudentPickerSheet> {
     });
   }
 
+  Future<void> _putBack(Student student) async {
+    await ref
+        .read(studentPickerControllerProvider(_pickerArgs).notifier)
+        .include(student.id);
+    if (!mounted) return;
+    // Show the wheel as it now stands instead of the finished round.
+    setState(() => _roundStudents = const []);
+  }
+
+  Future<void> _editWheel(
+    List<Student> present,
+    StudentSortField sortField,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => _EditWheelDialog(
+        args: _pickerArgs,
+        students: present,
+        nameOf: (student) => _nameOf(student, sortField),
+      ),
+    );
+    if (!mounted) return;
+    // Show the wheel as it now stands instead of the finished round.
+    setState(() => _roundStudents = const []);
+  }
+
   Future<void> _resetLesson() => _confirmAndReset(
     title: 'confirm_reset_picker_lesson'.tr(),
     body: 'confirm_reset_picker_lesson_body'.tr(),
@@ -283,10 +325,17 @@ class _StudentPickerSheetState extends ConsumerState<StudentPickerSheet> {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.student, required this.sortField});
+  const _ResultCard({
+    required this.student,
+    required this.sortField,
+    this.onPutBack,
+  });
 
   final Student student;
   final StudentSortField sortField;
+
+  /// Puts the student back on the wheel; hidden when `null`.
+  final VoidCallback? onPutBack;
 
   @override
   Widget build(BuildContext context) {
@@ -317,9 +366,91 @@ class _ResultCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onPutBack != null)
+              IconButton(
+                onPressed: onPutBack,
+                tooltip: 'picker_put_back'.tr(),
+                icon: const Icon(Icons.undo),
+              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Checklist of the present students: checked ones are on the wheel.
+///
+/// Unchecking takes a student off by hand; checking puts them back, even if
+/// they were already picked. Changes apply right away and are stored like
+/// picks in the current memory scope.
+class _EditWheelDialog extends ConsumerWidget {
+  const _EditWheelDialog({
+    required this.args,
+    required this.students,
+    required this.nameOf,
+  });
+
+  final (int, DateTime) args;
+  final List<Student> students;
+  final String Function(Student student) nameOf;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.watch(studentPickerControllerProvider(args));
+    final hasMemory = controller.memoryMode != StudentPickerMemoryMode.off;
+    final textTheme = Theme.of(context).textTheme;
+
+    return AlertDialog(
+      title: Text('picker_edit_wheel'.tr()),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('picker_edit_wheel_hint'.tr(), style: textTheme.bodySmall),
+            if (!hasMemory) ...[
+              const SizedBox(height: AppSpacing.small),
+              Text(
+                'picker_edit_wheel_session_hint'.tr(),
+                style: textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.small),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final student in students)
+                    CheckboxListTile(
+                      value: !controller.isExcluded(student.id),
+                      onChanged: (onWheel) {
+                        final notifier = ref.read(
+                          studentPickerControllerProvider(args).notifier,
+                        );
+                        if (onWheel ?? false) {
+                          notifier.include(student.id);
+                        } else {
+                          notifier.exclude(student.id);
+                        }
+                      },
+                      secondary: StudentAvatar(student: student, size: 32),
+                      title: Text(nameOf(student)),
+                      controlAffinity: ListTileControlAffinity.trailing,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('done'.tr()),
+        ),
+      ],
     );
   }
 }
