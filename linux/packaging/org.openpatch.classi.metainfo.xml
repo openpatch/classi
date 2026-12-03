@@ -83,6 +83,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.27.0" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Put students back on or take them off the picker wheel by hand</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.26.0" date="2026-12-01">
       <description>
         <ul>

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.27.0] - 2026-12-03
+
+### Features
+
+- Put students back on or take them off the picker wheel by hand
+
+
 ## [1.26.0] - 2026-12-01
 
 ### Features
