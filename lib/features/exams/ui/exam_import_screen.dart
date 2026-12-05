@@ -404,7 +404,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
         ref,
         examId: widget.examId,
         result: widget.result,
-        apply: (taskSheet, rubric) => repository.applyImport(
+        apply: (taskSheet, rubric, solution) => repository.applyImport(
           examId: widget.examId,
           plan: plan,
           meta: meta,
@@ -414,6 +414,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
           assessioFormat: widget.result.exam.format,
           taskSheetSha256: taskSheet,
           rubricSha256: rubric,
+          solutionSha256: solution,
         ),
       );
       if (mounted) Navigator.of(context).pop(true);

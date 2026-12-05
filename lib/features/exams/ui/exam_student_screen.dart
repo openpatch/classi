@@ -83,6 +83,18 @@ class ExamStudentScreen extends ConsumerWidget {
                 subtitle: snapshot.exam.title,
               ),
             ),
+          if (snapshot.exam.solutionSha256 != null)
+            IconButton(
+              tooltip: 'exam_solution'.tr(),
+              icon: const Icon(Icons.lightbulb_outline),
+              onPressed: () => openExamDocument(
+                context,
+                ref,
+                sha256: snapshot.exam.solutionSha256,
+                title: 'exam_solution'.tr(),
+                subtitle: snapshot.exam.title,
+              ),
+            ),
           IconButton(
             tooltip: 'exam_participation'.tr(),
             icon: const Icon(Icons.how_to_reg_outlined),

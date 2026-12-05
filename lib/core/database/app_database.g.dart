@@ -3469,6 +3469,17 @@ class $ExamsTableTable extends ExamsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _solutionSha256Meta = const VerificationMeta(
+    'solutionSha256',
+  );
+  @override
+  late final GeneratedColumn<String> solutionSha256 = GeneratedColumn<String>(
+    'solution_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3510,6 +3521,7 @@ class $ExamsTableTable extends ExamsTable
     lastImportedAt,
     taskSheetSha256,
     rubricSha256,
+    solutionSha256,
     createdAt,
     updatedAt,
   ];
@@ -3651,6 +3663,15 @@ class $ExamsTableTable extends ExamsTable
         ),
       );
     }
+    if (data.containsKey('solution_sha256')) {
+      context.handle(
+        _solutionSha256Meta,
+        solutionSha256.isAcceptableOrUnknown(
+          data['solution_sha256']!,
+          _solutionSha256Meta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3732,6 +3753,10 @@ class $ExamsTableTable extends ExamsTable
         DriftSqlType.string,
         data['${effectivePrefix}rubric_sha256'],
       ),
+      solutionSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}solution_sha256'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3782,6 +3807,9 @@ class Exam extends DataClass implements Insertable<Exam> {
   /// folder, not in the database).
   final String? taskSheetSha256;
   final String? rubricSha256;
+
+  /// The rendered Modelllösung, when the Typst link names one.
+  final String? solutionSha256;
   final DateTime createdAt;
 
   /// When this row was last modified. Used by the three-way sync merge to
@@ -3803,6 +3831,7 @@ class Exam extends DataClass implements Insertable<Exam> {
     this.lastImportedAt,
     this.taskSheetSha256,
     this.rubricSha256,
+    this.solutionSha256,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -3835,6 +3864,9 @@ class Exam extends DataClass implements Insertable<Exam> {
     }
     if (!nullToAbsent || rubricSha256 != null) {
       map['rubric_sha256'] = Variable<String>(rubricSha256);
+    }
+    if (!nullToAbsent || solutionSha256 != null) {
+      map['solution_sha256'] = Variable<String>(solutionSha256);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -3870,6 +3902,9 @@ class Exam extends DataClass implements Insertable<Exam> {
       rubricSha256: rubricSha256 == null && nullToAbsent
           ? const Value.absent()
           : Value(rubricSha256),
+      solutionSha256: solutionSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(solutionSha256),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -3898,6 +3933,7 @@ class Exam extends DataClass implements Insertable<Exam> {
       lastImportedAt: serializer.fromJson<DateTime?>(json['lastImportedAt']),
       taskSheetSha256: serializer.fromJson<String?>(json['taskSheetSha256']),
       rubricSha256: serializer.fromJson<String?>(json['rubricSha256']),
+      solutionSha256: serializer.fromJson<String?>(json['solutionSha256']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3923,6 +3959,7 @@ class Exam extends DataClass implements Insertable<Exam> {
       'lastImportedAt': serializer.toJson<DateTime?>(lastImportedAt),
       'taskSheetSha256': serializer.toJson<String?>(taskSheetSha256),
       'rubricSha256': serializer.toJson<String?>(rubricSha256),
+      'solutionSha256': serializer.toJson<String?>(solutionSha256),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3944,6 +3981,7 @@ class Exam extends DataClass implements Insertable<Exam> {
     Value<DateTime?> lastImportedAt = const Value.absent(),
     Value<String?> taskSheetSha256 = const Value.absent(),
     Value<String?> rubricSha256 = const Value.absent(),
+    Value<String?> solutionSha256 = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Exam(
@@ -3972,6 +4010,9 @@ class Exam extends DataClass implements Insertable<Exam> {
         ? taskSheetSha256.value
         : this.taskSheetSha256,
     rubricSha256: rubricSha256.present ? rubricSha256.value : this.rubricSha256,
+    solutionSha256: solutionSha256.present
+        ? solutionSha256.value
+        : this.solutionSha256,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -4012,6 +4053,9 @@ class Exam extends DataClass implements Insertable<Exam> {
       rubricSha256: data.rubricSha256.present
           ? data.rubricSha256.value
           : this.rubricSha256,
+      solutionSha256: data.solutionSha256.present
+          ? data.solutionSha256.value
+          : this.solutionSha256,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -4035,6 +4079,7 @@ class Exam extends DataClass implements Insertable<Exam> {
           ..write('lastImportedAt: $lastImportedAt, ')
           ..write('taskSheetSha256: $taskSheetSha256, ')
           ..write('rubricSha256: $rubricSha256, ')
+          ..write('solutionSha256: $solutionSha256, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -4058,6 +4103,7 @@ class Exam extends DataClass implements Insertable<Exam> {
     lastImportedAt,
     taskSheetSha256,
     rubricSha256,
+    solutionSha256,
     createdAt,
     updatedAt,
   );
@@ -4080,6 +4126,7 @@ class Exam extends DataClass implements Insertable<Exam> {
           other.lastImportedAt == this.lastImportedAt &&
           other.taskSheetSha256 == this.taskSheetSha256 &&
           other.rubricSha256 == this.rubricSha256 &&
+          other.solutionSha256 == this.solutionSha256 &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -4100,6 +4147,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   final Value<DateTime?> lastImportedAt;
   final Value<String?> taskSheetSha256;
   final Value<String?> rubricSha256;
+  final Value<String?> solutionSha256;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const ExamsTableCompanion({
@@ -4118,6 +4166,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     this.lastImportedAt = const Value.absent(),
     this.taskSheetSha256 = const Value.absent(),
     this.rubricSha256 = const Value.absent(),
+    this.solutionSha256 = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -4137,6 +4186,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     this.lastImportedAt = const Value.absent(),
     this.taskSheetSha256 = const Value.absent(),
     this.rubricSha256 = const Value.absent(),
+    this.solutionSha256 = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : groupId = Value(groupId),
@@ -4161,6 +4211,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     Expression<DateTime>? lastImportedAt,
     Expression<String>? taskSheetSha256,
     Expression<String>? rubricSha256,
+    Expression<String>? solutionSha256,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -4181,6 +4232,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
       if (lastImportedAt != null) 'last_imported_at': lastImportedAt,
       if (taskSheetSha256 != null) 'task_sheet_sha256': taskSheetSha256,
       if (rubricSha256 != null) 'rubric_sha256': rubricSha256,
+      if (solutionSha256 != null) 'solution_sha256': solutionSha256,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -4202,6 +4254,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     Value<DateTime?>? lastImportedAt,
     Value<String?>? taskSheetSha256,
     Value<String?>? rubricSha256,
+    Value<String?>? solutionSha256,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -4222,6 +4275,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
       lastImportedAt: lastImportedAt ?? this.lastImportedAt,
       taskSheetSha256: taskSheetSha256 ?? this.taskSheetSha256,
       rubricSha256: rubricSha256 ?? this.rubricSha256,
+      solutionSha256: solutionSha256 ?? this.solutionSha256,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -4277,6 +4331,9 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     if (rubricSha256.present) {
       map['rubric_sha256'] = Variable<String>(rubricSha256.value);
     }
+    if (solutionSha256.present) {
+      map['solution_sha256'] = Variable<String>(solutionSha256.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4304,6 +4361,7 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
           ..write('lastImportedAt: $lastImportedAt, ')
           ..write('taskSheetSha256: $taskSheetSha256, ')
           ..write('rubricSha256: $rubricSha256, ')
+          ..write('solutionSha256: $solutionSha256, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -17507,6 +17565,7 @@ typedef $$ExamsTableTableCreateCompanionBuilder =
       Value<DateTime?> lastImportedAt,
       Value<String?> taskSheetSha256,
       Value<String?> rubricSha256,
+      Value<String?> solutionSha256,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -17527,6 +17586,7 @@ typedef $$ExamsTableTableUpdateCompanionBuilder =
       Value<DateTime?> lastImportedAt,
       Value<String?> taskSheetSha256,
       Value<String?> rubricSha256,
+      Value<String?> solutionSha256,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -17731,6 +17791,11 @@ class $$ExamsTableTableFilterComposer
 
   ColumnFilters<String> get rubricSha256 => $composableBuilder(
     column: $table.rubricSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get solutionSha256 => $composableBuilder(
+    column: $table.solutionSha256,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17949,6 +18014,11 @@ class $$ExamsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get solutionSha256 => $composableBuilder(
+    column: $table.solutionSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -18051,6 +18121,11 @@ class $$ExamsTableTableAnnotationComposer
 
   GeneratedColumn<String> get rubricSha256 => $composableBuilder(
     column: $table.rubricSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get solutionSha256 => $composableBuilder(
+    column: $table.solutionSha256,
     builder: (column) => column,
   );
 
@@ -18236,6 +18311,7 @@ class $$ExamsTableTableTableManager
                 Value<DateTime?> lastImportedAt = const Value.absent(),
                 Value<String?> taskSheetSha256 = const Value.absent(),
                 Value<String?> rubricSha256 = const Value.absent(),
+                Value<String?> solutionSha256 = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExamsTableCompanion(
@@ -18254,6 +18330,7 @@ class $$ExamsTableTableTableManager
                 lastImportedAt: lastImportedAt,
                 taskSheetSha256: taskSheetSha256,
                 rubricSha256: rubricSha256,
+                solutionSha256: solutionSha256,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -18274,6 +18351,7 @@ class $$ExamsTableTableTableManager
                 Value<DateTime?> lastImportedAt = const Value.absent(),
                 Value<String?> taskSheetSha256 = const Value.absent(),
                 Value<String?> rubricSha256 = const Value.absent(),
+                Value<String?> solutionSha256 = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExamsTableCompanion.insert(
@@ -18292,6 +18370,7 @@ class $$ExamsTableTableTableManager
                 lastImportedAt: lastImportedAt,
                 taskSheetSha256: taskSheetSha256,
                 rubricSha256: rubricSha256,
+                solutionSha256: solutionSha256,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

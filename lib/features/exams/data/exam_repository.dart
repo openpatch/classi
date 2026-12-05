@@ -130,7 +130,11 @@ class ExamRepository {
   Future<Set<String>> referencedDocumentHashes() async {
     final exams = await _db.select(_db.examsTable).get();
     return {
-      for (final exam in exams) ...[?exam.taskSheetSha256, ?exam.rubricSha256],
+      for (final exam in exams) ...[
+        ?exam.taskSheetSha256,
+        ?exam.rubricSha256,
+        ?exam.solutionSha256,
+      ],
     };
   }
 
@@ -443,6 +447,7 @@ class ExamRepository {
     required int assessioFormat,
     String? taskSheetSha256,
     String? rubricSha256,
+    String? solutionSha256,
   }) async {
     await _db.transaction(() async {
       // Free match keys first: a kept item may take over the key of a
@@ -489,6 +494,7 @@ class ExamRepository {
           lastImportedAt: Value(DateTime.now()),
           taskSheetSha256: Value(taskSheetSha256),
           rubricSha256: Value(rubricSha256),
+          solutionSha256: Value(solutionSha256),
         ),
       );
       await syncGradeEntries(examId);

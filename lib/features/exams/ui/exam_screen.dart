@@ -29,6 +29,7 @@ enum _ExamMenu {
   edit,
   taskSheet,
   rubric,
+  solution,
   typstImport,
   typstChoose,
   typstExport,
@@ -97,6 +98,18 @@ class ExamScreen extends ConsumerWidget {
                   subtitle: exam.title,
                 ),
               ),
+            if (exam.solutionSha256 != null)
+              IconButton(
+                tooltip: 'exam_solution'.tr(),
+                icon: const Icon(Icons.lightbulb_outline),
+                onPressed: () => openExamDocument(
+                  context,
+                  ref,
+                  sha256: exam.solutionSha256,
+                  title: 'exam_solution'.tr(),
+                  subtitle: exam.title,
+                ),
+              ),
             PopupMenuButton<_ExamMenu>(
               onSelected: (value) =>
                   _onMenu(context, ref, value, snapshot, group, students),
@@ -114,6 +127,11 @@ class ExamScreen extends ConsumerWidget {
                   PopupMenuItem(
                     value: _ExamMenu.rubric,
                     child: Text('exam_rubric'.tr()),
+                  ),
+                if (exam.solutionSha256 != null)
+                  PopupMenuItem(
+                    value: _ExamMenu.solution,
+                    child: Text('exam_solution'.tr()),
                   ),
                 if (typstSupported) ...[
                   const PopupMenuDivider(),
@@ -229,6 +247,14 @@ class ExamScreen extends ConsumerWidget {
           ref,
           sha256: exam.rubricSha256,
           title: 'exam_rubric'.tr(),
+          subtitle: exam.title,
+        );
+      case _ExamMenu.solution:
+        await openExamDocument(
+          context,
+          ref,
+          sha256: exam.solutionSha256,
+          title: 'exam_solution'.tr(),
           subtitle: exam.title,
         );
       case _ExamMenu.typstImport:

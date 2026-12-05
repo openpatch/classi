@@ -9,7 +9,11 @@ import 'typst_service.dart';
 
 /// Where an exam's Typst document lives on this device.
 class TypstLink {
-  const TypstLink({required this.mainFile, required this.root});
+  const TypstLink({
+    required this.mainFile,
+    required this.root,
+    this.solutionFile,
+  });
 
   final String mainFile;
 
@@ -17,16 +21,57 @@ class TypstLink {
   /// imports, e.g. `../vorlage.typ`.
   final String root;
 
-  Map<String, String> toJson() => {'main': mainFile, 'root': root};
+  /// The Modelllösung, a separate document that usually includes [mainFile]
+  /// and shows its solutions. `null` when the exam has none.
+  final String? solutionFile;
 
+  Map<String, String?> toJson() => {
+    'main': mainFile,
+    'root': root,
+    'solution': solutionFile,
+  };
+
+  /// Links saved before the Modelllösung existed have no `solution` key:
+  /// they get the conventional file when it is there.
   static TypstLink? fromJson(Object? json) {
     if (json is! Map || json['main'] is! String || json['root'] is! String) {
       return null;
     }
-    return TypstLink(
-      mainFile: json['main'] as String,
-      root: json['root'] as String,
-    );
+    final main = json['main'] as String;
+    final root = json['root'] as String;
+    final String? solution;
+    if (json.containsKey('solution')) {
+      final value = json['solution'];
+      solution = value is String && value.isNotEmpty ? value : null;
+    } else {
+      solution = guessSolution(main, root: root);
+    }
+    return TypstLink(mainFile: main, root: root, solutionFile: solution);
+  }
+
+  /// Name suffixes of a Modelllösung next to the exam, most common first:
+  /// `KQ1_Modellieren.typ` -> `KQ1_Modellieren_Modellloesung.typ`.
+  static const solutionSuffixes = [
+    '_Modellloesung',
+    '_Modelllösung',
+    '_Loesung',
+    '_Lösung',
+    '-modellloesung',
+    '-loesung',
+  ];
+
+  /// The Modelllösung next to [mainFile] by naming convention, if one exists
+  /// inside [root].
+  static String? guessSolution(String mainFile, {required String root}) {
+    final folder = p.dirname(mainFile);
+    final stem = p.basenameWithoutExtension(mainFile);
+    for (final suffix in solutionSuffixes) {
+      final candidate = p.join(folder, '$stem$suffix.typ');
+      if (File(candidate).existsSync() && p.isWithin(root, candidate)) {
+        return candidate;
+      }
+    }
+    return null;
   }
 
   /// Default root: the nearest folder above [mainFile] that looks like a
@@ -54,11 +99,15 @@ class TypstReadResult {
     required this.taskSheet,
     required this.rubric,
     required this.tempDirectory,
+    this.solution,
   });
 
   final ImportedExam exam;
   final File taskSheet;
   final File rubric;
+
+  /// The rendered Modelllösung, when the link names one.
+  final File? solution;
   final Directory tempDirectory;
 
   Future<void> dispose() async {
@@ -119,7 +168,8 @@ class ExamTypstWorkflow {
     }
   }
 
-  /// Reads the structure and renders task sheet and unfilled rubric.
+  /// Reads the structure and renders task sheet, unfilled rubric and, when
+  /// linked, the Modelllösung.
   Future<TypstReadResult> read(TypstLink link) async {
     final exam = await readManifest(link);
     final temp = await Directory.systemTemp.createTemp('classi-exam-');
@@ -142,10 +192,35 @@ class ExamTypstWorkflow {
         },
         output: rubric,
       );
+      File? solution;
+      final solutionFile = link.solutionFile;
+      if (solutionFile != null) {
+        if (!await File(solutionFile).exists()) {
+          throw TypstFailureException(
+            'The Modelllösung was not found. Choose it again or remove it '
+            'from the link.',
+            details: solutionFile,
+          );
+        }
+        solution = File(p.join(temp.path, 'solution.pdf'));
+        try {
+          await typst.compile(
+            input: File(solutionFile),
+            root: Directory(link.root),
+            output: solution,
+          );
+        } on TypstFailureException catch (error) {
+          throw TypstFailureException(
+            'Typst could not compile the Modelllösung',
+            details: error.details,
+          );
+        }
+      }
       return TypstReadResult(
         exam: exam,
         taskSheet: taskSheet,
         rubric: rubric,
+        solution: solution,
         tempDirectory: temp,
       );
     } on Object {

@@ -50,6 +50,30 @@ void main() {
     );
   });
 
+  test('links find the Modelllösung by naming convention', () async {
+    final folder = await Directory.systemTemp.createTemp('typst-link');
+    addTearDown(() => folder.delete(recursive: true));
+    final main = p.join(folder.path, 'KQ1_Modellieren.typ');
+    await File(main).writeAsString('');
+    expect(TypstLink.guessSolution(main, root: folder.path), isNull);
+    // Saved before the Modelllösung existed: no key, nothing to find yet.
+    final old = {'main': main, 'root': folder.path};
+    expect(TypstLink.fromJson(old)!.solutionFile, isNull);
+
+    final solution = p.join(folder.path, 'KQ1_Modellieren_Modellloesung.typ');
+    await File(solution).writeAsString('');
+    expect(TypstLink.guessSolution(main, root: folder.path), solution);
+    expect(TypstLink.fromJson(old)!.solutionFile, solution);
+
+    // An explicit choice, "none" included, wins over the convention.
+    expect(
+      TypstLink.fromJson({...old, 'solution': null})!.solutionFile,
+      isNull,
+    );
+    final link = TypstLink(mainFile: main, root: folder.path);
+    expect(TypstLink.fromJson(link.toJson())!.solutionFile, isNull);
+  });
+
   test('reads, renders and exports a real assessio document', () async {
     final assessio = _assessioDir();
     if (assessio == null || !await _hasTypst()) {
@@ -132,7 +156,15 @@ void main() {
 #set text(lang: "de")
 #task(1)[Rechne. #expectation(points: 2, [Ergebnis richtig.])]
 ''');
-    final link = TypstLink(mainFile: main.path, root: project.path);
+    // The Modelllösung includes the exam, like magistera's nur-modellloesung.
+    final solution = File(p.join(project.path, 'exam_Modellloesung.typ'));
+    await solution.writeAsString('= Modelllösung\n#include "exam.typ"\n');
+    final link = TypstLink(
+      mainFile: main.path,
+      root: project.path,
+      solutionFile: TypstLink.guessSolution(main.path, root: project.path),
+    );
+    expect(link.solutionFile, solution.path);
     final workflow = ExamTypstWorkflow(TypstService());
     expect(
       ExamTypstWorkflow.findAssessioImport(await main.readAsString()),
@@ -142,6 +174,9 @@ void main() {
     final result = await workflow.read(link);
     addTearDown(result.dispose);
     expect(result.exam.items.single.maxPoints, 2);
+    expect((await result.solution!.readAsBytes()).take(4), '%PDF'.codeUnits);
+    final solutionText = await _pdfText(result.solution!);
+    if (solutionText != null) expect(solutionText, contains('Modelllösung'));
     expect((await result.rubric.readAsBytes()).take(4), '%PDF'.codeUnits);
     final text = await _pdfText(result.rubric);
     if (text != null) {

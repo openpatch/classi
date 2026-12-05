@@ -50,6 +50,9 @@ class ExamsTable extends Table {
 
   TextColumn get rubricSha256 => text().nullable()();
 
+  /// The rendered Modelllösung, when the Typst link names one.
+  TextColumn get solutionSha256 => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   /// When this row was last modified. Used by the three-way sync merge to

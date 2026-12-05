@@ -186,6 +186,27 @@ Future<TypstLink?> chooseTypstLink(
   var root = current != null && p.isWithin(current.root, path)
       ? current.root
       : TypstLink.guessRoot(path);
+  var solution = current != null && current.mainFile == path
+      ? current.solutionFile
+      : TypstLink.guessSolution(path, root: root);
+
+  Future<void> pickSolution(void Function(VoidCallback) setState) async {
+    session.suspendBackgroundLock();
+    FilePickerResult? pickedSolution;
+    try {
+      pickedSolution = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['typ'],
+        initialDirectory: p.dirname(solution ?? path),
+      );
+    } finally {
+      session.resumeBackgroundLock();
+    }
+    final chosen = pickedSolution?.files.single.path;
+    if (chosen == null) return;
+    setState(() => solution = chosen);
+  }
+
   return showDialog<TypstLink>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -208,6 +229,29 @@ Future<TypstLink?> chooseTypstLink(
               style: Theme.of(dialogContext).textTheme.labelLarge,
             ),
             SelectableText(root),
+            const SizedBox(height: 8),
+            Text(
+              'exam_solution'.tr(),
+              style: Theme.of(dialogContext).textTheme.labelLarge,
+            ),
+            if (solution == null)
+              Text('exam_typst_no_solution'.tr())
+            else
+              SelectableText(solution!),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => pickSolution(setState),
+                  child: Text('exam_typst_choose_solution'.tr()),
+                ),
+                if (solution != null)
+                  TextButton(
+                    onPressed: () => setState(() => solution = null),
+                    child: Text('exam_typst_remove_solution'.tr()),
+                  ),
+              ],
+            ),
           ],
         ),
         actions: [
@@ -240,9 +284,24 @@ Future<TypstLink?> chooseTypstLink(
             child: Text('cancel'.tr()),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(
-              dialogContext,
-            ).pop(TypstLink(mainFile: path, root: root)),
+            onPressed: () {
+              final chosenSolution = solution;
+              if (chosenSolution != null && !p.isWithin(root, chosenSolution)) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(
+                    content: Text('exam_typst_solution_outside_root'.tr()),
+                  ),
+                );
+                return;
+              }
+              Navigator.of(dialogContext).pop(
+                TypstLink(
+                  mainFile: path,
+                  root: root,
+                  solutionFile: chosenSolution,
+                ),
+              );
+            },
             child: Text('continue'.tr()),
           ),
         ],
@@ -395,12 +454,19 @@ Future<void> applyTypstImport(
   WidgetRef ref, {
   required int examId,
   required TypstReadResult result,
-  required Future<void> Function(String? taskSheet, String? rubric) apply,
+  required Future<void> Function(
+    String? taskSheet,
+    String? rubric,
+    String? solution,
+  )
+  apply,
 }) async {
   final store = ref.read(examDocumentStoreProvider);
   final taskSheet = await store?.put(result.taskSheet);
   final rubric = await store?.put(result.rubric);
-  await apply(taskSheet, rubric);
+  final solution = result.solution;
+  final solutionHash = solution == null ? null : await store?.put(solution);
+  await apply(taskSheet, rubric, solutionHash);
 }
 
 enum _ExportMode { combined, perStudent }

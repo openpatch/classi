@@ -103,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Exposed statically so callers can compare it against the version on disk
   /// before opening (and therefore migrating) a library.
-  static const int currentSchemaVersion = 37;
+  static const int currentSchemaVersion = 38;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -423,6 +423,14 @@ class AppDatabase extends _$AppDatabase {
         }
         await _createIndexes();
         await _createUpdatedAtTriggers();
+      }
+
+      if (from < 38) {
+        // Exams keep the rendered Modelllösung next to task sheet and rubric.
+        if (await _hasTable('exams_table') &&
+            !await _hasColumn('exams_table', 'solution_sha256')) {
+          await migrator.addColumn(examsTable, examsTable.solutionSha256);
+        }
       }
     },
   );
