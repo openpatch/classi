@@ -83,6 +83,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.28.0" date="2026-12-05">
+      <description>
+        <ul>
+          <li>Render and show the Modelllösung next to the Erwartungshorizont</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.27.0" date="2026-12-03">
       <description>
         <ul>
