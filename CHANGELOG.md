@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.28.0] - 2026-12-05
+
+### Features
+
+- *(exams)* Render and show the Modelllösung next to the Erwartungshorizont
+
+
 ## [1.27.0] - 2026-12-03
 
 ### Features
