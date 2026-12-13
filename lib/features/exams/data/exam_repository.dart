@@ -222,6 +222,13 @@ class ExamRepository {
 
   /// Unlinks an exam from its Typst document: its structure and scheme
   /// become editable in the app.
+  /// Replaces only the stored Modelllösung PDF; `null` removes it.
+  Future<void> setSolution(int examId, String? sha256) async {
+    await (_db.update(_db.examsTable)..where((t) => t.id.equals(examId))).write(
+      ExamsTableCompanion(solutionSha256: Value(sha256)),
+    );
+  }
+
   Future<void> setSource(int examId, String source) async {
     await (_db.update(_db.examsTable)..where((t) => t.id.equals(examId))).write(
       ExamsTableCompanion(source: Value(source)),

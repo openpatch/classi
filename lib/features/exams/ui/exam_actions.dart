@@ -505,10 +505,12 @@ Future<void> exportFilledRubrics(
       skipped++;
       continue;
     }
+    final grade = override ?? result.grade;
     included.add(
       RubricStudent(
         name: studentName(student),
-        grade: override ?? result.grade,
+        // Print the grade as the document names it, e.g. "14 (sehr gut)".
+        grade: grade == null ? null : snapshot.scheme.sourceLabelFor(grade),
         scores: {
           for (final item in snapshot.items)
             if (item.scoreKey != null &&
@@ -695,4 +697,99 @@ Future<void> unlinkTypst(BuildContext context, WidgetRef ref, Exam exam) async {
   }
   await ref.read(examRepositoryProvider).setSource(exam.id, 'manual');
   ref.read(typstSettingsRevisionProvider.notifier).state++;
+}
+
+/// Picks a Modelllösung for a linked exam, renders it and stores the PDF,
+/// without re-importing the exam itself.
+Future<void> chooseTypstSolution(
+  BuildContext context,
+  WidgetRef ref,
+  Exam exam,
+) async {
+  final databasePath = ref.read(selectedDatabasePathProvider);
+  if (databasePath == null) return;
+  final settings = ref.read(typstSettingsStoreProvider);
+  final link = await settings.link(databasePath, exam.id);
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  if (link == null) {
+    messenger.showSnackBar(SnackBar(content: Text('exam_typst_no_link'.tr())));
+    return;
+  }
+
+  final session = ref.read(appSessionProvider);
+  session.suspendBackgroundLock();
+  FilePickerResult? picked;
+  try {
+    picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['typ'],
+      initialDirectory: p.dirname(link.solutionFile ?? link.mainFile),
+    );
+  } finally {
+    session.resumeBackgroundLock();
+  }
+  final path = picked?.files.single.path;
+  if (path == null || !context.mounted) return;
+  if (!p.isWithin(link.root, path)) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('exam_typst_solution_outside_root'.tr())),
+    );
+    return;
+  }
+
+  final updated = TypstLink(
+    mainFile: link.mainFile,
+    root: link.root,
+    solutionFile: path,
+  );
+  final temp = await Directory.systemTemp.createTemp('classi-solution-');
+  try {
+    final workflow = await ref.read(typstWorkflowProvider.future);
+    if (!context.mounted) return;
+    final output = File(p.join(temp.path, 'solution.pdf'));
+    await _withProgress(
+      context,
+      'exam_typst_rendering_solution'.tr(),
+      () => workflow.renderSolution(updated, output: output),
+    );
+    final store = ref.read(examDocumentStoreProvider);
+    if (store == null) return;
+    final hash = await store.put(output);
+    await ref.read(examRepositoryProvider).setSolution(exam.id, hash);
+    await settings.setLink(databasePath, exam.id, updated);
+    ref.read(typstSettingsRevisionProvider.notifier).state++;
+    await _collectDocumentGarbage(ref);
+    messenger.showSnackBar(
+      SnackBar(content: Text('exam_typst_solution_saved'.tr())),
+    );
+  } on Object catch (error, stack) {
+    developer.log(
+      'Rendering the Modelllösung failed',
+      name: 'classi.exams',
+      error: error,
+      stackTrace: stack,
+    );
+    if (context.mounted) await showTypstError(context, error);
+  } finally {
+    await temp.delete(recursive: true);
+  }
+}
+
+/// Drops the Modelllösung of [exam], both the stored PDF and the link entry.
+Future<void> removeTypstSolution(WidgetRef ref, Exam exam) async {
+  final databasePath = ref.read(selectedDatabasePathProvider);
+  if (databasePath == null) return;
+  final settings = ref.read(typstSettingsStoreProvider);
+  final link = await settings.link(databasePath, exam.id);
+  if (link != null) {
+    await settings.setLink(
+      databasePath,
+      exam.id,
+      TypstLink(mainFile: link.mainFile, root: link.root),
+    );
+    ref.read(typstSettingsRevisionProvider.notifier).state++;
+  }
+  await ref.read(examRepositoryProvider).setSolution(exam.id, null);
+  await _collectDocumentGarbage(ref);
 }

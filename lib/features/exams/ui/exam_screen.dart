@@ -32,6 +32,8 @@ enum _ExamMenu {
   solution,
   typstImport,
   typstChoose,
+  typstSolution,
+  typstRemoveSolution,
   typstExport,
   typstUnlink,
   delete,
@@ -148,6 +150,19 @@ class ExamScreen extends ConsumerWidget {
                       value: _ExamMenu.typstChoose,
                       child: Text('exam_typst_choose'.tr()),
                     ),
+                    PopupMenuItem(
+                      value: _ExamMenu.typstSolution,
+                      child: Text(
+                        exam.solutionSha256 == null
+                            ? 'exam_typst_add_solution'.tr()
+                            : 'exam_typst_change_solution'.tr(),
+                      ),
+                    ),
+                    if (exam.solutionSha256 != null)
+                      PopupMenuItem(
+                        value: _ExamMenu.typstRemoveSolution,
+                        child: Text('exam_typst_remove_solution_menu'.tr()),
+                      ),
                     PopupMenuItem(
                       value: _ExamMenu.typstExport,
                       child: Text('exam_export_rubrics'.tr()),
@@ -266,6 +281,10 @@ class ExamScreen extends ConsumerWidget {
           examId: exam.id,
           chooseDocument: true,
         );
+      case _ExamMenu.typstSolution:
+        await chooseTypstSolution(context, ref, exam);
+      case _ExamMenu.typstRemoveSolution:
+        await removeTypstSolution(ref, exam);
       case _ExamMenu.typstExport:
         await exportFilledRubrics(
           context,

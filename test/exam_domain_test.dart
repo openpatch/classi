@@ -203,6 +203,22 @@ void main() {
       expect(GradeScheme.decode(scheme.encode()).sameAs(scheme), isTrue);
     });
 
+    test('maps grades back to the Typst labels', () {
+      const scheme = GradeScheme(
+        thresholds: [
+          GradeThreshold(
+            label: '14',
+            minPercent: 90,
+            sourceLabel: '14 (sehr gut)',
+          ),
+          GradeThreshold(label: '13', minPercent: 85),
+        ],
+      );
+      expect(scheme.sourceLabelFor('14'), '14 (sehr gut)');
+      expect(scheme.sourceLabelFor('13'), '13');
+      expect(scheme.sourceLabelFor('5'), '5');
+    });
+
     test('defaults follow the NRW scales by size', () {
       expect(
         defaultThresholdsFor(defaultGradeScaleEntries).map((t) => t.minPercent),

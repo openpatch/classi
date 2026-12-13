@@ -78,6 +78,15 @@ class GradeScheme {
     return list.last.threshold.label;
   }
 
+  /// The Typst document's label for the grade [label] ("14" → "14 (sehr
+  /// gut)"), or [label] itself when no threshold carries a source label.
+  String sourceLabelFor(String label) {
+    for (final t in thresholds) {
+      if (t.label == label && t.sourceLabel != null) return t.sourceLabel!;
+    }
+    return label;
+  }
+
   Map<String, Object?> toJson() => {
     'thresholds': [for (final t in thresholds) t.toJson()],
   };

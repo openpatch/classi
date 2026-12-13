@@ -193,28 +193,9 @@ class ExamTypstWorkflow {
         output: rubric,
       );
       File? solution;
-      final solutionFile = link.solutionFile;
-      if (solutionFile != null) {
-        if (!await File(solutionFile).exists()) {
-          throw TypstFailureException(
-            'The Modelllösung was not found. Choose it again or remove it '
-            'from the link.',
-            details: solutionFile,
-          );
-        }
+      if (link.solutionFile != null) {
         solution = File(p.join(temp.path, 'solution.pdf'));
-        try {
-          await typst.compile(
-            input: File(solutionFile),
-            root: Directory(link.root),
-            output: solution,
-          );
-        } on TypstFailureException catch (error) {
-          throw TypstFailureException(
-            'Typst could not compile the Modelllösung',
-            details: error.details,
-          );
-        }
+        await renderSolution(link, output: solution);
       }
       return TypstReadResult(
         exam: exam,
@@ -226,6 +207,33 @@ class ExamTypstWorkflow {
     } on Object {
       await temp.delete(recursive: true);
       rethrow;
+    }
+  }
+
+  /// Compiles the link's Modelllösung into [output].
+  Future<void> renderSolution(TypstLink link, {required File output}) async {
+    final solutionFile = link.solutionFile;
+    if (solutionFile == null) {
+      throw ArgumentError.value(link, 'link', 'names no Modelllösung');
+    }
+    if (!await File(solutionFile).exists()) {
+      throw TypstFailureException(
+        'The Modelllösung was not found. Choose it again or remove it '
+        'from the link.',
+        details: solutionFile,
+      );
+    }
+    try {
+      await typst.compile(
+        input: File(solutionFile),
+        root: Directory(link.root),
+        output: output,
+      );
+    } on TypstFailureException catch (error) {
+      throw TypstFailureException(
+        'Typst could not compile the Modelllösung',
+        details: error.details,
+      );
     }
   }
 
