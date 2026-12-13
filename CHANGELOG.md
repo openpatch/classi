@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.28.2] - 2026-12-13
+
+### Bug Fixes
+
+- *(ci)* Install unzip on Windows runners before setting up Flutter
+
+
 ## [1.28.0] - 2026-12-05
 
 ### Features
