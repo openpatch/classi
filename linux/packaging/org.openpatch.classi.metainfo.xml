@@ -83,6 +83,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.28.1" date="2026-12-13">
+      <description>
+        <p>Classi 1.28.1</p>
+      </description>
+    </release>
     <release version="1.28.0" date="2026-12-05">
       <description>
         <ul>
