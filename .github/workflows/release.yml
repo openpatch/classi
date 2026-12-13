@@ -268,6 +268,11 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
 
+      # flutter-action unpacks the SDK with unzip, which the Windows image
+      # no longer ships.
+      - name: Install unzip
+        run: choco install unzip --no-progress -y
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
