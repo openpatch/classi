@@ -28,7 +28,10 @@ class StudentExamResultsCard extends ConsumerWidget {
     final exams = ref.watch(groupExamsProvider(groupId)).value ?? const [];
     final rows = <(ExamSnapshot, StudentExamResult)>[];
     for (final exam in exams) {
-      final snapshot = ref.watch(examSnapshotProvider(exam.id)).value;
+      final snapshot = ref
+          .watch(examPapersProvider(exam.id))
+          .value
+          ?.forStudent(studentId);
       if (snapshot == null) continue;
       if (snapshot.attendanceOf(studentId) != ExamAttendance.present) continue;
       final scores = snapshot.scoresOf(studentId);

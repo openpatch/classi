@@ -131,3 +131,35 @@ final examTypstChangedProvider = FutureProvider.autoDispose.family<bool, int>((
     return false;
   }
 });
+
+final examVariantsProvider = StreamProvider.autoDispose.family<List<Exam>, int>(
+  (ref, rootId) => ref.watch(examRepositoryProvider).watchVariants(rootId),
+);
+
+/// Root first, followed by its independently graded variants.
+final examPapersProvider = Provider.autoDispose
+    .family<AsyncValue<ExamPapers>, int>((ref, id) {
+      final current = ref.watch(examSnapshotProvider(id));
+      final rootId = current.value?.exam.parentExamId ?? id;
+      final children = ref.watch(examVariantsProvider(rootId));
+      final snapshots = [
+        ref.watch(examSnapshotProvider(rootId)),
+        for (final child in children.value ?? <Exam>[])
+          ref.watch(examSnapshotProvider(child.id)),
+      ];
+      for (final value in [current, children, ...snapshots]) {
+        if (value.hasError) {
+          return AsyncError(
+            value.error!,
+            value.stackTrace ?? StackTrace.current,
+          );
+        }
+        if (!value.hasValue) return const AsyncLoading();
+      }
+      if (snapshots.first.value == null) {
+        return AsyncError(StateError('exam_missing'), StackTrace.current);
+      }
+      return AsyncData(
+        ExamPapers(snapshots.map((s) => s.value).nonNulls.toList()),
+      );
+    });

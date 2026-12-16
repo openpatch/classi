@@ -18,6 +18,16 @@ class ExamParticipantsTable extends Table {
   /// grade.
   TextColumn get status => text().withDefault(const Constant('present'))();
 
+  /// Only the original exam stores the assignment. Null selects the original.
+  @ReferenceName('assignedParticipants')
+  IntColumn get assignedVariantId => integer().nullable().references(
+    ExamsTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  BoolColumn get makeupPending =>
+      boolean().withDefault(const Constant(false))();
+
   /// Replaces the computed grade, e.g. after an attempt to cheat.
   TextColumn get gradeOverride => text().nullable()();
 

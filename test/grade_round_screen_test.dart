@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -56,6 +58,7 @@ void main() {
           ),
         ],
         child: EasyLocalization(
+          assetLoader: const TestTranslationLoader(),
           supportedLocales: const [Locale('en')],
           fallbackLocale: const Locale('en'),
           path: 'assets/translations',

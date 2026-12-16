@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,6 +29,7 @@ void main() {
     GroupFormResult? result;
     await tester.pumpWidget(
       EasyLocalization(
+        assetLoader: const TestTranslationLoader(),
         supportedLocales: const [Locale('en')],
         fallbackLocale: const Locale('en'),
         path: 'assets/translations',

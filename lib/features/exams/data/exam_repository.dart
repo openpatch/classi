@@ -47,6 +47,17 @@ class ExamSnapshot {
   ExamAttendance attendanceOf(int studentId) =>
       ExamAttendance.parse(participants[studentId]?.status);
 
+  /// Called on the original exam, which owns all assignments.
+  int assignedPaperId(int studentId) =>
+      participants[studentId]?.assignedVariantId ?? exam.id;
+
+  bool usesComputedGrade(int studentId, ExamSnapshot root) =>
+      root.assignedPaperId(studentId) == exam.id &&
+      attendanceOf(studentId) == ExamAttendance.present &&
+      participants[studentId]?.gradeOverride == null;
+
+  String get paperTitle => [exam.title, ?exam.variantName].join(' · ');
+
   Map<int, double> scoresOf(int studentId) => scores[studentId] ?? const {};
 }
 
@@ -74,7 +85,7 @@ class ExamRepository {
 
   Stream<List<Exam>> watchExamsForGroup(int groupId) {
     return (_db.select(_db.examsTable)
-          ..where((t) => t.groupId.equals(groupId))
+          ..where((t) => t.groupId.equals(groupId) & t.parentExamId.isNull())
           ..orderBy([
             (t) => OrderingTerm.desc(t.date),
             (t) => OrderingTerm.desc(t.id),
@@ -198,6 +209,124 @@ class ExamRepository {
         );
   }
 
+  Stream<List<Exam>> watchVariants(int rootId) =>
+      (_db.select(_db.examsTable)
+            ..where((t) => t.parentExamId.equals(rootId))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .watch();
+
+  Future<List<Exam>> variants(int rootId) => (_db.select(
+    _db.examsTable,
+  )..where((t) => t.parentExamId.equals(rootId))).get();
+
+  Future<int> createVariant({
+    required int sourceId,
+    required String name,
+    required DateTime date,
+    bool duplicate = false,
+    Set<int> studentIds = const {},
+  }) => _db.transaction(() async {
+    final source = (await getExam(sourceId))!;
+    final rootId = source.parentExamId ?? source.id;
+    final id = await _db
+        .into(_db.examsTable)
+        .insert(
+          ExamsTableCompanion.insert(
+            parentExamId: Value(rootId),
+            variantName: Value(_variantName(name)),
+            groupId: source.groupId,
+            title: source.title,
+            date: _dateOnly(date),
+            categoryId: source.categoryId,
+            categoryName: source.categoryName,
+            gradeSchemeJson: source.gradeSchemeJson,
+            structureJson: duplicate
+                ? Value(source.structureJson)
+                : const Value.absent(),
+          ),
+        );
+    if (duplicate) {
+      for (final item in await getExpectations(sourceId)) {
+        await _db
+            .into(_db.examExpectationsTable)
+            .insert(
+              _companionFor(
+                id,
+                examItemFromRow(item),
+              ).copyWith(id: const Value.absent()),
+            );
+      }
+    }
+    await assignStudents(id, studentIds);
+    return id;
+  });
+
+  String _variantName(String name) {
+    if (name.trim().isEmpty) throw ArgumentError.value(name);
+    return name.trim();
+  }
+
+  Future<void> renameVariant(int examId, String name) async {
+    await (_db.update(_db.examsTable)..where((t) => t.id.equals(examId))).write(
+      ExamsTableCompanion(variantName: Value(_variantName(name))),
+    );
+  }
+
+  /// Move the active assignment only. Previous attendance, notes and scores
+  /// stay on their original paper and can be recovered by assigning it again.
+  Future<void> assignStudents(int examId, Set<int> studentIds) =>
+      _db.transaction(() async {
+        if (studentIds.isEmpty) return;
+        final target = (await getExam(examId))!;
+        final rootId = target.parentExamId ?? examId;
+        final members =
+            await (_db.select(_db.studentsTable)..where(
+                  (t) =>
+                      t.groupId.equals(target.groupId) & t.id.isIn(studentIds),
+                ))
+                .get();
+        if (members.length != studentIds.length) {
+          throw ArgumentError.value(studentIds);
+        }
+        final current = {
+          for (final p in await getParticipants(rootId)) p.studentId: p,
+        };
+        for (final id in studentIds) {
+          final old = current[id]?.assignedVariantId ?? rootId;
+          if (old == examId) continue;
+          final assignment = Value<int?>(examId == rootId ? null : examId);
+          if (current[id] == null) {
+            await _db
+                .into(_db.examParticipantsTable)
+                .insert(
+                  ExamParticipantsTableCompanion.insert(
+                    examId: rootId,
+                    studentId: id,
+                    assignedVariantId: assignment,
+                  ),
+                );
+          } else {
+            await (_db.update(
+              _db.examParticipantsTable,
+            )..where((t) => t.id.equals(current[id]!.id))).write(
+              ExamParticipantsTableCompanion(assignedVariantId: assignment),
+            );
+          }
+          await (_db.update(_db.examParticipantsTable)..where(
+                (t) =>
+                    t.examId.equals(old) &
+                    t.studentId.equals(id) &
+                    t.makeupPending.equals(true),
+              ))
+              .write(
+                const ExamParticipantsTableCompanion(
+                  makeupPending: Value(false),
+                ),
+              );
+        }
+        await syncGradeEntries(examId, studentIds: studentIds);
+      });
+
   Future<void> updateExamDetails({
     required int examId,
     required String title,
@@ -206,17 +335,23 @@ class ExamRepository {
     required String categoryName,
   }) async {
     await _db.transaction(() async {
-      await (_db.update(
-        _db.examsTable,
-      )..where((t) => t.id.equals(examId))).write(
-        ExamsTableCompanion(
-          title: Value(title.trim()),
-          date: Value(_dateOnly(date)),
-          categoryId: Value(categoryId),
-          categoryName: Value(categoryName),
-        ),
-      );
-      await syncGradeEntries(examId);
+      final exam = (await getExam(examId))!;
+      final rootId = exam.parentExamId ?? examId;
+      await (_db.update(_db.examsTable)
+            ..where((t) => t.id.equals(rootId) | t.parentExamId.equals(rootId)))
+          .write(
+            ExamsTableCompanion(
+              title: Value(title.trim()),
+              categoryId: Value(categoryId),
+              categoryName: Value(categoryName),
+            ),
+          );
+      await (_db.update(_db.examsTable)..where((t) => t.id.equals(examId)))
+          .write(ExamsTableCompanion(date: Value(_dateOnly(date))));
+      await syncGradeEntries(rootId);
+      for (final child in await variants(rootId)) {
+        await syncGradeEntries(child.id);
+      }
     });
   }
 
@@ -237,22 +372,39 @@ class ExamRepository {
 
   Future<void> deleteExam(int examId) async {
     await _db.transaction(() async {
-      await (_db.delete(
-        _db.gradeEntriesTable,
-      )..where((t) => t.examId.equals(examId))).go();
-      await (_db.delete(
-        _db.examScoresTable,
-      )..where((t) => t.examId.equals(examId))).go();
-      await (_db.delete(
-        _db.examParticipantsTable,
-      )..where((t) => t.examId.equals(examId))).go();
-      await (_db.delete(
-        _db.examExpectationsTable,
-      )..where((t) => t.examId.equals(examId))).go();
-      await (_db.delete(
-        _db.examsTable,
-      )..where((t) => t.id.equals(examId))).go();
+      final exam = await getExam(examId);
+      if (exam == null) return;
+      final rootId = exam.parentExamId;
+      if (rootId == null) {
+        for (final child in await variants(examId)) {
+          await _deletePaper(child.id);
+        }
+      } else {
+        await (_db.update(
+          _db.examParticipantsTable,
+        )..where((t) => t.assignedVariantId.equals(examId))).write(
+          const ExamParticipantsTableCompanion(assignedVariantId: Value(null)),
+        );
+      }
+      await _deletePaper(examId);
+      if (rootId != null) await syncGradeEntries(rootId);
     });
+  }
+
+  Future<void> _deletePaper(int examId) async {
+    await (_db.delete(
+      _db.gradeEntriesTable,
+    )..where((t) => t.examId.equals(examId))).go();
+    await (_db.delete(
+      _db.examScoresTable,
+    )..where((t) => t.examId.equals(examId))).go();
+    await (_db.delete(
+      _db.examParticipantsTable,
+    )..where((t) => t.examId.equals(examId))).go();
+    await (_db.delete(
+      _db.examExpectationsTable,
+    )..where((t) => t.examId.equals(examId))).go();
+    await (_db.delete(_db.examsTable)..where((t) => t.id.equals(examId))).go();
   }
 
   Future<void> updateScheme(int examId, GradeScheme scheme) async {
@@ -360,6 +512,9 @@ class ExamRepository {
       final expectation = await (_db.select(
         _db.examExpectationsTable,
       )..where((t) => t.id.equals(expectationId))).getSingle();
+      if (expectation.examId != examId) {
+        throw ArgumentError.value(expectationId);
+      }
       final existing =
           await (_db.select(_db.examScoresTable)..where(
                 (t) =>
@@ -405,6 +560,7 @@ class ExamRepository {
     String? gradeOverride,
     String? overrideReason,
     String? note,
+    bool makeupPending = false,
   }) async {
     await _db.transaction(() async {
       final override = (gradeOverride?.trim().isEmpty ?? true)
@@ -417,6 +573,9 @@ class ExamRepository {
               .getSingleOrNull();
       final companion = ExamParticipantsTableCompanion(
         status: Value(attendance.name),
+        makeupPending: Value(
+          makeupPending && attendance != ExamAttendance.present,
+        ),
         gradeOverride: Value(override),
         overrideReason: Value(override == null ? null : overrideReason?.trim()),
         note: Value(note?.trim().isEmpty ?? true ? null : note!.trim()),
@@ -519,6 +678,10 @@ class ExamRepository {
     if (snapshot == null) return;
     final exam = snapshot.exam;
 
+    final rootId = exam.parentExamId ?? exam.id;
+    final assignments = exam.parentExamId == null
+        ? snapshot.participants
+        : {for (final p in await getParticipants(rootId)) p.studentId: p};
     final Set<int> students;
     if (studentIds != null) {
       students = studentIds.toSet();
@@ -528,7 +691,7 @@ class ExamRepository {
       )..where((t) => t.groupId.equals(exam.groupId))).get();
       final withEntries = await (_db.select(
         _db.gradeEntriesTable,
-      )..where((t) => t.examId.equals(examId))).get();
+      )..where((t) => t.examId.equals(rootId))).get();
       students = {
         ...groupStudents.map((s) => s.id),
         ...withEntries.map((e) => e.studentId),
@@ -538,6 +701,9 @@ class ExamRepository {
 
     final calculator = snapshot.calculator;
     for (final studentId in students) {
+      if ((assignments[studentId]?.assignedVariantId ?? rootId) != examId) {
+        continue;
+      }
       final participant = snapshot.participants[studentId];
       final attendance = snapshot.attendanceOf(studentId);
       String? grade;
@@ -555,9 +721,10 @@ class ExamRepository {
   }
 
   Future<void> _writeGradeEntry(Exam exam, int studentId, String? grade) async {
+    final ownerId = exam.parentExamId ?? exam.id;
     final existing =
         await (_db.select(_db.gradeEntriesTable)..where(
-              (t) => t.examId.equals(exam.id) & t.studentId.equals(studentId),
+              (t) => t.examId.equals(ownerId) & t.studentId.equals(studentId),
             ))
             .getSingleOrNull();
     if (grade == null) {
@@ -581,7 +748,7 @@ class ExamRepository {
           .insert(
             companion.copyWith(
               studentId: Value(studentId),
-              examId: Value(exam.id),
+              examId: Value(ownerId),
             ),
           );
     } else if (existing.value != companion.value.value ||
@@ -631,4 +798,16 @@ class ExamRepository {
 
   static String _truncate(String value, int length) =>
       value.length <= length ? value : value.substring(0, length);
+}
+
+class ExamPapers {
+  const ExamPapers(this.all);
+  final List<ExamSnapshot> all;
+  ExamSnapshot get root => all.first;
+  ExamSnapshot? byId(int id) => all.where((s) => s.exam.id == id).firstOrNull;
+  ExamSnapshot forStudent(int id) => byId(root.assignedPaperId(id)) ?? root;
+  List<Student> roster(int id, List<Student> students) =>
+      students.where((s) => forStudent(s.id).exam.id == id).toList();
+  bool pending(int id) =>
+      forStudent(id).participants[id]?.makeupPending ?? false;
 }

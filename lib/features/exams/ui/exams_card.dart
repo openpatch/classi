@@ -94,12 +94,18 @@ class _ExamTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final snapshot = ref.watch(examSnapshotProvider(exam.id)).value;
+    final papers = ref.watch(examPapersProvider(exam.id)).value;
     String? summary;
-    if (snapshot != null) {
+    if (papers != null) {
       final grades = <double>[];
-      final calculator = snapshot.calculator;
-      for (final studentId in snapshot.scores.keys) {
+      for (final studentId in {
+        for (final paper in papers.all) ...[
+          ...paper.scores.keys,
+          ...paper.participants.keys,
+        ],
+      }) {
+        final snapshot = papers.forStudent(studentId);
+        final calculator = snapshot.calculator;
         final participant = snapshot.participants[studentId];
         if (participant != null && participant.status != 'present') continue;
         final override = participant?.gradeOverride;

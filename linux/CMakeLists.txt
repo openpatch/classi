@@ -1,5 +1,7 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.13)
+# Do not link printing against the previous bundle, which install clears.
+set(CMAKE_FIND_NO_INSTALL_PREFIX TRUE)
 project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -86,6 +88,9 @@ set_target_properties(${BINARY_NAME}
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# Match the PDFium binary bundled by pdfium_dart for the PDF viewer.
+set(PDFIUM_VERSION "7811" CACHE STRING "PDFium version for printing")
+unset(PDFium_LIBRARY CACHE)
 include(flutter/generated_plugins.cmake)
 
 

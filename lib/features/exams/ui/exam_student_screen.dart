@@ -36,13 +36,18 @@ class ExamStudentScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshot = ref.watch(examSnapshotProvider(examId)).value;
     final group = ref.watch(groupProvider(groupId)).value;
-    final students =
+    final rootId = snapshot?.exam.parentExamId ?? examId;
+    final root = ref.watch(examSnapshotProvider(rootId)).value;
+    final roster =
         ref.watch(groupStudentsProvider(groupId)).value ?? const <Student>[];
+    final students = roster
+        .where((s) => root?.assignedPaperId(s.id) == examId)
+        .toList();
     final index = students.indexWhere((s) => s.id == studentId);
-    if (snapshot == null || group == null || index < 0) {
+    if (snapshot == null || root == null || group == null || index < 0) {
       return Scaffold(
         appBar: AppBar(),
-        body: snapshot == null || group == null
+        body: snapshot == null || root == null || group == null
             ? const Center(child: CircularProgressIndicator())
             : EmptyState(
                 icon: Icons.person_off_outlined,
@@ -68,7 +73,7 @@ class ExamStudentScreen extends ConsumerWidget {
       appBar: AppBar(
         title: AppBarTitle(
           title: studentName(student),
-          subtitle: snapshot.exam.title,
+          subtitle: snapshot.paperTitle,
         ),
         actions: [
           if (snapshot.exam.rubricSha256 != null)
@@ -80,7 +85,7 @@ class ExamStudentScreen extends ConsumerWidget {
                 ref,
                 sha256: snapshot.exam.rubricSha256,
                 title: 'exam_rubric'.tr(),
-                subtitle: snapshot.exam.title,
+                subtitle: snapshot.paperTitle,
               ),
             ),
           if (snapshot.exam.solutionSha256 != null)
@@ -92,7 +97,7 @@ class ExamStudentScreen extends ConsumerWidget {
                 ref,
                 sha256: snapshot.exam.solutionSha256,
                 title: 'exam_solution'.tr(),
-                subtitle: snapshot.exam.title,
+                subtitle: snapshot.paperTitle,
               ),
             ),
           IconButton(

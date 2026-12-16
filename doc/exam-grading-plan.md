@@ -374,3 +374,35 @@ plan above:
 Code: `lib/features/exams/` (domain, data, typst, ui), schema 36, routes
 `/groups/:g/exams/:e[/students/:s]`. Tests: `test/exam_*_test.dart`;
 `tool/generate_assessio_fixtures.sh` regenerates the parity fixtures.
+
+## Parallel papers and make-up exams (schema 39)
+
+Open the exam and choose **Variante hinzufügen**. Start with a blank paper,
+duplicate the selected paper's tasks and grading scheme, or import a Typst
+document on desktop. A duplicate is editable and starts without scores,
+documents or a Typst link. Select students individually or split the current
+roster in half, randomly or by alternating students.
+
+For a missed exam, record the absence in the student's participation dialog
+and select **Zum Nachschreiben vormerken**. **Nachschreibetermin erstellen**
+preselects the students awaiting a make-up across all variants. Adjust the
+selection and date before saving. To move students to an existing paper,
+select the destination and choose **Variante verwalten**.
+
+**Gesamt** shows each student once. Open an individual variant for point
+entry, task analysis or rubric export. Each paper has its own date and
+grading scheme. Editing the title or grade category affects the whole exam.
+
+### Storage and grading
+
+- The original exam is also the first paper. Additional papers reference it
+  through `parent_exam_id`. Existing exams retain their IDs and documents.
+- The original participant row holds `assigned_variant_id`. A missing row or
+  null assignment selects the first paper. Attendance, notes, overrides and
+  scores stay on the paper where they were entered.
+- Only the assigned paper updates the student's grade. The grade uses that
+  paper's date and the original exam's ID, so the existing unique index
+  enforces one entry per student. Reassigning a student recalculates the
+  grade, including when a student returns to a previously graded paper.
+- Deleting an additional paper returns its students to the first paper.
+  Deleting the original exam removes all variants and their grades.

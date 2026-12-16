@@ -17,9 +17,15 @@ import 'exam_format.dart';
 
 /// Thresholds from percent to grade, with the resulting point cutoffs.
 class ExamSchemeTab extends ConsumerWidget {
-  const ExamSchemeTab({required this.snapshot, required this.group, super.key});
+  const ExamSchemeTab({
+    required this.snapshot,
+    required this.root,
+    required this.group,
+    super.key,
+  });
 
   final ExamSnapshot snapshot;
+  final ExamSnapshot root;
   final Group group;
 
   bool get _editable => snapshot.exam.source != 'typst';
@@ -167,11 +173,19 @@ class ExamSchemeTab extends ConsumerWidget {
       meta: snapshot.meta,
       scheme: next,
     );
-    final changes = previewGradeChanges(
-      scoresByStudent: snapshot.scores,
-      before: snapshot.calculator,
-      after: after,
-    ).where((c) => c.gradeChanged && c.after.complete).toList();
+    final changes =
+        previewGradeChanges(
+              scoresByStudent: snapshot.scores,
+              before: snapshot.calculator,
+              after: after,
+            )
+            .where(
+              (c) =>
+                  c.gradeChanged &&
+                  c.after.complete &&
+                  snapshot.usesComputedGrade(c.studentId, root),
+            )
+            .toList();
 
     if (changes.isNotEmpty) {
       final names = {for (final s in students) s.id: studentName(s)};

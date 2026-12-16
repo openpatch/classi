@@ -17,6 +17,8 @@ import 'package:classi/features/setup/setup_screen.dart';
 import 'package:classi/features/setup/unlock_screen.dart';
 import 'package:classi/shared/widgets/startup_screen.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -171,6 +173,7 @@ Widget _buildTestScreen({
   required Widget child,
 }) {
   return EasyLocalization(
+    assetLoader: const TestTranslationLoader(),
     supportedLocales: const [Locale('en'), Locale('de')],
     fallbackLocale: const Locale('en'),
     path: 'assets/translations',

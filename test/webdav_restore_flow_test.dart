@@ -14,6 +14,8 @@ import 'package:classi/core/storage/library_backup_preferences_service.dart';
 import 'package:classi/core/storage/library_backup_service.dart';
 import 'package:classi/features/setup/webdav_restore_flow.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -59,6 +61,7 @@ void main() {
 
 Widget _buildTestApp(AppSessionController session) {
   return EasyLocalization(
+    assetLoader: const TestTranslationLoader(),
     supportedLocales: const [Locale('en'), Locale('de')],
     fallbackLocale: const Locale('en'),
     path: 'assets/translations',

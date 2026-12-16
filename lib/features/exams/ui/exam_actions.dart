@@ -118,16 +118,27 @@ Future<void> editExamDetails(
 Future<bool> deleteExam(BuildContext context, WidgetRef ref, Exam exam) async {
   final confirmed = await showConfirmDialog(
     context: context,
-    title: 'exam_delete'.tr(),
-    body: 'exam_delete_body'.tr(namedArgs: {'title': exam.title}),
+    title: (exam.parentExamId == null ? 'exam_delete' : 'variant_delete').tr(),
+    body:
+        (exam.parentExamId == null ? 'exam_delete_body' : 'variant_delete_body')
+            .tr(
+              namedArgs: {
+                'title': exam.parentExamId == null
+                    ? exam.title
+                    : exam.variantName!,
+              },
+            ),
   );
   if (!confirmed) return false;
   final repository = ref.read(examRepositoryProvider);
+  final children = await repository.variants(exam.id);
   await repository.deleteExam(exam.id);
   await _collectDocumentGarbage(ref);
   final path = ref.read(selectedDatabasePathProvider);
   if (path != null) {
-    await ref.read(typstSettingsStoreProvider).setLink(path, exam.id, null);
+    for (final paper in [exam, ...children]) {
+      await ref.read(typstSettingsStoreProvider).setLink(path, paper.id, null);
+    }
   }
   return true;
 }
@@ -594,7 +605,7 @@ Future<void> exportFilledRubrics(
       return;
     }
     if (!context.mounted) return;
-    final baseName = _safeFileName(snapshot.exam.title);
+    final baseName = _safeFileName(snapshot.paperTitle);
 
     if (mode == _ExportMode.combined) {
       final temp = await Directory.systemTemp.createTemp('classi-rubrics-');
@@ -616,7 +627,7 @@ Future<void> exportFilledRubrics(
           file: file,
           filename: p.basename(file.path),
           mimeType: 'application/pdf',
-          subject: snapshot.exam.title,
+          subject: snapshot.paperTitle,
           savePathResolver: () async {
             session.suspendBackgroundLock();
             try {

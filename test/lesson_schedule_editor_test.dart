@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -104,6 +106,7 @@ Future<void> _openSheet(WidgetTester tester) async {
 
 Widget _harness({required Future<void> Function(BuildContext) onOpen}) {
   return EasyLocalization(
+    assetLoader: const TestTranslationLoader(),
     supportedLocales: const [Locale('en')],
     fallbackLocale: const Locale('en'),
     path: 'assets/translations',

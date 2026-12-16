@@ -3311,6 +3311,31 @@ class $ExamsTableTable extends ExamsTable
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _parentExamIdMeta = const VerificationMeta(
+    'parentExamId',
+  );
+  @override
+  late final GeneratedColumn<int> parentExamId = GeneratedColumn<int>(
+    'parent_exam_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exams_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _variantNameMeta = const VerificationMeta(
+    'variantName',
+  );
+  @override
+  late final GeneratedColumn<String> variantName = GeneratedColumn<String>(
+    'variant_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _groupIdMeta = const VerificationMeta(
     'groupId',
   );
@@ -3507,6 +3532,8 @@ class $ExamsTableTable extends ExamsTable
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    parentExamId,
+    variantName,
     groupId,
     title,
     date,
@@ -3539,6 +3566,24 @@ class $ExamsTableTable extends ExamsTable
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('parent_exam_id')) {
+      context.handle(
+        _parentExamIdMeta,
+        parentExamId.isAcceptableOrUnknown(
+          data['parent_exam_id']!,
+          _parentExamIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('variant_name')) {
+      context.handle(
+        _variantNameMeta,
+        variantName.isAcceptableOrUnknown(
+          data['variant_name']!,
+          _variantNameMeta,
+        ),
+      );
     }
     if (data.containsKey('group_id')) {
       context.handle(
@@ -3697,6 +3742,14 @@ class $ExamsTableTable extends ExamsTable
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      parentExamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parent_exam_id'],
+      ),
+      variantName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}variant_name'],
+      ),
       groupId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}group_id'],
@@ -3776,6 +3829,10 @@ class $ExamsTableTable extends ExamsTable
 
 class Exam extends DataClass implements Insertable<Exam> {
   final int id;
+
+  /// Null for the original exam, which doubles as its first variant.
+  final int? parentExamId;
+  final String? variantName;
   final int groupId;
   final String title;
   final DateTime date;
@@ -3817,6 +3874,8 @@ class Exam extends DataClass implements Insertable<Exam> {
   final DateTime updatedAt;
   const Exam({
     required this.id,
+    this.parentExamId,
+    this.variantName,
     required this.groupId,
     required this.title,
     required this.date,
@@ -3839,6 +3898,12 @@ class Exam extends DataClass implements Insertable<Exam> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    if (!nullToAbsent || parentExamId != null) {
+      map['parent_exam_id'] = Variable<int>(parentExamId);
+    }
+    if (!nullToAbsent || variantName != null) {
+      map['variant_name'] = Variable<String>(variantName);
+    }
     map['group_id'] = Variable<int>(groupId);
     map['title'] = Variable<String>(title);
     map['date'] = Variable<DateTime>(date);
@@ -3876,6 +3941,12 @@ class Exam extends DataClass implements Insertable<Exam> {
   ExamsTableCompanion toCompanion(bool nullToAbsent) {
     return ExamsTableCompanion(
       id: Value(id),
+      parentExamId: parentExamId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentExamId),
+      variantName: variantName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantName),
       groupId: Value(groupId),
       title: Value(title),
       date: Value(date),
@@ -3917,6 +3988,8 @@ class Exam extends DataClass implements Insertable<Exam> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Exam(
       id: serializer.fromJson<int>(json['id']),
+      parentExamId: serializer.fromJson<int?>(json['parentExamId']),
+      variantName: serializer.fromJson<String?>(json['variantName']),
       groupId: serializer.fromJson<int>(json['groupId']),
       title: serializer.fromJson<String>(json['title']),
       date: serializer.fromJson<DateTime>(json['date']),
@@ -3943,6 +4016,8 @@ class Exam extends DataClass implements Insertable<Exam> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'parentExamId': serializer.toJson<int?>(parentExamId),
+      'variantName': serializer.toJson<String?>(variantName),
       'groupId': serializer.toJson<int>(groupId),
       'title': serializer.toJson<String>(title),
       'date': serializer.toJson<DateTime>(date),
@@ -3967,6 +4042,8 @@ class Exam extends DataClass implements Insertable<Exam> {
 
   Exam copyWith({
     int? id,
+    Value<int?> parentExamId = const Value.absent(),
+    Value<String?> variantName = const Value.absent(),
     int? groupId,
     String? title,
     DateTime? date,
@@ -3986,6 +4063,8 @@ class Exam extends DataClass implements Insertable<Exam> {
     DateTime? updatedAt,
   }) => Exam(
     id: id ?? this.id,
+    parentExamId: parentExamId.present ? parentExamId.value : this.parentExamId,
+    variantName: variantName.present ? variantName.value : this.variantName,
     groupId: groupId ?? this.groupId,
     title: title ?? this.title,
     date: date ?? this.date,
@@ -4019,6 +4098,12 @@ class Exam extends DataClass implements Insertable<Exam> {
   Exam copyWithCompanion(ExamsTableCompanion data) {
     return Exam(
       id: data.id.present ? data.id.value : this.id,
+      parentExamId: data.parentExamId.present
+          ? data.parentExamId.value
+          : this.parentExamId,
+      variantName: data.variantName.present
+          ? data.variantName.value
+          : this.variantName,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       title: data.title.present ? data.title.value : this.title,
       date: data.date.present ? data.date.value : this.date,
@@ -4065,6 +4150,8 @@ class Exam extends DataClass implements Insertable<Exam> {
   String toString() {
     return (StringBuffer('Exam(')
           ..write('id: $id, ')
+          ..write('parentExamId: $parentExamId, ')
+          ..write('variantName: $variantName, ')
           ..write('groupId: $groupId, ')
           ..write('title: $title, ')
           ..write('date: $date, ')
@@ -4089,6 +4176,8 @@ class Exam extends DataClass implements Insertable<Exam> {
   @override
   int get hashCode => Object.hash(
     id,
+    parentExamId,
+    variantName,
     groupId,
     title,
     date,
@@ -4112,6 +4201,8 @@ class Exam extends DataClass implements Insertable<Exam> {
       identical(this, other) ||
       (other is Exam &&
           other.id == this.id &&
+          other.parentExamId == this.parentExamId &&
+          other.variantName == this.variantName &&
           other.groupId == this.groupId &&
           other.title == this.title &&
           other.date == this.date &&
@@ -4133,6 +4224,8 @@ class Exam extends DataClass implements Insertable<Exam> {
 
 class ExamsTableCompanion extends UpdateCompanion<Exam> {
   final Value<int> id;
+  final Value<int?> parentExamId;
+  final Value<String?> variantName;
   final Value<int> groupId;
   final Value<String> title;
   final Value<DateTime> date;
@@ -4152,6 +4245,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   final Value<DateTime> updatedAt;
   const ExamsTableCompanion({
     this.id = const Value.absent(),
+    this.parentExamId = const Value.absent(),
+    this.variantName = const Value.absent(),
     this.groupId = const Value.absent(),
     this.title = const Value.absent(),
     this.date = const Value.absent(),
@@ -4172,6 +4267,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   });
   ExamsTableCompanion.insert({
     this.id = const Value.absent(),
+    this.parentExamId = const Value.absent(),
+    this.variantName = const Value.absent(),
     required int groupId,
     required String title,
     required DateTime date,
@@ -4197,6 +4294,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
        gradeSchemeJson = Value(gradeSchemeJson);
   static Insertable<Exam> custom({
     Expression<int>? id,
+    Expression<int>? parentExamId,
+    Expression<String>? variantName,
     Expression<int>? groupId,
     Expression<String>? title,
     Expression<DateTime>? date,
@@ -4217,6 +4316,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (parentExamId != null) 'parent_exam_id': parentExamId,
+      if (variantName != null) 'variant_name': variantName,
       if (groupId != null) 'group_id': groupId,
       if (title != null) 'title': title,
       if (date != null) 'date': date,
@@ -4240,6 +4341,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
 
   ExamsTableCompanion copyWith({
     Value<int>? id,
+    Value<int?>? parentExamId,
+    Value<String?>? variantName,
     Value<int>? groupId,
     Value<String>? title,
     Value<DateTime>? date,
@@ -4260,6 +4363,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   }) {
     return ExamsTableCompanion(
       id: id ?? this.id,
+      parentExamId: parentExamId ?? this.parentExamId,
+      variantName: variantName ?? this.variantName,
       groupId: groupId ?? this.groupId,
       title: title ?? this.title,
       date: date ?? this.date,
@@ -4286,6 +4391,12 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (parentExamId.present) {
+      map['parent_exam_id'] = Variable<int>(parentExamId.value);
+    }
+    if (variantName.present) {
+      map['variant_name'] = Variable<String>(variantName.value);
     }
     if (groupId.present) {
       map['group_id'] = Variable<int>(groupId.value);
@@ -4347,6 +4458,8 @@ class ExamsTableCompanion extends UpdateCompanion<Exam> {
   String toString() {
     return (StringBuffer('ExamsTableCompanion(')
           ..write('id: $id, ')
+          ..write('parentExamId: $parentExamId, ')
+          ..write('variantName: $variantName, ')
           ..write('groupId: $groupId, ')
           ..write('title: $title, ')
           ..write('date: $date, ')
@@ -5215,6 +5328,35 @@ class $ExamParticipantsTableTable extends ExamParticipantsTable
     requiredDuringInsert: false,
     defaultValue: const Constant('present'),
   );
+  static const VerificationMeta _assignedVariantIdMeta = const VerificationMeta(
+    'assignedVariantId',
+  );
+  @override
+  late final GeneratedColumn<int> assignedVariantId = GeneratedColumn<int>(
+    'assigned_variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exams_table (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _makeupPendingMeta = const VerificationMeta(
+    'makeupPending',
+  );
+  @override
+  late final GeneratedColumn<bool> makeupPending = GeneratedColumn<bool>(
+    'makeup_pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("makeup_pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _gradeOverrideMeta = const VerificationMeta(
     'gradeOverride',
   );
@@ -5276,6 +5418,8 @@ class $ExamParticipantsTableTable extends ExamParticipantsTable
     examId,
     studentId,
     status,
+    assignedVariantId,
+    makeupPending,
     gradeOverride,
     overrideReason,
     note,
@@ -5317,6 +5461,24 @@ class $ExamParticipantsTableTable extends ExamParticipantsTable
       context.handle(
         _statusMeta,
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('assigned_variant_id')) {
+      context.handle(
+        _assignedVariantIdMeta,
+        assignedVariantId.isAcceptableOrUnknown(
+          data['assigned_variant_id']!,
+          _assignedVariantIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('makeup_pending')) {
+      context.handle(
+        _makeupPendingMeta,
+        makeupPending.isAcceptableOrUnknown(
+          data['makeup_pending']!,
+          _makeupPendingMeta,
+        ),
       );
     }
     if (data.containsKey('grade_override')) {
@@ -5384,6 +5546,14 @@ class $ExamParticipantsTableTable extends ExamParticipantsTable
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      assignedVariantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}assigned_variant_id'],
+      ),
+      makeupPending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}makeup_pending'],
+      )!,
       gradeOverride: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}grade_override'],
@@ -5422,6 +5592,10 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
   /// grade.
   final String status;
 
+  /// Only the original exam stores the assignment. Null selects the original.
+  final int? assignedVariantId;
+  final bool makeupPending;
+
   /// Replaces the computed grade, e.g. after an attempt to cheat.
   final String? gradeOverride;
   final String? overrideReason;
@@ -5433,6 +5607,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
     required this.examId,
     required this.studentId,
     required this.status,
+    this.assignedVariantId,
+    required this.makeupPending,
     this.gradeOverride,
     this.overrideReason,
     this.note,
@@ -5446,6 +5622,10 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
     map['exam_id'] = Variable<int>(examId);
     map['student_id'] = Variable<int>(studentId);
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || assignedVariantId != null) {
+      map['assigned_variant_id'] = Variable<int>(assignedVariantId);
+    }
+    map['makeup_pending'] = Variable<bool>(makeupPending);
     if (!nullToAbsent || gradeOverride != null) {
       map['grade_override'] = Variable<String>(gradeOverride);
     }
@@ -5466,6 +5646,10 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
       examId: Value(examId),
       studentId: Value(studentId),
       status: Value(status),
+      assignedVariantId: assignedVariantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assignedVariantId),
+      makeupPending: Value(makeupPending),
       gradeOverride: gradeOverride == null && nullToAbsent
           ? const Value.absent()
           : Value(gradeOverride),
@@ -5488,6 +5672,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
       examId: serializer.fromJson<int>(json['examId']),
       studentId: serializer.fromJson<int>(json['studentId']),
       status: serializer.fromJson<String>(json['status']),
+      assignedVariantId: serializer.fromJson<int?>(json['assignedVariantId']),
+      makeupPending: serializer.fromJson<bool>(json['makeupPending']),
       gradeOverride: serializer.fromJson<String?>(json['gradeOverride']),
       overrideReason: serializer.fromJson<String?>(json['overrideReason']),
       note: serializer.fromJson<String?>(json['note']),
@@ -5503,6 +5689,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
       'examId': serializer.toJson<int>(examId),
       'studentId': serializer.toJson<int>(studentId),
       'status': serializer.toJson<String>(status),
+      'assignedVariantId': serializer.toJson<int?>(assignedVariantId),
+      'makeupPending': serializer.toJson<bool>(makeupPending),
       'gradeOverride': serializer.toJson<String?>(gradeOverride),
       'overrideReason': serializer.toJson<String?>(overrideReason),
       'note': serializer.toJson<String?>(note),
@@ -5516,6 +5704,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
     int? examId,
     int? studentId,
     String? status,
+    Value<int?> assignedVariantId = const Value.absent(),
+    bool? makeupPending,
     Value<String?> gradeOverride = const Value.absent(),
     Value<String?> overrideReason = const Value.absent(),
     Value<String?> note = const Value.absent(),
@@ -5526,6 +5716,10 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
     examId: examId ?? this.examId,
     studentId: studentId ?? this.studentId,
     status: status ?? this.status,
+    assignedVariantId: assignedVariantId.present
+        ? assignedVariantId.value
+        : this.assignedVariantId,
+    makeupPending: makeupPending ?? this.makeupPending,
     gradeOverride: gradeOverride.present
         ? gradeOverride.value
         : this.gradeOverride,
@@ -5542,6 +5736,12 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
       examId: data.examId.present ? data.examId.value : this.examId,
       studentId: data.studentId.present ? data.studentId.value : this.studentId,
       status: data.status.present ? data.status.value : this.status,
+      assignedVariantId: data.assignedVariantId.present
+          ? data.assignedVariantId.value
+          : this.assignedVariantId,
+      makeupPending: data.makeupPending.present
+          ? data.makeupPending.value
+          : this.makeupPending,
       gradeOverride: data.gradeOverride.present
           ? data.gradeOverride.value
           : this.gradeOverride,
@@ -5561,6 +5761,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
           ..write('examId: $examId, ')
           ..write('studentId: $studentId, ')
           ..write('status: $status, ')
+          ..write('assignedVariantId: $assignedVariantId, ')
+          ..write('makeupPending: $makeupPending, ')
           ..write('gradeOverride: $gradeOverride, ')
           ..write('overrideReason: $overrideReason, ')
           ..write('note: $note, ')
@@ -5576,6 +5778,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
     examId,
     studentId,
     status,
+    assignedVariantId,
+    makeupPending,
     gradeOverride,
     overrideReason,
     note,
@@ -5590,6 +5794,8 @@ class ExamParticipant extends DataClass implements Insertable<ExamParticipant> {
           other.examId == this.examId &&
           other.studentId == this.studentId &&
           other.status == this.status &&
+          other.assignedVariantId == this.assignedVariantId &&
+          other.makeupPending == this.makeupPending &&
           other.gradeOverride == this.gradeOverride &&
           other.overrideReason == this.overrideReason &&
           other.note == this.note &&
@@ -5602,6 +5808,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
   final Value<int> examId;
   final Value<int> studentId;
   final Value<String> status;
+  final Value<int?> assignedVariantId;
+  final Value<bool> makeupPending;
   final Value<String?> gradeOverride;
   final Value<String?> overrideReason;
   final Value<String?> note;
@@ -5612,6 +5820,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
     this.examId = const Value.absent(),
     this.studentId = const Value.absent(),
     this.status = const Value.absent(),
+    this.assignedVariantId = const Value.absent(),
+    this.makeupPending = const Value.absent(),
     this.gradeOverride = const Value.absent(),
     this.overrideReason = const Value.absent(),
     this.note = const Value.absent(),
@@ -5623,6 +5833,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
     required int examId,
     required int studentId,
     this.status = const Value.absent(),
+    this.assignedVariantId = const Value.absent(),
+    this.makeupPending = const Value.absent(),
     this.gradeOverride = const Value.absent(),
     this.overrideReason = const Value.absent(),
     this.note = const Value.absent(),
@@ -5635,6 +5847,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
     Expression<int>? examId,
     Expression<int>? studentId,
     Expression<String>? status,
+    Expression<int>? assignedVariantId,
+    Expression<bool>? makeupPending,
     Expression<String>? gradeOverride,
     Expression<String>? overrideReason,
     Expression<String>? note,
@@ -5646,6 +5860,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
       if (examId != null) 'exam_id': examId,
       if (studentId != null) 'student_id': studentId,
       if (status != null) 'status': status,
+      if (assignedVariantId != null) 'assigned_variant_id': assignedVariantId,
+      if (makeupPending != null) 'makeup_pending': makeupPending,
       if (gradeOverride != null) 'grade_override': gradeOverride,
       if (overrideReason != null) 'override_reason': overrideReason,
       if (note != null) 'note': note,
@@ -5659,6 +5875,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
     Value<int>? examId,
     Value<int>? studentId,
     Value<String>? status,
+    Value<int?>? assignedVariantId,
+    Value<bool>? makeupPending,
     Value<String?>? gradeOverride,
     Value<String?>? overrideReason,
     Value<String?>? note,
@@ -5670,6 +5888,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
       examId: examId ?? this.examId,
       studentId: studentId ?? this.studentId,
       status: status ?? this.status,
+      assignedVariantId: assignedVariantId ?? this.assignedVariantId,
+      makeupPending: makeupPending ?? this.makeupPending,
       gradeOverride: gradeOverride ?? this.gradeOverride,
       overrideReason: overrideReason ?? this.overrideReason,
       note: note ?? this.note,
@@ -5692,6 +5912,12 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (assignedVariantId.present) {
+      map['assigned_variant_id'] = Variable<int>(assignedVariantId.value);
+    }
+    if (makeupPending.present) {
+      map['makeup_pending'] = Variable<bool>(makeupPending.value);
     }
     if (gradeOverride.present) {
       map['grade_override'] = Variable<String>(gradeOverride.value);
@@ -5718,6 +5944,8 @@ class ExamParticipantsTableCompanion extends UpdateCompanion<ExamParticipant> {
           ..write('examId: $examId, ')
           ..write('studentId: $studentId, ')
           ..write('status: $status, ')
+          ..write('assignedVariantId: $assignedVariantId, ')
+          ..write('makeupPending: $makeupPending, ')
           ..write('gradeOverride: $gradeOverride, ')
           ..write('overrideReason: $overrideReason, ')
           ..write('note: $note, ')
@@ -12904,6 +13132,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'exams_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('exams_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'groups_table',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -12929,6 +13164,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('exam_participants_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exams_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('exam_participants_table', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -17551,6 +17793,8 @@ typedef $$AttendanceLogsTableTableProcessedTableManager =
 typedef $$ExamsTableTableCreateCompanionBuilder =
     ExamsTableCompanion Function({
       Value<int> id,
+      Value<int?> parentExamId,
+      Value<String?> variantName,
       required int groupId,
       required String title,
       required DateTime date,
@@ -17572,6 +17816,8 @@ typedef $$ExamsTableTableCreateCompanionBuilder =
 typedef $$ExamsTableTableUpdateCompanionBuilder =
     ExamsTableCompanion Function({
       Value<int> id,
+      Value<int?> parentExamId,
+      Value<String?> variantName,
       Value<int> groupId,
       Value<String> title,
       Value<DateTime> date,
@@ -17594,6 +17840,25 @@ typedef $$ExamsTableTableUpdateCompanionBuilder =
 final class $$ExamsTableTableReferences
     extends BaseReferences<_$AppDatabase, $ExamsTableTable, Exam> {
   $$ExamsTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ExamsTableTable _parentExamIdTable(_$AppDatabase db) =>
+      db.examsTable.createAlias(
+        $_aliasNameGenerator(db.examsTable.parentExamId, db.examsTable.id),
+      );
+
+  $$ExamsTableTableProcessedTableManager? get parentExamId {
+    final $_column = $_itemColumn<int>('parent_exam_id');
+    if ($_column == null) return null;
+    final manager = $$ExamsTableTableTableManager(
+      $_db,
+      $_db.examsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parentExamIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
       db.groupsTable.createAlias(
@@ -17664,6 +17929,29 @@ final class $$ExamsTableTableReferences
     );
   }
 
+  static MultiTypedResultKey<$ExamParticipantsTableTable, List<ExamParticipant>>
+  _assignedParticipantsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.examParticipantsTable,
+    aliasName: $_aliasNameGenerator(
+      db.examsTable.id,
+      db.examParticipantsTable.assignedVariantId,
+    ),
+  );
+
+  $$ExamParticipantsTableTableProcessedTableManager get assignedParticipants {
+    final manager = $$ExamParticipantsTableTableTableManager(
+      $_db,
+      $_db.examParticipantsTable,
+    ).filter((f) => f.assignedVariantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _assignedParticipantsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ExamScoresTableTable, List<ExamScore>>
   _examScoresTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.examScoresTable,
@@ -17726,6 +18014,11 @@ class $$ExamsTableTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get variantName => $composableBuilder(
+    column: $table.variantName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17809,6 +18102,29 @@ class $$ExamsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  $$ExamsTableTableFilterComposer get parentExamId {
+    final $$ExamsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentExamId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$GroupsTableTableFilterComposer get groupId {
     final $$GroupsTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -17867,6 +18183,32 @@ class $$ExamsTableTableFilterComposer
           getCurrentColumn: (t) => t.id,
           referencedTable: $db.examParticipantsTable,
           getReferencedColumn: (t) => t.examId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExamParticipantsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.examParticipantsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> assignedParticipants(
+    Expression<bool> Function($$ExamParticipantsTableTableFilterComposer f) f,
+  ) {
+    final $$ExamParticipantsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.examParticipantsTable,
+          getReferencedColumn: (t) => t.assignedVariantId,
           builder:
               (
                 joinBuilder, {
@@ -17946,6 +18288,11 @@ class $$ExamsTableTableOrderingComposer
   });
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get variantName => $composableBuilder(
+    column: $table.variantName,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -18029,6 +18376,29 @@ class $$ExamsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  $$ExamsTableTableOrderingComposer get parentExamId {
+    final $$ExamsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentExamId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$GroupsTableTableOrderingComposer get groupId {
     final $$GroupsTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -18064,6 +18434,11 @@ class $$ExamsTableTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get variantName => $composableBuilder(
+    column: $table.variantName,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
@@ -18135,6 +18510,29 @@ class $$ExamsTableTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  $$ExamsTableTableAnnotationComposer get parentExamId {
+    final $$ExamsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentExamId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$GroupsTableTableAnnotationComposer get groupId {
     final $$GroupsTableTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -18193,6 +18591,32 @@ class $$ExamsTableTableAnnotationComposer
           getCurrentColumn: (t) => t.id,
           referencedTable: $db.examParticipantsTable,
           getReferencedColumn: (t) => t.examId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExamParticipantsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.examParticipantsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> assignedParticipants<T extends Object>(
+    Expression<T> Function($$ExamParticipantsTableTableAnnotationComposer a) f,
+  ) {
+    final $$ExamParticipantsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.examParticipantsTable,
+          getReferencedColumn: (t) => t.assignedVariantId,
           builder:
               (
                 joinBuilder, {
@@ -18276,9 +18700,11 @@ class $$ExamsTableTableTableManager
           (Exam, $$ExamsTableTableReferences),
           Exam,
           PrefetchHooks Function({
+            bool parentExamId,
             bool groupId,
             bool examExpectationsTableRefs,
             bool examParticipantsTableRefs,
+            bool assignedParticipants,
             bool examScoresTableRefs,
             bool gradeEntriesTableRefs,
           })
@@ -18297,6 +18723,8 @@ class $$ExamsTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int?> parentExamId = const Value.absent(),
+                Value<String?> variantName = const Value.absent(),
                 Value<int> groupId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
@@ -18316,6 +18744,8 @@ class $$ExamsTableTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExamsTableCompanion(
                 id: id,
+                parentExamId: parentExamId,
+                variantName: variantName,
                 groupId: groupId,
                 title: title,
                 date: date,
@@ -18337,6 +18767,8 @@ class $$ExamsTableTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int?> parentExamId = const Value.absent(),
+                Value<String?> variantName = const Value.absent(),
                 required int groupId,
                 required String title,
                 required DateTime date,
@@ -18356,6 +18788,8 @@ class $$ExamsTableTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExamsTableCompanion.insert(
                 id: id,
+                parentExamId: parentExamId,
+                variantName: variantName,
                 groupId: groupId,
                 title: title,
                 date: date,
@@ -18384,9 +18818,11 @@ class $$ExamsTableTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                parentExamId = false,
                 groupId = false,
                 examExpectationsTableRefs = false,
                 examParticipantsTableRefs = false,
+                assignedParticipants = false,
                 examScoresTableRefs = false,
                 gradeEntriesTableRefs = false,
               }) {
@@ -18395,6 +18831,7 @@ class $$ExamsTableTableTableManager
                   explicitlyWatchedTables: [
                     if (examExpectationsTableRefs) db.examExpectationsTable,
                     if (examParticipantsTableRefs) db.examParticipantsTable,
+                    if (assignedParticipants) db.examParticipantsTable,
                     if (examScoresTableRefs) db.examScoresTable,
                     if (gradeEntriesTableRefs) db.gradeEntriesTable,
                   ],
@@ -18414,6 +18851,20 @@ class $$ExamsTableTableTableManager
                           dynamic
                         >
                       >(state) {
+                        if (parentExamId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.parentExamId,
+                                    referencedTable: $$ExamsTableTableReferences
+                                        ._parentExamIdTable(db),
+                                    referencedColumn:
+                                        $$ExamsTableTableReferences
+                                            ._parentExamIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
                         if (groupId) {
                           state =
                               state.withJoin(
@@ -18472,6 +18923,27 @@ class $$ExamsTableTableTableManager
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.examId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (assignedParticipants)
+                        await $_getPrefetchedData<
+                          Exam,
+                          $ExamsTableTable,
+                          ExamParticipant
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ExamsTableTableReferences
+                              ._assignedParticipantsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ExamsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).assignedParticipants,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.assignedVariantId == item.id,
                               ),
                           typedResults: items,
                         ),
@@ -18538,9 +19010,11 @@ typedef $$ExamsTableTableProcessedTableManager =
       (Exam, $$ExamsTableTableReferences),
       Exam,
       PrefetchHooks Function({
+        bool parentExamId,
         bool groupId,
         bool examExpectationsTableRefs,
         bool examParticipantsTableRefs,
+        bool assignedParticipants,
         bool examScoresTableRefs,
         bool gradeEntriesTableRefs,
       })
@@ -19158,6 +19632,8 @@ typedef $$ExamParticipantsTableTableCreateCompanionBuilder =
       required int examId,
       required int studentId,
       Value<String> status,
+      Value<int?> assignedVariantId,
+      Value<bool> makeupPending,
       Value<String?> gradeOverride,
       Value<String?> overrideReason,
       Value<String?> note,
@@ -19170,6 +19646,8 @@ typedef $$ExamParticipantsTableTableUpdateCompanionBuilder =
       Value<int> examId,
       Value<int> studentId,
       Value<String> status,
+      Value<int?> assignedVariantId,
+      Value<bool> makeupPending,
       Value<String?> gradeOverride,
       Value<String?> overrideReason,
       Value<String?> note,
@@ -19230,6 +19708,28 @@ final class $$ExamParticipantsTableTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $ExamsTableTable _assignedVariantIdTable(_$AppDatabase db) =>
+      db.examsTable.createAlias(
+        $_aliasNameGenerator(
+          db.examParticipantsTable.assignedVariantId,
+          db.examsTable.id,
+        ),
+      );
+
+  $$ExamsTableTableProcessedTableManager? get assignedVariantId {
+    final $_column = $_itemColumn<int>('assigned_variant_id');
+    if ($_column == null) return null;
+    final manager = $$ExamsTableTableTableManager(
+      $_db,
+      $_db.examsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_assignedVariantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$ExamParticipantsTableTableFilterComposer
@@ -19248,6 +19748,11 @@ class $$ExamParticipantsTableTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get makeupPending => $composableBuilder(
+    column: $table.makeupPending,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19321,6 +19826,29 @@ class $$ExamParticipantsTableTableFilterComposer
     );
     return composer;
   }
+
+  $$ExamsTableTableFilterComposer get assignedVariantId {
+    final $$ExamsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedVariantId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ExamParticipantsTableTableOrderingComposer
@@ -19339,6 +19867,11 @@ class $$ExamParticipantsTableTableOrderingComposer
 
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get makeupPending => $composableBuilder(
+    column: $table.makeupPending,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -19412,6 +19945,29 @@ class $$ExamParticipantsTableTableOrderingComposer
     );
     return composer;
   }
+
+  $$ExamsTableTableOrderingComposer get assignedVariantId {
+    final $$ExamsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedVariantId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ExamParticipantsTableTableAnnotationComposer
@@ -19428,6 +19984,11 @@ class $$ExamParticipantsTableTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<bool> get makeupPending => $composableBuilder(
+    column: $table.makeupPending,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get gradeOverride => $composableBuilder(
     column: $table.gradeOverride,
@@ -19493,6 +20054,29 @@ class $$ExamParticipantsTableTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ExamsTableTableAnnotationComposer get assignedVariantId {
+    final $$ExamsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedVariantId,
+      referencedTable: $db.examsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExamsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ExamParticipantsTableTableTableManager
@@ -19508,7 +20092,11 @@ class $$ExamParticipantsTableTableTableManager
           $$ExamParticipantsTableTableUpdateCompanionBuilder,
           (ExamParticipant, $$ExamParticipantsTableTableReferences),
           ExamParticipant,
-          PrefetchHooks Function({bool examId, bool studentId})
+          PrefetchHooks Function({
+            bool examId,
+            bool studentId,
+            bool assignedVariantId,
+          })
         > {
   $$ExamParticipantsTableTableTableManager(
     _$AppDatabase db,
@@ -19538,6 +20126,8 @@ class $$ExamParticipantsTableTableTableManager
                 Value<int> examId = const Value.absent(),
                 Value<int> studentId = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<int?> assignedVariantId = const Value.absent(),
+                Value<bool> makeupPending = const Value.absent(),
                 Value<String?> gradeOverride = const Value.absent(),
                 Value<String?> overrideReason = const Value.absent(),
                 Value<String?> note = const Value.absent(),
@@ -19548,6 +20138,8 @@ class $$ExamParticipantsTableTableTableManager
                 examId: examId,
                 studentId: studentId,
                 status: status,
+                assignedVariantId: assignedVariantId,
+                makeupPending: makeupPending,
                 gradeOverride: gradeOverride,
                 overrideReason: overrideReason,
                 note: note,
@@ -19560,6 +20152,8 @@ class $$ExamParticipantsTableTableTableManager
                 required int examId,
                 required int studentId,
                 Value<String> status = const Value.absent(),
+                Value<int?> assignedVariantId = const Value.absent(),
+                Value<bool> makeupPending = const Value.absent(),
                 Value<String?> gradeOverride = const Value.absent(),
                 Value<String?> overrideReason = const Value.absent(),
                 Value<String?> note = const Value.absent(),
@@ -19570,6 +20164,8 @@ class $$ExamParticipantsTableTableTableManager
                 examId: examId,
                 studentId: studentId,
                 status: status,
+                assignedVariantId: assignedVariantId,
+                makeupPending: makeupPending,
                 gradeOverride: gradeOverride,
                 overrideReason: overrideReason,
                 note: note,
@@ -19584,64 +20180,80 @@ class $$ExamParticipantsTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({examId = false, studentId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (examId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.examId,
-                                referencedTable:
-                                    $$ExamParticipantsTableTableReferences
-                                        ._examIdTable(db),
-                                referencedColumn:
-                                    $$ExamParticipantsTableTableReferences
-                                        ._examIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
-                    if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$ExamParticipantsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$ExamParticipantsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({examId = false, studentId = false, assignedVariantId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (examId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.examId,
+                                    referencedTable:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._examIdTable(db),
+                                    referencedColumn:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._examIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (studentId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.studentId,
+                                    referencedTable:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._studentIdTable(db),
+                                    referencedColumn:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._studentIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (assignedVariantId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.assignedVariantId,
+                                    referencedTable:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._assignedVariantIdTable(db),
+                                    referencedColumn:
+                                        $$ExamParticipantsTableTableReferences
+                                            ._assignedVariantIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -19658,7 +20270,11 @@ typedef $$ExamParticipantsTableTableProcessedTableManager =
       $$ExamParticipantsTableTableUpdateCompanionBuilder,
       (ExamParticipant, $$ExamParticipantsTableTableReferences),
       ExamParticipant,
-      PrefetchHooks Function({bool examId, bool studentId})
+      PrefetchHooks Function({
+        bool examId,
+        bool studentId,
+        bool assignedVariantId,
+      })
     >;
 typedef $$ExamScoresTableTableCreateCompanionBuilder =
     ExamScoresTableCompanion Function({

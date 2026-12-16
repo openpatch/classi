@@ -11,6 +11,14 @@ import 'groups_table.dart';
 class ExamsTable extends Table {
   IntColumn get id => integer().autoIncrement()();
 
+  /// Null for the original exam, which doubles as its first variant.
+  IntColumn get parentExamId => integer().nullable().references(
+    ExamsTable,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get variantName => text().nullable()();
+
   IntColumn get groupId =>
       integer().references(GroupsTable, #id, onDelete: KeyAction.cascade)();
 

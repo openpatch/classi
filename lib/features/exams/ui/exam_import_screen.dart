@@ -49,6 +49,11 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
   Widget build(BuildContext context) {
     final snapshotValue = ref.watch(examSnapshotProvider(widget.examId));
     final snapshot = snapshotValue.value;
+    final root = ref
+        .watch(
+          examSnapshotProvider(snapshot?.exam.parentExamId ?? widget.examId),
+        )
+        .value;
     final group = snapshot == null
         ? null
         : ref.watch(groupProvider(snapshot.exam.groupId)).value;
@@ -61,12 +66,12 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
       appBar: AppBar(
         title: AppBarTitle(
           title: 'exam_import_review'.tr(),
-          subtitle: snapshot?.exam.title,
+          subtitle: snapshot?.paperTitle,
         ),
       ),
-      body: snapshot == null || group == null
+      body: snapshot == null || root == null || group == null
           ? const Center(child: CircularProgressIndicator())
-          : _body(context, snapshot, group, students),
+          : _body(context, snapshot, group, students, root),
     );
   }
 
@@ -75,6 +80,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
     ExamSnapshot snapshot,
     Group group,
     List<Student> students,
+    ExamSnapshot root,
   ) {
     final imported = widget.result.exam;
     final scale = parseGradeScaleEntries(group.gradeScaleJson);
@@ -120,6 +126,7 @@ class _ExamImportScreenState extends ConsumerState<ExamImportScreen> {
     final removedScores = changes.fold(0, (s, c) => s + c.removedScores);
     final clamped = changes.fold(0, (s, c) => s + c.clampedItems);
     final gradeChanges = changes
+        .where((c) => snapshot.usesComputedGrade(c.studentId, root))
         .where((c) => c.gradeChanged || c.before.complete != c.after.complete)
         .toList();
     final maxMismatch =

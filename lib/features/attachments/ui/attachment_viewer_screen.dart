@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../shared/widgets/app_bar_title.dart';
+import '../../../shared/widgets/pdf_print_button.dart';
 import 'attachment_actions.dart';
 
 /// Shows a decrypted PDF or image from memory; nothing is written to disk.
@@ -43,6 +44,8 @@ class AttachmentViewerScreen extends ConsumerWidget {
           subtitle: attachment.fileName,
         ),
         actions: [
+          if (isPdf)
+            PdfPrintButton(name: attachment.fileName, loadBytes: () => bytes),
           IconButton(
             onPressed: () => exportAttachment(context, ref, attachment),
             icon: const Icon(Icons.download_outlined),

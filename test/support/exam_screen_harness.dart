@@ -7,16 +7,19 @@ import 'package:classi/features/exams/exam_providers.dart';
 import 'package:classi/features/exams/ui/exam_screen.dart';
 import 'package:classi/features/groups/group_detail_screen.dart';
 import 'package:classi/shared/utils/formatting.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_translation_loader.dart';
+
 /// Renders every tab of the exam screen at [width] and fails on any
 /// exception (layout overflows included). One width per test file: only the
 /// first EasyLocalization of a file renders its translations.
-void runExamScreenTabsTest(String name, double width) {
+void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
@@ -111,9 +114,9 @@ void runExamScreenTabsTest(String name, double width) {
     items: items,
     meta: ExamStructureMeta.decode(exam.structureJson),
     scheme: GradeScheme.decode(exam.gradeSchemeJson),
-    scores: const {
+    scores: {
       1: {1: 2, 2: 3, 4: 4, 5: 3, 7: 1},
-      2: {1: 1, 2: 1.5},
+      2: variants ? {1: 0} : {1: 1, 2: 1.5},
       4: {1: 0, 2: 0, 4: 1, 6: 2, 7: 0},
     },
     participants: {
@@ -122,78 +125,169 @@ void runExamScreenTabsTest(String name, double width) {
         examId: 5,
         studentId: 3,
         status: 'absent',
+        assignedVariantId: variants ? 6 : null,
+        makeupPending: !variants,
         createdAt: date,
         updatedAt: date,
       ),
     },
   );
 
+  final later = ExamSnapshot(
+    exam: exam.copyWith(
+      id: 6,
+      parentExamId: const Value(5),
+      variantName: const Value('Later'),
+      source: 'manual',
+    ),
+    items: [item(8, ExpectationKind.regular, '1', 38)],
+    meta: const ExamStructureMeta(),
+    scheme: snapshot.scheme,
+    scores: const {
+      3: {8: 19},
+    },
+    participants: const {},
+  );
   {
-    testWidgets('every tab renders on a $name', (tester) async {
-      tester.view.physicalSize = Size(width, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      variants
+          ? 'combined results link to a filtered variant on a $name'
+          : 'every tab renders on a $name',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            examSnapshotProvider(5).overrideWithValue(AsyncData(snapshot)),
-            examTypstChangedProvider(5).overrideWith((ref) async => true),
-            groupProvider(1).overrideWith((ref) => Stream.value(group)),
-            groupStudentsProvider(
-              1,
-            ).overrideWith((ref) => Stream.value(students)),
-            typstSupportedProvider.overrideWithValue(true),
-            selectedDatabasePathProvider.overrideWithValue(null),
-          ],
-          child: EasyLocalization(
-            supportedLocales: const [Locale('en')],
-            fallbackLocale: const Locale('en'),
-            path: 'assets/translations',
-            child: Builder(
-              builder: (context) => MaterialApp(
-                locale: context.locale,
-                supportedLocales: context.supportedLocales,
-                localizationsDelegates: context.localizationDelegates,
-                home: const ExamScreen(groupId: 1, examId: 5),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              examVariantsProvider(5).overrideWith(
+                (ref) => Stream.value(variants ? [later.exam] : []),
+              ),
+              examSnapshotProvider(6).overrideWithValue(AsyncData(later)),
+              examTypstChangedProvider(6).overrideWith((ref) async => false),
+              examSnapshotProvider(5).overrideWithValue(AsyncData(snapshot)),
+              examTypstChangedProvider(5).overrideWith((ref) async => true),
+              groupProvider(1).overrideWith((ref) => Stream.value(group)),
+              groupStudentsProvider(
+                1,
+              ).overrideWith((ref) => Stream.value(students)),
+              typstSupportedProvider.overrideWithValue(true),
+              selectedDatabasePathProvider.overrideWithValue(null),
+            ],
+            child: EasyLocalization(
+              assetLoader: const TestTranslationLoader(),
+              supportedLocales: const [Locale('en')],
+              fallbackLocale: const Locale('en'),
+              path: 'assets/translations',
+              child: Builder(
+                builder: (context) => MaterialApp(
+                  locale: context.locale,
+                  supportedLocales: context.supportedLocales,
+                  localizationsDelegates: context.localizationDelegates,
+                  home: const ExamScreen(groupId: 1, examId: 5),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byType(MaterialBanner),
-        findsOneWidget,
-        reason: 'document changed',
-      );
-      for (final tab in [
-        'exam_tab_results',
-        'exam_tab_points',
-        'exam_tab_structure',
-        'exam_tab_scheme',
-        'exam_tab_analysis',
-      ]) {
-        await tester.tap(find.text(tab.tr()));
+        );
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: tab);
-      }
-      // Analysis lists the labels used as requirement levels.
-      await tester.scrollUntilVisible(
-        find.text('AFB III'),
-        200,
-        scrollable: find
-            .byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            )
-            .hitTestable()
-            .first,
-      );
-      expect(find.text('AFB III'), findsWidgets);
-    });
+
+        if (variants) {
+          expect(find.text('variant_all'.tr()), findsOneWidget);
+          expect(find.textContaining('19 / 38'), findsOneWidget);
+          expect(
+            find.textContaining('exam_status_absent'.tr()),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('variant_all'.tr()));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Later').last);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Turing'), findsOneWidget);
+          expect(find.textContaining('Lovelace'), findsNothing);
+          expect(find.textContaining('19 / 38'), findsOneWidget);
+          await tester.tap(find.byTooltip('variant_manage'.tr()));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Lovelace'), findsOneWidget);
+          final marked = find.textContaining('variant_points_entered'.tr());
+          expect(marked, findsNWidgets(3));
+          await tester.tap(marked.first);
+          await tester.pumpAndSettle();
+          expect(
+            find.text('variant_move'.tr(namedArgs: {'count': '1'})),
+            findsOneWidget,
+          );
+          return;
+        }
+        expect(
+          find.byType(MaterialBanner),
+          findsOneWidget,
+          reason: 'document changed',
+        );
+        await tester.tap(
+          find.text('variant_schedule'.tr(namedArgs: {'count': '1'})),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('variant_move'.tr(namedArgs: {'count': '1'})),
+          findsOneWidget,
+        );
+        final checked = tester
+            .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+            .singleWhere((tile) => tile.value!);
+        expect((checked.title! as Text).data, contains('Turing'));
+        expect(
+          (checked.subtitle! as Text).data,
+          isNot(contains('variant_points_entered'.tr())),
+        );
+        expect(
+          find.textContaining('variant_points_entered'.tr()),
+          findsNWidgets(3),
+        );
+        await tester.tap(find.text('cancel'.tr()));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('variant_add'.tr()));
+        await tester.pumpAndSettle();
+        expect(find.text('variant_blank'.tr()), findsOneWidget);
+        await tester.ensureVisible(find.text('variant_alternate'.tr()));
+        await tester.tap(find.text('variant_alternate'.tr()));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('variant_move'.tr(namedArgs: {'count': '2'})),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('cancel'.tr()));
+        await tester.pumpAndSettle();
+        for (final tab in [
+          'exam_tab_results',
+          'exam_tab_points',
+          'exam_tab_structure',
+          'exam_tab_scheme',
+          'exam_tab_analysis',
+        ]) {
+          await tester.ensureVisible(find.text(tab.tr()));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(tab.tr()));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: tab);
+        }
+        // Analysis lists the labels used as requirement levels.
+        await tester.scrollUntilVisible(
+          find.text('AFB III'),
+          200,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .hitTestable()
+              .first,
+        );
+        expect(find.text('AFB III'), findsWidgets);
+      },
+    );
   }
 }

@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:classi/shared/widgets/app_error_state.dart';
 
+import 'support/test_translation_loader.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -74,6 +76,7 @@ void main() {
 
 Widget _wrap(Widget child) {
   return EasyLocalization(
+    assetLoader: const TestTranslationLoader(),
     supportedLocales: const [Locale('en'), Locale('de')],
     fallbackLocale: const Locale('en'),
     path: 'assets/translations',

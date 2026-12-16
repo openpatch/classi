@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/test_translation_loader.dart';
+
 /// Records writes instead of touching a database.
 class _RecordingRepository extends ExamRepository {
   _RecordingRepository() : super(AppDatabase.test(NativeDatabase.memory()));
@@ -87,6 +89,7 @@ void main() {
   Widget app(Widget home, List overrides) => ProviderScope(
     overrides: [...overrides],
     child: EasyLocalization(
+      assetLoader: const TestTranslationLoader(),
       supportedLocales: const [Locale('en')],
       fallbackLocale: const Locale('en'),
       path: 'assets/translations',

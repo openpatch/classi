@@ -21,6 +21,7 @@ import 'exam_format.dart';
 import 'exam_points_grid.dart';
 import 'exam_scheme_tab.dart';
 import 'exam_structure_tab.dart';
+import 'exam_variants.dart';
 
 String examStudentLocation(int groupId, int examId, int studentId) =>
     '${examLocation(groupId, examId)}/students/$studentId';
@@ -39,27 +40,45 @@ enum _ExamMenu {
   delete,
 }
 
-class ExamScreen extends ConsumerWidget {
+class ExamScreen extends ConsumerStatefulWidget {
   const ExamScreen({required this.groupId, required this.examId, super.key});
 
   final int groupId;
   final int examId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final snapshotValue = ref.watch(examSnapshotProvider(examId));
-    final group = ref.watch(groupProvider(groupId)).value;
-    final students =
-        ref.watch(groupStudentsProvider(groupId)).value ?? const <Student>[];
+  ConsumerState<ExamScreen> createState() => _ExamScreenState();
+}
 
-    final snapshot = snapshotValue.value;
+class _ExamScreenState extends ConsumerState<ExamScreen> {
+  int? selected;
+  @override
+  void didUpdateWidget(ExamScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.examId != widget.examId) selected = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groupId = widget.groupId;
+    final snapshotValue = ref.watch(examPapersProvider(widget.examId));
+    final group = ref.watch(groupProvider(groupId)).value;
+    final roster =
+        ref.watch(groupStudentsProvider(groupId)).value ?? const <Student>[];
+    final papers = snapshotValue.value;
     if (snapshotValue.hasError) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text('${snapshotValue.error}')),
+        body: Center(
+          child: Text(
+            snapshotValue.error is StateError
+                ? 'exam_missing'.tr()
+                : '${snapshotValue.error}',
+          ),
+        ),
       );
     }
-    if (snapshot == null || group == null) {
+    if (papers == null || group == null) {
       return Scaffold(
         appBar: AppBar(),
         body: snapshotValue.isLoading
@@ -71,7 +90,47 @@ class ExamScreen extends ConsumerWidget {
       );
     }
 
+    final initial = widget.examId == papers.root.exam.id ? 0 : widget.examId;
+    final selectedId = selected ?? initial;
+    final snapshot = papers.byId(selectedId) ?? papers.root;
     final exam = snapshot.exam;
+    final examId = exam.id;
+    final students = papers.roster(examId, roster);
+    final combined = papers.all.length > 1 && selectedId == 0;
+    final selector = VariantBar(
+      papers: papers,
+      students: roster,
+      selected: combined ? 0 : examId,
+      onImport: (id) async =>
+          mounted &&
+          await importFromTypst(context, ref, examId: id, isNew: true),
+      onSelect: (id) {
+        if (mounted) setState(() => selected = id);
+      },
+    );
+    if (combined) {
+      return Scaffold(
+        appBar: AppBar(
+          title: AppBarTitle(
+            title: exam.title,
+            subtitle: '${group.name} · ${exam.categoryName}',
+          ),
+        ),
+        body: Column(
+          children: [
+            selector,
+            Expanded(
+              child: ExamResultsTab(
+                snapshot: snapshot,
+                group: group,
+                students: roster,
+                papers: papers,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final typstSupported = ref.watch(typstSupportedProvider);
     final isTypst = exam.source == 'typst';
     final dateLabel = DateFormat.yMMMd(
@@ -80,6 +139,7 @@ class ExamScreen extends ConsumerWidget {
     final changed = ref.watch(examTypstChangedProvider(examId)).value ?? false;
 
     return DefaultTabController(
+      key: ValueKey(examId),
       length: 5,
       child: Scaffold(
         appBar: AppBar(
@@ -176,7 +236,12 @@ class ExamScreen extends ConsumerWidget {
                 const PopupMenuDivider(),
                 PopupMenuItem(
                   value: _ExamMenu.delete,
-                  child: Text('delete'.tr()),
+                  child: Text(
+                    (exam.parentExamId == null
+                            ? 'exam_delete'
+                            : 'variant_delete')
+                        .tr(),
+                  ),
                 ),
               ],
             ),
@@ -195,6 +260,7 @@ class ExamScreen extends ConsumerWidget {
         ),
         body: Column(
           children: [
+            selector,
             if (changed)
               MaterialBanner(
                 leading: const Icon(Icons.sync_problem_outlined),
@@ -221,7 +287,11 @@ class ExamScreen extends ConsumerWidget {
                     students: students,
                   ),
                   ExamStructureTab(snapshot: snapshot),
-                  ExamSchemeTab(snapshot: snapshot, group: group),
+                  ExamSchemeTab(
+                    snapshot: snapshot,
+                    root: papers.root,
+                    group: group,
+                  ),
                   ExamAnalysisTab(
                     snapshot: snapshot,
                     group: group,
@@ -296,7 +366,11 @@ class ExamScreen extends ConsumerWidget {
         await unlinkTypst(context, ref, exam);
       case _ExamMenu.delete:
         if (await deleteExam(context, ref, exam) && context.mounted) {
-          context.pop();
+          if (exam.parentExamId == null || widget.examId == exam.id) {
+            context.pop();
+          } else {
+            setState(() => selected = 0);
+          }
         }
     }
   }
@@ -336,12 +410,14 @@ class ExamResultsTab extends ConsumerWidget {
     required this.snapshot,
     required this.group,
     required this.students,
+    this.papers,
     super.key,
   });
 
   final ExamSnapshot snapshot;
   final Group group;
   final List<Student> students;
+  final ExamPapers? papers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -352,7 +428,8 @@ class ExamResultsTab extends ConsumerWidget {
       );
     }
     final rows = [
-      for (final s in students) StudentRow(student: s, snapshot: snapshot),
+      for (final s in students)
+        StudentRow(student: s, snapshot: papers?.forStudent(s.id) ?? snapshot),
     ];
     final scale = parseGradeScaleEntries(group.gradeScaleJson);
     final graded = rows.where((r) => r.finalGrade != null).toList();
@@ -393,16 +470,17 @@ class ExamResultsTab extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      Chip(
-                        avatar: const Icon(Icons.functions, size: 18),
-                        label: Text(
-                          'exam_max_points'.tr(
-                            namedArgs: {
-                              'points': formatPoints(context, maxPoints),
-                            },
+                      if (papers == null)
+                        Chip(
+                          avatar: const Icon(Icons.functions, size: 18),
+                          label: Text(
+                            'exam_max_points'.tr(
+                              namedArgs: {
+                                'points': formatPoints(context, maxPoints),
+                              },
+                            ),
                           ),
                         ),
-                      ),
                       if (meanPercent != null)
                         Chip(
                           avatar: const Icon(Icons.percent, size: 18),
@@ -434,7 +512,12 @@ class ExamResultsTab extends ConsumerWidget {
               children: [
                 for (final (index, row) in rows.indexed) ...[
                   if (index > 0) const Divider(height: 1),
-                  _ResultTile(row: row, snapshot: snapshot, group: group),
+                  _ResultTile(
+                    row: row,
+                    snapshot: row.snapshot,
+                    group: group,
+                    papers: papers,
+                  ),
                 ],
               ],
             ),
@@ -448,11 +531,13 @@ class ExamResultsTab extends ConsumerWidget {
 class _ResultTile extends ConsumerWidget {
   const _ResultTile({
     required this.row,
+    required this.papers,
     required this.snapshot,
     required this.group,
   });
 
   final StudentRow row;
+  final ExamPapers? papers;
   final ExamSnapshot snapshot;
   final Group group;
 
@@ -472,13 +557,22 @@ class _ResultTile extends ConsumerWidget {
         child: Icon(iconForStatus(row.status)),
       ),
       title: Text(studentName(row.student)),
-      subtitle: row.present
-          ? Text(
+      isThreeLine: papers != null,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (papers != null)
+            Text(variantDescription(context, papers!, row.student.id)),
+          if (row.present)
+            Text(
               '${formatPoints(context, result.total)} / ${formatPoints(context, result.maxPoints)} · '
               '${formatPercent(context, result.percent)} %'
               '${result.complete ? '' : ' · ${'exam_missing_count'.tr(namedArgs: {'count': '${result.missing}'})}'}',
             )
-          : Text(labelForStatus(row.status)),
+          else
+            Text(labelForStatus(row.status)),
+        ],
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -509,6 +603,7 @@ Future<void> showParticipantDialog(
   required List<GradeScaleEntry> scale,
 }) async {
   final participant = snapshot.participants[student.id];
+  var pending = participant?.makeupPending ?? false;
   var attendance = ExamAttendance.parse(participant?.status);
   String? override = participant?.gradeOverride;
   final reason = TextEditingController(text: participant?.overrideReason);
@@ -543,6 +638,13 @@ Future<void> showParticipantDialog(
                 onSelectionChanged: (value) =>
                     setState(() => attendance = value.single),
               ),
+              if (attendance != ExamAttendance.present)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('variant_pending'.tr()),
+                  value: pending,
+                  onChanged: (v) => setState(() => pending = v!),
+                ),
               const SizedBox(height: AppSpacing.large),
               DropdownButtonFormField<String?>(
                 initialValue: override,
@@ -602,6 +704,7 @@ Future<void> showParticipantDialog(
           examId: snapshot.exam.id,
           studentId: student.id,
           attendance: attendance,
+          makeupPending: pending,
           gradeOverride: attendance == ExamAttendance.present ? override : null,
           overrideReason: reason.text,
           note: note.text,

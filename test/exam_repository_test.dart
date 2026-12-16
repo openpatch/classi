@@ -69,6 +69,102 @@ void main() {
   );
 
   test(
+    'only the assigned paper contributes a grade across moves and edits',
+    () async {
+      final root = await createExam();
+      final a = await exams.addExpectation(root, item('1', 10));
+      await exams.setScore(
+        examId: root,
+        studentId: ada,
+        expectationId: a,
+        points: 10,
+      );
+      final b = await exams.createVariant(
+        sourceId: root,
+        name: 'B',
+        date: DateTime(2026, 11, 5),
+        duplicate: true,
+        studentIds: {ada},
+      );
+      expect(await gradeEntries(), isEmpty);
+      expect(await exams.getScores(b), isEmpty);
+      final task = (await exams.getExpectations(b)).single;
+      expect(task.id, isNot(a));
+      await exams.setScore(
+        examId: b,
+        studentId: ada,
+        expectationId: task.id,
+        points: 6,
+      );
+      await exams.updateScheme(root, _scheme);
+      expect((await gradeEntries()).single.value, '3');
+      await exams.updateExamDetails(
+        examId: b,
+        title: 'KA',
+        date: DateTime(2026, 11, 6),
+        categoryId: 'k',
+        categoryName: 'K',
+      );
+      final entry = (await gradeEntries()).single;
+      expect(entry.examId, root);
+      expect(entry.date, DateTime(2026, 11, 6));
+      expect(entry.sessionLabel, 'KA');
+      expect((await exams.getExam(root))!.date, DateTime(2026, 11, 3));
+      expect(
+        (await exams.watchExamsForGroup(groupId).first).single.title,
+        'KA',
+      );
+      await exams.assignStudents(root, {ada});
+      expect((await gradeEntries()).single.value, '1');
+      await exams.assignStudents(b, {ada});
+      expect((await gradeEntries()).single.value, '3');
+      await exams.deleteExam(b);
+      expect((await gradeEntries()).single.value, '1');
+    },
+  );
+
+  test('make-up preserves excused attendance and has its own tasks', () async {
+    final root = await createExam();
+    await exams.addExpectation(root, item('1', 40));
+    await exams.setParticipant(
+      examId: root,
+      studentId: grace,
+      attendance: ExamAttendance.excused,
+      makeupPending: true,
+      note: 'ill',
+    );
+    expect((await exams.getParticipants(root)).single.makeupPending, isTrue);
+    final b = await exams.createVariant(
+      sourceId: root,
+      name: 'Later',
+      date: DateTime(2026, 11, 10),
+      studentIds: {grace},
+    );
+    expect(await exams.getExpectations(b), isEmpty);
+    final task = await exams.addExpectation(b, item('2', 38));
+    await exams.setScore(
+      examId: b,
+      studentId: grace,
+      expectationId: task,
+      points: 38,
+    );
+    final papers = ExamPapers([
+      (await exams.loadSnapshot(root))!,
+      (await exams.loadSnapshot(b))!,
+    ]);
+    expect(papers.root.attendanceOf(grace), ExamAttendance.excused);
+    expect(papers.root.participants[grace]!.note, 'ill');
+    expect(papers.root.participants[grace]!.makeupPending, isFalse);
+    expect(papers.forStudent(grace).calculator.maxPoints, 38);
+    expect(papers.forStudent(ada).calculator.maxPoints, 40);
+    expect((await gradeEntries()).single.value, '1');
+    await exams.deleteExam(root);
+    expect(await exams.getExam(b), isNull);
+    expect(await gradeEntries(), isEmpty);
+    expect(await exams.getScores(b), isEmpty);
+  });
+
+  test(
     'a complete student gets a grade entry, an incomplete one none',
     () async {
       final examId = await createExam();

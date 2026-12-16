@@ -103,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Exposed statically so callers can compare it against the version on disk
   /// before opening (and therefore migrating) a library.
-  static const int currentSchemaVersion = 38;
+  static const int currentSchemaVersion = 39;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -430,6 +430,20 @@ class AppDatabase extends _$AppDatabase {
         if (await _hasTable('exams_table') &&
             !await _hasColumn('exams_table', 'solution_sha256')) {
           await migrator.addColumn(examsTable, examsTable.solutionSha256);
+        }
+      }
+      if (from < 39) {
+        // Existing exams remain their own default variant, preserving all IDs.
+        for (final (table, column) in <(TableInfo, GeneratedColumn)>[
+          (examsTable, examsTable.parentExamId),
+          (examsTable, examsTable.variantName),
+          (examParticipantsTable, examParticipantsTable.assignedVariantId),
+          (examParticipantsTable, examParticipantsTable.makeupPending),
+        ]) {
+          if (await _hasTable(table.actualTableName) &&
+              !await _hasColumn(table.actualTableName, column.$name)) {
+            await migrator.addColumn(table, column);
+          }
         }
       }
     },

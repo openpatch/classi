@@ -64,6 +64,54 @@ void main() {
   );
   tearDown(() => directory.deleteSync(recursive: true));
 
+  test(
+    'v38 exams keep participants and linked grades on their default paper',
+    () async {
+      final path = await _buildV35Library(directory);
+      final old = AppDatabase.test(NativeDatabase(File(path)));
+      final student = await old.select(old.studentsTable).getSingle();
+      final repo = ExamRepository(old);
+      final id = await repo.createExam(
+        groupId: student.groupId,
+        title: 'KA 1',
+        date: DateTime(2026, 1, 1),
+        categoryId: 'ka',
+        categoryName: 'KA',
+        scheme: const GradeScheme(thresholds: []),
+      );
+      await repo.setParticipant(
+        examId: id,
+        studentId: student.id,
+        gradeOverride: '2',
+      );
+      await old.close();
+      final raw = sqlite3.sqlite3.open(path);
+      try {
+        raw.execute(
+          'ALTER TABLE exam_participants_table DROP COLUMN assigned_variant_id',
+        );
+        raw.execute(
+          'ALTER TABLE exam_participants_table DROP COLUMN makeup_pending',
+        );
+        raw.execute('ALTER TABLE exams_table DROP COLUMN parent_exam_id');
+        raw.execute('ALTER TABLE exams_table DROP COLUMN variant_name');
+        raw.execute('PRAGMA user_version = 38');
+      } finally {
+        raw.close();
+      }
+      final database = AppDatabase.test(NativeDatabase(File(path)));
+      addTearDown(database.close);
+      final snapshot = (await ExamRepository(database).loadSnapshot(id))!;
+      expect(snapshot.exam.parentExamId, isNull);
+      final participant = snapshot.participants[student.id]!;
+      expect(participant.assignedVariantId, isNull);
+      expect(participant.makeupPending, isFalse);
+      expect(participant.gradeOverride, '2');
+      final grades = await database.select(database.gradeEntriesTable).get();
+      expect(grades.singleWhere((g) => g.examId == id).value, '2');
+    },
+  );
+
   test('version 36 adds the exam tables and keeps existing grades', () async {
     final path = await _buildV35Library(directory);
     final database = AppDatabase.test(NativeDatabase(File(path)));

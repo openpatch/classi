@@ -55,6 +55,8 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# Match the PDFium binary bundled by pdfium_dart for the PDF viewer.
+set(PDFIUM_VERSION "7811" CACHE STRING "PDFium version for printing")
 include(flutter/generated_plugins.cmake)
 
 
