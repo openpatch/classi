@@ -83,6 +83,13 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.28.2" date="2026-12-13">
+      <description>
+        <ul>
+          <li>Install unzip on Windows runners before setting up Flutter</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.28.1" date="2026-12-13">
       <description>
         <p>Classi 1.28.1</p>
