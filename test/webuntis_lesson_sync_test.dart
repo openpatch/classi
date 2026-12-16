@@ -472,6 +472,87 @@ void main() {
       expect(service.syncs, 0);
     });
 
+    test(
+      'syncs adjacent existing lessons separately in the lesson table',
+      () async {
+        final ada = await students.addStudent(
+          groupId: groupId,
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+        );
+        await (database.update(database.studentsTable)
+              ..where((t) => t.id.equals(ada)))
+            .write(const StudentsTableCompanion(webuntisStudentId: Value(901)));
+        for (final period in [1, 2]) {
+          await sessions.upsertSession(
+            groupId: groupId,
+            date: _monday,
+            periodStart: period,
+            categoryId: 'sonstige-mitarbeit',
+            categoryName: 'Participation',
+            description: 'Note $period',
+          );
+        }
+        service.registers = {
+          1: _register(1, topic: 'Addition'),
+          2: _register(2, topic: 'Subtraction', absent: {901: false}),
+        };
+
+        final preview = await sync.load(
+          start: _monday,
+          end: _monday,
+          groupId: groupId,
+        );
+        expect(await sync.importLessons(preview.lessons), (
+          added: 0,
+          updated: 2,
+          skipped: 0,
+        ));
+        final rows = await sessions.watchGroupSessionSummaries(groupId).first;
+        expect(
+          rows.map(
+            (row) => (
+              row.session.periodStart,
+              row.session.label,
+              row.session.description,
+              row.attendancePercent,
+            ),
+          ),
+          [(1, 'Addition', 'Note 1', 100.0), (2, 'Subtraction', 'Note 2', 0.0)],
+        );
+      },
+    );
+
+    test(
+      'matches a register spanning two periods to the second period',
+      () async {
+        await sessions.upsertSession(
+          groupId: groupId,
+          date: _monday,
+          periodStart: 2,
+          categoryId: 'sonstige-mitarbeit',
+          categoryName: 'Participation',
+        );
+        service.timetable = WebUntisTimetable(
+          periods: [_period(end: 575)],
+          timeGrid: _grid,
+        );
+        service.registers = {1: _register(1, topic: 'Addition')};
+
+        final preview = await sync.load(
+          start: _monday,
+          end: _monday,
+          groupId: groupId,
+        );
+        expect(preview.lessons.single.lesson.periodStart, 2);
+        expect((await sync.importLessons(preview.lessons)).updated, 1);
+        expect(
+          (await sessions.sessionsForGroup(groupId)).single.label,
+          'Addition',
+        );
+      },
+    );
+
     test('updates an existing lesson with its topic and attendance', () async {
       final ada = await students.addStudent(
         groupId: groupId,

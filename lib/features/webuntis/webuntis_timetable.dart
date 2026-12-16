@@ -15,6 +15,24 @@ class WebUntisTimetable {
   final List<WebUntisPeriod> periods;
   final WebUntisTimeGrid timeGrid;
 
+  ({int first, int last})? _span(WebUntisPeriod period) {
+    final date = normalizeLessonDate(period.startDateTime);
+    final units = timeGrid.unitsByWeekday[date.weekday] ?? const [];
+    final first = timeGrid.periodAt(period.startDateTime);
+    final last = timeGrid.periodAt(
+      period.endDateTime.subtract(const Duration(milliseconds: 1)),
+    );
+    if (first == null ||
+        last == null ||
+        last < first ||
+        !period.endDateTime.isAfter(period.startDateTime) ||
+        normalizeLessonDate(period.endDateTime) != date ||
+        last > units.length) {
+      return null;
+    }
+    return (first: first, last: last);
+  }
+
   /// Resolves a group's dated lessons, joining adjacent periods into blocks.
   /// Cancelled lessons are excluded. Lessons outside the bell times are
   /// counted separately so the import can explain why they were left out.
@@ -32,22 +50,13 @@ class WebUntisTimetable {
       if (period.cancelled || !link.includes(period)) continue;
       final date = normalizeLessonDate(period.startDateTime);
       if (date.isBefore(from) || date.isAfter(to)) continue;
-      final units = timeGrid.unitsByWeekday[date.weekday] ?? const [];
-      final first = timeGrid.periodAt(period.startDateTime);
-      final last = timeGrid.periodAt(
-        period.endDateTime.subtract(const Duration(milliseconds: 1)),
-      );
-      if (first == null ||
-          last == null ||
-          last < first ||
-          !period.endDateTime.isAfter(period.startDateTime) ||
-          normalizeLessonDate(period.endDateTime) != date ||
-          last > units.length) {
+      final span = _span(period);
+      if (span == null) {
         unmapped++;
         continue;
       }
       byDate.putIfAbsent(date, () => {}).addAll([
-        for (var number = first; number <= last; number++) number,
+        for (var number = span.first; number <= span.last; number++) number,
       ]);
     }
 
@@ -71,7 +80,7 @@ class WebUntisTimetable {
   }
 
   /// The periods of [link] that make up [lesson], in time order: those on its
-  /// day whose school periods fall within its block. Cancelled lessons are
+  /// day whose school periods overlap its block. Cancelled lessons are
   /// left out, as in [lessonsFor].
   List<WebUntisPeriod> periodsOf({
     required WebUntisGroupLink link,
@@ -83,8 +92,9 @@ class WebUntisTimetable {
         if (!period.cancelled &&
             link.includes(period) &&
             normalizeLessonDate(period.startDateTime) == date)
-          if (timeGrid.periodAt(period.startDateTime) case final number?
-              when number >= lesson.periodStart && number <= lesson.periodEnd)
+          if (_span(period) case final span?
+              when span.first <= lesson.periodEnd &&
+                  span.last >= lesson.periodStart)
             period,
     ]..sort((a, b) => a.startDateTime.compareTo(b.startDateTime));
   }

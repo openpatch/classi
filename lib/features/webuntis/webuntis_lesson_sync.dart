@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -123,6 +125,38 @@ class WebUntisLessonSync {
       );
       final slots = await _slots.slots(entry.group.id);
       for (final lesson in resolved.lessons) {
+        // Adjacent WebUntis periods form one block, but Classi may have
+        // separate lessons with different topics and attendance.
+        final matches = [
+          for (final session
+              in existingByGroupAndDate[(entry.group.id, lesson.date)] ??
+                  const <Session>[])
+            if (session.periodStart == 0 ||
+                (session.periodStart <= lesson.periodEnd &&
+                    lesson.periodStart <= session.periodEnd))
+              session,
+        ];
+        if (matches.isNotEmpty) {
+          for (final session in matches) {
+            final overlap = session.periodStart == 0
+                ? lesson
+                : (
+                    date: lesson.date,
+                    periodStart: max(session.periodStart, lesson.periodStart),
+                    periodEnd: min(session.periodEnd, lesson.periodEnd),
+                  );
+            lessons.add((
+              groupId: entry.group.id,
+              groupName: entry.group.name,
+              lesson: overlap,
+              categoryId: session.categoryId,
+              categoryName: session.categoryName,
+              existing: session,
+              periods: timetable.periodsOf(link: entry.link, lesson: overlap),
+            ));
+          }
+          continue;
+        }
         final slot = slots
             .where(
               (slot) =>
@@ -142,14 +176,7 @@ class WebUntisLessonSync {
           lesson: lesson,
           categoryId: category.id,
           categoryName: category.name,
-          existing: existingByGroupAndDate[(entry.group.id, lesson.date)]
-              ?.where(
-                (session) =>
-                    session.periodStart == 0 ||
-                    (session.periodStart <= lesson.periodEnd &&
-                        lesson.periodStart <= session.periodEnd),
-              )
-              .firstOrNull,
+          existing: null,
           periods: timetable.periodsOf(link: entry.link, lesson: lesson),
         ));
       }
