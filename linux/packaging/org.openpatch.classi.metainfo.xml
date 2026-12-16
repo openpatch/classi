@@ -83,6 +83,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.29.0" date="2026-12-16">
+      <description>
+        <ul>
+          <li>Sync adjacent existing lessons separately</li>
+          <li>Support exam variants, make-up exams and PDF printing</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.28.2" date="2026-12-13">
       <description>
         <ul>

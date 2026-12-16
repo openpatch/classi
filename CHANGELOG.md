@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.29.0] - 2026-12-16
+
+### Bug Fixes
+
+- *(webuntis)* Sync adjacent existing lessons separately
+
+
+### Features
+
+- Support exam variants, make-up exams and PDF printing
+
+
 ## [1.28.2] - 2026-12-13
 
 ### Bug Fixes
