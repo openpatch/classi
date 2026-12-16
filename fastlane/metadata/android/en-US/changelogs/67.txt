@@ -1,0 +1,10 @@
+Bug Fixes
+
+- Sync adjacent existing lessons separately
+
+
+Features
+
+- Support exam variants, make-up exams and PDF printing
+
+
