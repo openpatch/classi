@@ -109,7 +109,14 @@ void main() {
         ink.move(const Offset(20, 40));
         ink.finish();
       }
-      ink.begin(1, Offset.zero, InkTool.eraser, Colors.black, 2);
+      ink.begin(
+        1,
+        Offset.zero,
+        InkTool.eraser,
+        Colors.black,
+        2,
+        eraserMode: EraserMode.stroke,
+      );
       ink.finish();
       ink.undo();
       final json =

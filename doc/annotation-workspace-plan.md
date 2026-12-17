@@ -7,22 +7,41 @@ for manual LMS upload. Everything should work offline.
 ## Current implementation
 
 - Open a PDF, PNG or JPEG attachment and choose **Annotate**. Use the hand
-  to pan and zoom, then select the pen, highlighter or whole-stroke eraser.
+  to pan and zoom, then select the pen, highlighter or eraser. The eraser
+  cuts through strokes; press it again to remove whole strokes instead. Its
+  size follows the line width and a circle shows where it will erase.
   Undo and redo follow edits across pages.
 - New pen strokes round small corners and respond to stylus pressure when
   available. Flip a compatible pen or hold its primary barrel button to
-  erase. Enable **Ignore touch while drawing** to rest your hand on the
-  screen. Switch to the hand tool to navigate with touch.
+  erase. Enable **Stylus mode** (offered when a stylus is first detected,
+  remembered per device) so the pen draws with the current tool while
+  fingers pan and zoom like the hand tool. Without it, switch to the hand
+  tool to navigate with touch. The mouse wheel scrolls and Ctrl+wheel zooms
+  with any tool.
 - Choose **Insert image** for PNG, JPEG or WebP files, or paste a clipboard
   image with Ctrl+V (⌘V on Mac). The file picker opens on the main window.
-  Drag the image to move it, drag its lower right handle to resize it, or
-  use the cross to remove it. Select the pen to write over it. Choose
-  **Move or resize images** to adjust it later. Ink stays on the page when
-  you move a picture. Classi stores a still PNG up to 1800 pixels on the
+  The new image is selected: drag it to move it or drag the corner handle
+  to resize it. Select the pen to write over it. Classi stores a still PNG up to 1800 pixels on the
   longer side in the editable copy and includes it in flattened exports.
+- **Select** picks up strokes and images: tap one, or draw a lasso around
+  strokes. Drag the selection to move it, drag its corner handle to resize
+  it, tap a color to recolor its strokes, or use Delete and Ctrl+D (also in
+  the side panel). **Vertical space** pushes everything that starts below
+  the pointer down, or pulls it up when dragging upwards.
+- The current color sits in the bottom bar, within reach on a classroom
+  board. Tapping it opens large swatches.
+- Two fingers always pan and zoom: a second finger drops the stroke the
+  first finger started. A flat hand or fist erases with its contact size
+  on boards whose touch driver reports contact sizes (not every board
+  does); in stylus mode only a hand that lands flat erases.
+- PDFs show previous/next page (by row in two columns), the page number
+  (tap for a grid of pages) and fit to width in the bottom bar. The page
+  menu inserts boards, moves pages, clears a page's annotations or removes
+  a page from the copy. Page changes share the ink undo history. Removed
+  pages keep their ink and stable number, so undo restores them.
 - In Lesson Mode, open the attachments folder and choose **Whiteboard**.
-  In a PDF or whiteboard, **Add whiteboard page** appends a blank, squared,
-  ruled or dotted landscape page.
+  In a PDF or whiteboard, **Insert page after current page** adds a blank,
+  squared, ruled or dotted landscape page after the page in view.
 - Choose **Show two columns** in the bottom toolbar to annotate consecutive
   pages side by side. With the hand tool, tap a worksheet and choose **Add
   whiteboard beside this page**. The worksheet moves to the left and the new
@@ -42,7 +61,10 @@ for manual LMS upload. Everything should work offline.
   you go back. Closing without saving a new drawing leaves no editable copy.
 - Schema 40 adds a nullable versioned JSON field to the encrypted attachment
   row. Copies share the original encrypted media and keep their own ink and
-  appended board templates. Deleting the original leaves the copies usable.
+  appended board templates. Boards keep stable page numbers after the source
+  pages; `order` lists the shown pages in display order (format version 2,
+  written only when pages were inserted, moved or removed). Deleting the original leaves the
+  copies usable.
   Undo history lasts only for the current editing session. A stale save
   reports a conflict and leaves the drawing available for export.
 - On desktop, select **Open in separate window** in the annotation toolbar.

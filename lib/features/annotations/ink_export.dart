@@ -77,16 +77,20 @@ Future<Uint8List> exportImage(Uint8List source, InkDocument ink) async {
 }
 
 /// Rasterize each page independently so the source PDF is never embedded.
+/// [ids] names the ink page of each entry of [pages] when they were
+/// reordered; by default the workspace page number is used.
 Future<Uint8List> exportPdf(
   List<PdfPage> pages,
   InkDocument ink, {
   required bool Function() cancelled,
+  List<int>? ids,
 }) async {
   final output = pw.Document();
-  for (final source in pages) {
+  for (final (index, source) in pages.indexed) {
     if (cancelled()) throw StateError('Export cancelled');
     // Appended board pages have a workspace number distinct from their
     // original one-page document. Preserve it when rendering the overlay.
+    final id = ids?[index] ?? source.pageNumber;
     final page = source.isLoaded ? source : await source.ensureLoaded();
     final scale = math.min(2.0, 2400 / math.max(page.width, page.height));
     final rendered = await page.render(
@@ -101,7 +105,7 @@ Future<Uint8List> exportPdf(
     try {
       final image = await rendered.createImage();
       try {
-        png = await _flatten(image, ink, source.pageNumber);
+        png = await _flatten(image, ink, id);
       } finally {
         image.dispose();
       }
@@ -142,13 +146,20 @@ Future<Uint8List> exportSavedAnnotations(
     for (final template in data.boards) {
       documents.add(await PdfDocument.openData(await boardPdf(template)));
     }
-    if (documents.length > 1) {
-      document.pages = [
-        ...document.pages,
-        for (final board in documents.skip(1)) board.pages.single,
-      ];
+    final pages = [
+      ...document.pages,
+      for (final board in documents.skip(1)) board.pages.single,
+    ];
+    final order = data.order;
+    if (order != null && order.any((id) => id > pages.length)) {
+      throw const FormatException('Page order does not match');
     }
-    return await exportPdf(document.pages, ink, cancelled: cancelled);
+    return await exportPdf(
+      order == null ? pages : [for (final id in order) pages[id - 1]],
+      ink,
+      cancelled: cancelled,
+      ids: order ?? [for (var id = 1; id <= pages.length; id++) id],
+    );
   } finally {
     ink.dispose();
     for (final document in documents) {

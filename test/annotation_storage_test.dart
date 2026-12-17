@@ -43,7 +43,7 @@ void main() {
       final decoded = await AnnotationData.decode(await data.encode());
       expect(decoded.toJson(), data.toJson());
       expect(
-        () => AnnotationData.fromJson({'version': 2}),
+        () => AnnotationData.fromJson({'version': 3}),
         throwsFormatException,
       );
     },

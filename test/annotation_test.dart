@@ -9,6 +9,7 @@ import 'package:classi/features/annotations/image_input.dart';
 import 'package:classi/features/annotations/ink.dart';
 import 'package:classi/features/annotations/ink_export.dart';
 import 'package:classi/features/annotations/ink_layer.dart';
+import 'package:classi/features/annotations/selection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
@@ -91,6 +92,7 @@ void main() {
           color: Colors.black,
           width: 4,
           penOnly: true,
+          eraserMode: EraserMode.stroke,
         ),
       );
       await tester.tapAt(const Offset(20, 20));
@@ -231,20 +233,134 @@ void main() {
     expect(ink.strokes(1).last.color.a, lessThan(1));
   });
 
-  test('fast eraser sweep removes crossed strokes in one undo step', () {
+  test('fast stroke-eraser sweep removes crossed strokes in one undo step', () {
     final ink = InkDocument();
     for (final x in [80.0, 140.0, 300.0]) {
       ink.begin(1, Offset(x, 0), InkTool.pen, Colors.red, 4);
       ink.move(Offset(x, 200));
       ink.finish();
     }
-    ink.begin(1, const Offset(0, 100), InkTool.eraser, Colors.red, 4);
+    ink.begin(
+      1,
+      const Offset(0, 100),
+      InkTool.eraser,
+      Colors.red,
+      4,
+      eraserMode: EraserMode.stroke,
+    );
     ink.move(const Offset(200, 100));
     ink.finish();
     expect(ink.strokes(1).single.points.first.dx, 300);
     ink.undo();
     expect(ink.strokes(1), hasLength(3));
   });
+
+  test('eraser cuts strokes apart and keeps untouched strokes', () {
+    final ink = InkDocument();
+    ink.begin(1, const Offset(0, 100), InkTool.pen, Colors.red, 4, pressure: 0);
+    ink.move(const Offset(100, 100), pressure: 1);
+    ink.move(const Offset(200, 100), pressure: 1);
+    ink.finish();
+    ink.begin(1, const Offset(500, 0), InkTool.highlighter, Colors.red, 4);
+    ink.move(const Offset(500, 50));
+    ink.finish();
+    final untouched = ink.strokes(1).last;
+    final radius = eraserRadius(4);
+    ink.begin(1, const Offset(100, 50), InkTool.eraser, Colors.red, 4);
+    ink.move(const Offset(100, 150));
+    ink.finish();
+    final strokes = ink.strokes(1).toList();
+    expect(strokes, hasLength(3));
+    final [left, right, kept] = strokes;
+    expect(kept, same(untouched));
+    // Cut ends stay tangent to the eraser path, including the pen radius.
+    expect(left.points.first, const Offset(0, 100));
+    expect(left.points.last.dx, closeTo(100 - radius - 2, .5));
+    expect(right.points.first.dx, closeTo(100 + radius + 2, .5));
+    expect(right.points.last, const Offset(200, 100));
+    expect(left.taper, isTrue);
+    expect(right.taper, isFalse);
+    expect(left.pressures, hasLength(left.points.length));
+    expect(right.pressures, hasLength(right.points.length));
+    // Saved pieces load like any other stroke.
+    expect(InkStroke.fromJson(right.toJson()).points, right.points);
+    ink.undo();
+    expect(ink.strokes(1), hasLength(2));
+    ink.begin(1, const Offset(900, 900), InkTool.eraser, Colors.red, 4);
+    ink.finish();
+    expect(ink.canRedo, isTrue, reason: 'erasing nothing is not an edit');
+  });
+
+  test(
+    'inserted pages keep their position through saving and export',
+    () async {
+      final order = AnnotationData(
+        pages: const {},
+        boards: const [BoardTemplate.blank],
+        order: AnnotationData.normalizeOrder([1, 3, 2], 3),
+      );
+      final json = order.toJson();
+      expect(json['version'], 2);
+      expect(AnnotationData.fromJson(json).order, [1, 3, 2]);
+      expect(AnnotationData.normalizeOrder([1, 2, 3], 3), isNull);
+      // Removed pages keep an explicit order, even in numbering order.
+      expect(AnnotationData.normalizeOrder([1, 2], 3), [1, 2]);
+      expect(
+        AnnotationData.fromJson({
+          ...json,
+          'order': [3],
+        }).order,
+        [3],
+      );
+      expect(
+        AnnotationData(pages: const {}, boards: const []).toJson()['version'],
+        1,
+      );
+      for (final invalid in [
+        [1, 1, 2],
+        [0, 1],
+        <int>[],
+      ]) {
+        expect(
+          () => AnnotationData.fromJson({...json, 'order': invalid}),
+          throwsFormatException,
+        );
+      }
+
+      Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
+      await pdfrxFlutterInitialize();
+      final source = pw.Document();
+      for (var i = 0; i < 2; i++) {
+        source.addPage(
+          pw.Page(
+            pageFormat: const PdfPageFormat(100, 150),
+            margin: pw.EdgeInsets.zero,
+            build: (_) => pw.SizedBox(),
+          ),
+        );
+      }
+      final ink = InkDocument()
+        ..begin(3, const Offset(500, 250), InkTool.pen, Colors.black, 40)
+        ..finish();
+      final bytes = await exportSavedAnnotations(
+        await source.save(),
+        AnnotationData(
+          pages: ink.snapshot(),
+          boards: const [BoardTemplate.blank],
+          order: const [1, 3, 2],
+        ),
+        isPdf: true,
+        cancelled: () => false,
+      );
+      ink.dispose();
+      final output = await PdfDocument.openData(bytes);
+      addTearDown(output.dispose);
+      expect(output.pages.map((p) => p.width), [100, 800, 100]);
+      final board = (await output.pages[1].render())!;
+      expect(board.pixels[4 * (200 * 800 + 400)], 0);
+      board.dispose();
+    },
+  );
 
   testWidgets(
     'ink coordinates survive zoom and navigation mode ignores input',
@@ -371,5 +487,349 @@ void main() {
       );
       image.dispose();
     }
+  });
+
+  testWidgets('stylus mode passes finger touches to the viewer beneath', (
+    tester,
+  ) async {
+    final ink = InkDocument();
+    var panned = Offset.zero;
+    var detected = 0;
+    Future<void> show({required bool penOnly}) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onPanUpdate: (d) => panned += d.delta,
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
+            Positioned.fill(
+              child: InkLayer(
+                document: ink,
+                page: 1,
+                tool: InkTool.pen,
+                color: Colors.black,
+                width: 4,
+                penOnly: penOnly,
+                onTouch: forwardBeneathInk,
+                onStylus: () => detected++,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await show(penOnly: false);
+    final stylus = await tester.startGesture(
+      const Offset(100, 100),
+      kind: ui.PointerDeviceKind.stylus,
+    );
+    await stylus.moveBy(const Offset(50, 0));
+    await stylus.up();
+    expect(detected, 1);
+    expect(ink.strokes(1), hasLength(1));
+
+    await show(penOnly: true);
+    await tester.timedDrag(
+      find.byType(InkLayer),
+      const Offset(0, 80),
+      const Duration(milliseconds: 200),
+    );
+    expect(panned.dy, greaterThan(40));
+    expect(ink.strokes(1), hasLength(1), reason: 'fingers do not draw');
+    final pen = await tester.startGesture(
+      const Offset(100, 200),
+      kind: ui.PointerDeviceKind.stylus,
+    );
+    final before = panned;
+    await pen.moveBy(const Offset(0, 50));
+    await pen.up();
+    expect(panned, before, reason: 'the pen does not pan');
+    expect(ink.strokes(1), hasLength(2));
+    expect(detected, 1);
+
+    // Touchpad scrolling navigates with any tool, even outside stylus mode.
+    await show(penOnly: false);
+    final trackpad = TestPointer(9, ui.PointerDeviceKind.trackpad);
+    final scrolled = panned;
+    await tester.sendEventToBinding(
+      trackpad.panZoomStart(const Offset(100, 100)),
+    );
+    for (var y = 10.0; y <= 60; y += 10) {
+      await tester.sendEventToBinding(
+        trackpad.panZoomUpdate(const Offset(100, 100), pan: Offset(0, y)),
+      );
+    }
+    await tester.sendEventToBinding(trackpad.panZoomEnd());
+    expect(panned.dy, greaterThan(scrolled.dy + 20));
+    expect(ink.strokes(1), hasLength(2));
+  });
+
+  testWidgets('select strokes by lasso or tap, move them and add space', (
+    tester,
+  ) async {
+    final ink = InkDocument();
+    final selection = InkSelection();
+    addTearDown(selection.dispose);
+    for (final y in [200.0, 600.0]) {
+      ink.begin(1, Offset(200, y), InkTool.pen, Colors.black, 4);
+      ink.move(Offset(400, y));
+      ink.finish();
+    }
+    final [top, bottom] = ink.strokes(1).toList();
+    Future<void> show(InkTool tool) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          // One logical pixel per page unit.
+          child: SizedBox(
+            width: 1000,
+            height: 800,
+            child: InkLayer(
+              document: ink,
+              page: 1,
+              tool: tool,
+              color: Colors.black,
+              width: 4,
+              selection: selection,
+            ),
+          ),
+        ),
+      ),
+    );
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await show(InkTool.select);
+    // Lasso around the upper stroke only.
+    final lasso = await tester.startGesture(const Offset(150, 150));
+    for (final p in const [
+      Offset(450, 150),
+      Offset(450, 250),
+      Offset(150, 250),
+      Offset(150, 160),
+    ]) {
+      await lasso.moveTo(p);
+    }
+    await lasso.up();
+    expect(selection.on(ink, 1), [top]);
+
+    // Dragging inside the selection moves it as one undo step.
+    await tester.dragFrom(const Offset(300, 200), const Offset(0, 100));
+    expect(ink.strokes(1).first.points.first, const Offset(200, 300));
+    expect(ink.strokes(1).last, same(bottom));
+    expect(selection.on(ink, 1).single.bounds.top, closeTo(298, 1));
+
+    // Tapping elsewhere on a stroke selects that one instead.
+    await tester.tapAt(const Offset(300, 600));
+    expect(selection.on(ink, 1), [bottom]);
+
+    // Space below a line pushes only what starts beneath it.
+    await show(InkTool.space);
+    await tester.dragFrom(const Offset(500, 450), const Offset(0, 120));
+    expect(ink.strokes(1).first.points.first.dy, 300);
+    expect(ink.strokes(1).last.points.first.dy, 720);
+    ink.undo();
+    expect(ink.strokes(1).last, same(bottom));
+    ink.undo();
+    expect(ink.strokes(1).first, same(top));
+  });
+
+  test('page layout changes share undo history and survive window handoff', () {
+    final ink = InkDocument()..initLayout(const PageLayout(order: [1, 2, 3]));
+    expect(ink.canUndo, isFalse, reason: 'restoring is not an edit');
+    ink.begin(2, Offset.zero, InkTool.pen, Colors.red, 4);
+    ink.finish();
+    ink.changeLayout(const PageLayout(order: [1, 3], companions: {1: 3}));
+    ink.changeLayout(const PageLayout(order: [3, 1], companions: {1: 3}));
+    ink.undo();
+    final json =
+        jsonDecode(jsonEncode(ink.windowState())) as Map<String, dynamic>;
+    final moved = InkDocument.fromWindow(json);
+    expect(moved.layout!.order, [1, 3]);
+    expect(moved.layout!.companions, {1: 3});
+    moved.redo();
+    expect(moved.layout!.order, [3, 1]);
+    moved
+      ..undo()
+      ..undo();
+    expect(moved.layout!.order, [1, 2, 3]);
+    expect(moved.strokes(2), hasLength(1), reason: 'removed pages keep ink');
+    moved.undo();
+    expect(moved.strokes(2), isEmpty);
+  });
+
+  test('removed pages are left out of the export', () async {
+    Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
+    await pdfrxFlutterInitialize();
+    final source = pw.Document();
+    for (final width in [100.0, 120.0, 140.0]) {
+      source.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat(width, 150),
+          margin: pw.EdgeInsets.zero,
+          build: (_) => pw.SizedBox(),
+        ),
+      );
+    }
+    final bytes = await exportSavedAnnotations(
+      await source.save(),
+      AnnotationData(
+        pages: const {},
+        boards: const [],
+        order: AnnotationData.normalizeOrder([3, 1], 3),
+      ),
+      isPdf: true,
+      cancelled: () => false,
+    );
+    final output = await PdfDocument.openData(bytes);
+    addTearDown(output.dispose);
+    expect(output.pages.map((p) => p.width), [140, 100]);
+  });
+
+  testWidgets('a second finger turns drawing into pan and zoom', (
+    tester,
+  ) async {
+    final ink = InkDocument();
+    final scales = <double>[];
+    var focal = Offset.zero;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onScaleUpdate: (d) {
+                  scales.add(d.scale);
+                  focal = d.focalPoint;
+                },
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
+            Positioned.fill(
+              child: InkLayer(
+                document: ink,
+                page: 1,
+                tool: InkTool.pen,
+                color: Colors.black,
+                width: 4,
+                onTouch: forwardBeneathInk,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final first = await tester.startGesture(const Offset(200, 200));
+    await first.moveBy(const Offset(20, 0));
+    expect(ink.drawing, isTrue);
+    final second = await tester.startGesture(const Offset(300, 200));
+    expect(ink.drawing, isFalse);
+    expect(ink.hasInk, isFalse, reason: 'the started stroke is dropped');
+    for (var i = 0; i < 5; i++) {
+      await first.moveBy(const Offset(-10, 0));
+      await second.moveBy(const Offset(10, 0));
+    }
+    await first.up();
+    await second.up();
+    expect(scales.last, greaterThan(1.2));
+    expect(focal.dy, closeTo(200, 1));
+    expect(ink.hasInk, isFalse);
+
+    // Single fingers draw again afterwards.
+    await tester.dragFrom(const Offset(100, 100), const Offset(40, 0));
+    expect(ink.strokes(1), hasLength(1));
+  });
+
+  testWidgets('a flat hand erases with its contact size', (tester) async {
+    final ink = InkDocument();
+    for (final y in [100.0, 130.0, 400.0]) {
+      ink.begin(1, Offset(100, y), InkTool.pen, Colors.black, 4);
+      ink.move(Offset(700, y));
+      ink.finish();
+    }
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> show({required bool penOnly}) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 1000,
+            height: 800,
+            child: InkLayer(
+              document: ink,
+              page: 1,
+              tool: InkTool.pen,
+              color: Colors.black,
+              width: 4,
+              penOnly: penOnly,
+            ),
+          ),
+        ),
+      ),
+    );
+    const kind = ui.PointerDeviceKind.touch;
+    Future<void> wipe(
+      int pointer,
+      double from,
+      double to, {
+      double? down,
+    }) async {
+      await tester.sendEventToBinding(
+        PointerDownEvent(
+          pointer: pointer,
+          kind: kind,
+          position: Offset(from, 115),
+          radiusMajor: down ?? 60,
+        ),
+      );
+      for (final x in [from + 1, to]) {
+        await tester.sendEventToBinding(
+          PointerMoveEvent(
+            pointer: pointer,
+            kind: kind,
+            position: Offset(x, 116),
+            radiusMajor: 60,
+          ),
+        );
+      }
+      await tester.sendEventToBinding(
+        PointerUpEvent(pointer: pointer, kind: kind, position: Offset(to, 116)),
+      );
+      await tester.pump();
+    }
+
+    // The fingertips land first, then the hand presses flat.
+    await show(penOnly: false);
+    await wipe(40, 400, 500, down: 8);
+    var strokes = ink.strokes(1).toList();
+    expect(strokes, hasLength(5), reason: 'both nearby lines are cut');
+    expect(strokes.where((s) => s.points.first.dy == 400), hasLength(1));
+    for (final stroke in strokes.where((s) => s.points.first.dy < 200)) {
+      expect(stroke.points.every((p) => p.dx < 345 || p.dx > 555), isTrue);
+    }
+    ink.undo();
+    expect(ink.strokes(1), hasLength(3));
+
+    // In stylus mode a hand that lands flat erases too.
+    await show(penOnly: true);
+    await wipe(41, 200, 260);
+    strokes = ink.strokes(1).toList();
+    expect(strokes, hasLength(5));
+    // A fingertip there only navigates.
+    await wipe(42, 600, 650, down: 8);
+    expect(ink.strokes(1), hasLength(5));
   });
 }

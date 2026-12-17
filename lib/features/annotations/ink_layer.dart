@@ -1,10 +1,66 @@
 import 'dart:math' as math;
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'ink.dart';
+import 'selection.dart';
+
+/// Sends a touch to whatever lies beneath the ink layers, such as the PDF
+/// viewer, so it pans and zooms as if the layers were not there. Its
+/// recognizers join the gesture arena for this pointer and receive the
+/// following moves through the pointer router.
+void forwardBeneathInk(PointerEvent event) {
+  final binding = WidgetsBinding.instance;
+  // A finger that was drawing joins later; give it its own closed arena.
+  final late = _lateDowns[event] == true;
+  final normal = HitTestResult();
+  binding.hitTestInView(normal, event.position, event.viewId);
+  final beneath = HitTestResult();
+  _RenderInkGate.open = true;
+  try {
+    binding.hitTestInView(beneath, event.position, event.viewId);
+  } finally {
+    _RenderInkGate.open = false;
+  }
+  final reached = {for (final entry in normal.path) entry.target};
+  for (final entry in beneath.path) {
+    if (reached.contains(entry.target)) continue;
+    entry.target.handleEvent(event.transformed(entry.transform), entry);
+  }
+  if (late) {
+    // Recognizers learn about a pointer from its routed down event.
+    binding.pointerRouter.route(event);
+    binding.gestureArena.close(event.pointer);
+  }
+}
+
+final _lateDowns = Expando<bool>();
+
+/// Touches shared by the ink layers of all pages: a second finger anywhere
+/// turns the drawing finger into navigation too.
+class InkTouches {
+  ({int pointer, int device, Offset position, VoidCallback cancel})? drawing;
+  final navigating = <int>{};
+}
+
+/// A flat hand or fist reports a much larger contact than a fingertip, on
+/// boards whose touch driver reports contact sizes.
+const palmRadius = 40.0;
+
+class _InkGate extends SingleChildRenderObjectWidget {
+  const _InkGate({required super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderInkGate();
+}
+
+class _RenderInkGate extends RenderProxyBox {
+  static bool open = false;
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      !open && super.hitTest(result, position: position);
+}
 
 class InkLayer extends StatefulWidget {
   const InkLayer({
@@ -14,9 +70,32 @@ class InkLayer extends StatefulWidget {
     required this.color,
     required this.width,
     this.penOnly = false,
+    this.eraserMode = EraserMode.split,
+    this.onWheel,
+    this.onTouch,
+    this.onStylus,
+    this.selection,
+    this.touches,
     super.key,
   });
 
+  /// Shared across pages so two fingers on different pages still navigate.
+  final InkTouches? touches;
+
+  /// Shared with the editor so it can delete or recolor the selection.
+  final InkSelection? selection;
+
+  /// Receives touchpad pan and pinch gestures, and in stylus mode finger
+  /// touches, instead of drawing them.
+  final void Function(PointerEvent)? onTouch;
+
+  /// Called when a stylus touches the page outside stylus mode.
+  final VoidCallback? onStylus;
+
+  /// Receives mouse wheel events, which this layer otherwise hides from the
+  /// viewer underneath while drawing.
+  final void Function(PointerSignalEvent)? onWheel;
+  final EraserMode eraserMode;
   final InkDocument document;
   final int page;
   final InkTool tool;
@@ -28,8 +107,203 @@ class InkLayer extends StatefulWidget {
   State<InkLayer> createState() => _InkLayerState();
 }
 
+enum _Drag { move, resize, lasso, space }
+
 class _InkLayerState extends State<InkLayer> {
   int? _pointer;
+  final _guides = SelectionGuides();
+  final _ownSelection = InkSelection();
+  final _ownTouches = InkTouches();
+  InkTouches get _touches => widget.touches ?? _ownTouches;
+  // Palm erasing uses the contact size instead of the selected width.
+  bool _palm = false;
+
+  void _cancelGesture() {
+    _pointer = null;
+    if (_drag != null) {
+      _endDrag(cancel: true);
+    } else {
+      widget.document.finish(cancel: true);
+      _erasing = false;
+      _palm = false;
+      _cursor.value = null;
+    }
+  }
+
+  /// The contact radius in page units, or null for a fingertip.
+  double? _palmSize(PointerEvent event) =>
+      event.kind == PointerDeviceKind.touch && event.radiusMajor >= palmRadius
+      ? event.radiusMajor * _unit
+      : null;
+
+  void _startErasing(PointerEvent event, double radius) {
+    final doc = widget.document;
+    _erasing = true;
+    _palm = true;
+    _pointer = event.pointer;
+    _cursor.value = (center: event.localPosition, radius: radius);
+    doc.begin(
+      widget.page,
+      _point(event),
+      InkTool.eraser,
+      widget.color,
+      widget.width,
+      eraser: radius,
+      eraserMode: EraserMode.split,
+    );
+  }
+
+  InkSelection get _selection => widget.selection ?? _ownSelection;
+  _Drag? _drag;
+  Offset _origin = Offset.zero;
+  List<InkItem> _base = const [];
+  Set<InkItem> _targets = const {};
+  Rect _startBounds = Rect.zero;
+
+  /// Page units per logical pixel.
+  double get _unit => pageWidth / context.size!.width;
+
+  void _start(_Drag drag, Iterable<InkItem> targets) {
+    final doc = widget.document;
+    doc.beginRewrite(widget.page);
+    _drag = drag;
+    _base = List.of(doc.items(widget.page));
+    _targets = Set.identity()..addAll(targets);
+    _startBounds = boundsOf(targets) ?? Rect.zero;
+  }
+
+  void _beginSelect(Offset p) {
+    final doc = widget.document;
+    final selected = _selection.on(doc, widget.page);
+    final bounds = boundsOf(selected);
+    if (bounds != null) {
+      final box = bounds.inflate(4 * _unit);
+      if ((p - box.bottomRight).distance <= (selectionHandle + 6) * _unit) {
+        return _start(_Drag.resize, selected);
+      }
+      if (box.contains(p)) return _start(_Drag.move, selected);
+    }
+    // Tapping an object selects it, and dragging moves it right away.
+    for (final item in doc.items(widget.page).reversed) {
+      if (item.hits(p, 6 * _unit)) {
+        _selection.select(widget.page, [item]);
+        return _start(_Drag.move, [item]);
+      }
+    }
+    _selection.clear();
+    _drag = _Drag.lasso;
+    _guides.lasso = [p];
+  }
+
+  void _beginSpace(Offset p) {
+    final doc = widget.document;
+    _start(_Drag.space, [
+      for (final item in doc.items(widget.page))
+        if (item.bounds.top >= p.dy) item,
+    ]);
+    _guides.space = (from: p.dy, to: p.dy);
+  }
+
+  void _dragTo(Offset p) {
+    final delta = p - _origin;
+    final InkItem Function(InkItem) transform;
+    switch (_drag) {
+      case null:
+        return;
+      case _Drag.lasso:
+        _guides.lasso = [..._guides.lasso, p];
+        return;
+      case _Drag.move:
+        if (delta == Offset.zero) return;
+        transform = (item) => item.moved(delta);
+      case _Drag.space:
+        _guides.space = (from: _origin.dy, to: p.dy);
+        transform = (item) => item.moved(Offset(0, delta.dy));
+      case _Drag.resize:
+        final b = _startBounds;
+        final factor = math.max(
+          .05,
+          ((b.width + delta.dx) / b.width + (b.height + delta.dy) / b.height) /
+              2,
+        );
+        transform = (item) => item.scaled(b.topLeft, factor);
+    }
+    final next = <InkItem>[];
+    final changed = <InkItem>[];
+    for (final item in _base) {
+      if (_targets.contains(item)) {
+        final result = transform(item);
+        next.add(result);
+        changed.add(result);
+      } else {
+        next.add(item);
+      }
+    }
+    widget.document.rewrite(next);
+    if (_drag != _Drag.space) _selection.select(widget.page, changed);
+  }
+
+  void _endDrag({bool cancel = false}) {
+    final drag = _drag;
+    _drag = null;
+    if (drag == _Drag.lasso) {
+      if (!cancel) _selectLasso(_guides.lasso);
+    } else if (drag != null) {
+      widget.document.finish(cancel: cancel);
+      if (cancel && drag != _Drag.space) {
+        _selection.select(widget.page, _targets);
+      }
+    }
+    _base = const [];
+    _targets = const {};
+    _guides.clear();
+  }
+
+  /// Strokes mostly inside the lasso and images centered in it.
+  void _selectLasso(List<Offset> lasso) {
+    final area = Path()..addPolygon(lasso, true);
+    final box = area.getBounds();
+    if (box.width < 3 * _unit && box.height < 3 * _unit) return;
+    final picked = [
+      for (final item in widget.document.items(widget.page))
+        if (switch (item) {
+          PlacedImage(:final bounds) => area.contains(bounds.center),
+          InkStroke(:final points) =>
+            points.where(area.contains).length * 2 >= points.length,
+        })
+          item,
+    ];
+    if (picked.isNotEmpty) _selection.select(widget.page, picked);
+  }
+
+  // Where the eraser would touch, in local coordinates.
+  final _cursor = ValueNotifier<({Offset center, double? radius})?>(null);
+  bool _erasing = false;
+
+  @override
+  void didUpdateWidget(InkLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tool != InkTool.eraser && !_erasing) _cursor.value = null;
+  }
+
+  @override
+  void dispose() {
+    _guides.dispose();
+    _ownSelection.dispose();
+    _cursor.dispose();
+    super.dispose();
+  }
+
+  bool _invertedStylus(PointerEvent e) =>
+      e.kind == PointerDeviceKind.invertedStylus ||
+      (e.kind == PointerDeviceKind.stylus &&
+          e.buttons & kPrimaryStylusButton != 0);
+
+  void _hover(PointerEvent e) {
+    _cursor.value = widget.tool == InkTool.eraser || _invertedStylus(e)
+        ? (center: e.localPosition, radius: null)
+        : null;
+  }
 
   double? _pressure(PointerEvent e) {
     final range = e.pressureMax - e.pressureMin;
@@ -48,86 +322,257 @@ class _InkLayerState extends State<InkLayer> {
   @override
   Widget build(BuildContext context) {
     final doc = widget.document;
-    return IgnorePointer(
-      ignoring: widget.tool == InkTool.navigate,
-      child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (event) {
-          if (doc.drawing ||
-              widget.tool == InkTool.images ||
-              (widget.penOnly && event.kind == PointerDeviceKind.touch)) {
-            return;
-          }
-          final erase =
-              event.kind == PointerDeviceKind.invertedStylus ||
-              (event.kind == PointerDeviceKind.stylus &&
-                  event.buttons & kPrimaryStylusButton != 0);
-          if (!erase && event.buttons & kPrimaryButton == 0) return;
-          _pointer = event.pointer;
-          doc.begin(
-            widget.page,
-            _point(event),
-            erase ? InkTool.eraser : widget.tool,
-            widget.color,
-            widget.width,
-            pressure: _pressure(event),
-          );
-        },
-        onPointerMove: (event) {
-          if (_pointer == event.pointer) {
-            doc.move(_point(event), pressure: _pressure(event));
-          }
-        },
-        onPointerUp: (event) {
-          if (_pointer != event.pointer) return;
-          _pointer = null;
-          doc.move(_point(event));
-          doc.finish();
-        },
-        onPointerCancel: (event) {
-          if (_pointer != event.pointer) return;
-          _pointer = null;
-          doc.finish(cancel: true);
-        },
-        child: Stack(
-          alignment: Alignment.topLeft,
-          fit: StackFit.expand,
-          children: [
-            ListenableBuilder(
-              listenable: doc,
-              builder: (_, _) => LayoutBuilder(
-                builder: (_, constraints) => Stack(
-                  alignment: Alignment.topLeft,
-                  children: [
-                    for (final image in doc.images(widget.page))
-                      _Photo(
-                        key: ObjectKey(image),
-                        image: image,
-                        pageSize: constraints.biggest,
-                        editing: widget.tool == InkTool.images,
-                        update: (next) => doc.editImage(
-                          widget.page,
-                          previous: image,
-                          next: next,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            for (final live in [false, true])
-              IgnorePointer(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _InkPainter(doc, widget.page, live),
+    return _InkGate(
+      child: IgnorePointer(
+        ignoring: widget.tool == InkTool.navigate,
+        child: MouseRegion(
+          cursor: switch (widget.tool) {
+            InkTool.eraser => SystemMouseCursors.none,
+            InkTool.space => SystemMouseCursors.resizeUpDown,
+            _ => MouseCursor.defer,
+          },
+          onExit: (_) {
+            if (!_erasing) _cursor.value = null;
+          },
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerHover: _hover,
+            onPointerSignal: widget.onWheel,
+            // Touchpad scrolling and pinching navigate with every tool.
+            onPointerPanZoomStart: widget.onTouch,
+            onPointerDown: (event) {
+              final touch = event.kind == PointerDeviceKind.touch;
+              if (event.kind == PointerDeviceKind.stylus ||
+                  event.kind == PointerDeviceKind.invertedStylus) {
+                if (!widget.penOnly) widget.onStylus?.call();
+              }
+              final touches = _touches;
+              if (touch) {
+                if (touches.navigating.isNotEmpty) {
+                  touches.navigating.add(event.pointer);
+                  widget.onTouch?.call(event);
+                  return;
+                }
+                // A second finger: drop the first finger's stroke and let
+                // both pan and zoom, whatever tool is selected.
+                final first = touches.drawing;
+                if (first != null && first.pointer != event.pointer) {
+                  touches.drawing = null;
+                  first.cancel();
+                  touches.navigating.addAll([first.pointer, event.pointer]);
+                  final late = PointerDownEvent(
+                    pointer: first.pointer,
+                    device: first.device,
+                    kind: PointerDeviceKind.touch,
+                    position: first.position,
+                    viewId: event.viewId,
+                    timeStamp: event.timeStamp,
+                  );
+                  _lateDowns[late] = true;
+                  widget.onTouch?.call(late);
+                  widget.onTouch?.call(event);
+                  return;
+                }
+              }
+              if (doc.drawing) return;
+              // A flat hand or fist erases, also in stylus mode.
+              if (_palmSize(event) case final size?) {
+                _startErasing(event, size);
+                _track(event);
+                return;
+              }
+              if (widget.penOnly && touch) {
+                widget.onTouch?.call(event);
+                return;
+              }
+              final erase = _invertedStylus(event);
+              if (!erase && event.buttons & kPrimaryButton == 0) return;
+              _pointer = event.pointer;
+              _track(event);
+              if (!erase &&
+                  (widget.tool == InkTool.select ||
+                      widget.tool == InkTool.space)) {
+                _origin = _point(event);
+                widget.tool == InkTool.select
+                    ? _beginSelect(_origin)
+                    : _beginSpace(_origin);
+                return;
+              }
+              final tool = erase ? InkTool.eraser : widget.tool;
+              _erasing = tool == InkTool.eraser;
+              if (_erasing) {
+                _cursor.value = (center: event.localPosition, radius: null);
+              }
+              doc.begin(
+                widget.page,
+                _point(event),
+                tool,
+                widget.color,
+                widget.width,
+                pressure: _pressure(event),
+                eraserMode: widget.eraserMode,
+              );
+            },
+            onPointerMove: (event) {
+              if (_pointer != event.pointer) return;
+              final drawing = _touches.drawing;
+              if (drawing?.pointer == event.pointer) {
+                _touches.drawing = (
+                  pointer: drawing!.pointer,
+                  device: drawing.device,
+                  position: event.position,
+                  cancel: drawing.cancel,
+                );
+              }
+              // A hand often lands with the fingertips and then presses flat.
+              if (_palmSize(event) case final size?) {
+                if (!_palm && _drag == null) {
+                  _cancelGesture();
+                  _startErasing(event, size);
+                  _track(event);
+                  return;
+                }
+                if (_palm) doc.resizeEraser(size);
+              }
+              if (_drag != null) {
+                _dragTo(_point(event));
+              } else {
+                if (_erasing) {
+                  _cursor.value = (
+                    center: event.localPosition,
+                    radius: _palm ? doc.eraserSize : null,
+                  );
+                }
+                doc.move(_point(event), pressure: _pressure(event));
+              }
+            },
+            onPointerUp: (event) {
+              _release(event);
+              if (_pointer != event.pointer) return;
+              _pointer = null;
+              if (_drag != null) {
+                _dragTo(_point(event));
+                return _endDrag();
+              }
+              doc.move(_point(event));
+              doc.finish();
+              _end(event);
+            },
+            onPointerCancel: (event) {
+              _release(event);
+              if (_pointer != event.pointer) return;
+              _pointer = null;
+              if (_drag != null) return _endDrag(cancel: true);
+              doc.finish(cancel: true);
+              _end(event);
+            },
+            child: Stack(
+              alignment: Alignment.topLeft,
+              fit: StackFit.expand,
+              children: [
+                ListenableBuilder(
+                  listenable: doc.pageChanges(widget.page),
+                  builder: (_, _) => LayoutBuilder(
+                    builder: (_, constraints) => Stack(
+                      alignment: Alignment.topLeft,
+                      children: [
+                        for (final image in doc.images(widget.page))
+                          _Photo(
+                            key: ObjectKey(image.png),
+                            image: image,
+                            scale: constraints.maxWidth / pageWidth,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+                for (final live in [false, true])
+                  IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _InkPainter(doc, widget.page, live),
+                      ),
+                    ),
+                  ),
+                IgnorePointer(
+                  child: CustomPaint(
+                    painter: SelectionPainter(
+                      document: doc,
+                      page: widget.page,
+                      selection: _selection,
+                      guides: _guides,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+                IgnorePointer(
+                  child: CustomPaint(
+                    painter: _EraserPainter(
+                      _cursor,
+                      eraserRadius(widget.width),
+                      Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+
+  /// Remembers a drawing finger so a second finger can take it over.
+  void _track(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    _touches.drawing = (
+      pointer: event.pointer,
+      device: event.device,
+      position: event.position,
+      cancel: _cancelGesture,
+    );
+  }
+
+  void _release(PointerEvent event) {
+    final touches = _touches;
+    touches.navigating.remove(event.pointer);
+    if (touches.drawing?.pointer == event.pointer) touches.drawing = null;
+  }
+
+  void _end(PointerEvent event) {
+    _erasing = false;
+    _palm = false;
+    // Touch has no hover, so hide the circle once the finger lifts.
+    if (event.kind == PointerDeviceKind.touch) _cursor.value = null;
+  }
+}
+
+class _EraserPainter extends CustomPainter {
+  _EraserPainter(this.cursor, this.radius, this.color) : super(repaint: cursor);
+  final ValueNotifier<({Offset center, double? radius})?> cursor;
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final value = cursor.value;
+    if (value == null) return;
+    final center = value.center;
+    final r = (value.radius ?? radius) * size.width / pageWidth;
+    canvas.drawCircle(center, r, Paint()..color = const Color(0x22ffffff));
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EraserPainter old) =>
+      old.cursor != cursor || old.radius != radius || old.color != color;
 }
 
 class _InkPainter extends CustomPainter {
@@ -135,7 +580,7 @@ class _InkPainter extends CustomPainter {
     : super(
         repaint: live
             ? Listenable.merge([document, document.motion])
-            : document,
+            : document.pageChanges(page),
       );
   final InkDocument document;
   final int page;
@@ -156,133 +601,24 @@ class _InkPainter extends CustomPainter {
       oldDelegate.live != live;
 }
 
-class _Photo extends StatefulWidget {
-  const _Photo({
-    super.key,
-    required this.image,
-    required this.pageSize,
-    required this.editing,
-    required this.update,
-  });
+/// Inserted images are moved and resized through the select tool.
+class _Photo extends StatelessWidget {
+  const _Photo({super.key, required this.image, required this.scale});
   final PlacedImage image;
-  final Size pageSize;
-  final bool editing;
-  final ValueChanged<PlacedImage?> update;
-  @override
-  State<_Photo> createState() => _PhotoState();
-}
-
-class _PhotoState extends State<_Photo> {
-  Rect? preview;
-  double get scale => widget.pageSize.width / pageWidth;
-
-  void drag(DragUpdateDetails event, {bool resize = false}) {
-    final rect = preview ?? widget.image.bounds;
-    final delta = event.delta / scale;
-    final bottom = widget.pageSize.height / scale;
-    setState(() {
-      if (resize) {
-        final ratio = rect.width / rect.height;
-        final maxWidth = math.min(
-          pageWidth - rect.left,
-          (bottom - rect.top) * ratio,
-        );
-        final width =
-            (rect.width +
-                    (delta.dx + delta.dy / ratio) / (1 + 1 / (ratio * ratio)))
-                .clamp(math.min(60 / scale, maxWidth), maxWidth)
-                .toDouble();
-        preview = rect.topLeft & Size(width, width / ratio);
-      } else {
-        preview =
-            Offset(
-              (rect.left + delta.dx).clamp(
-                0.0,
-                math.max(0.0, pageWidth - rect.width),
-              ),
-              (rect.top + delta.dy).clamp(
-                0.0,
-                math.max(0.0, bottom - rect.height),
-              ),
-            ) &
-            rect.size;
-      }
-    });
-  }
-
-  void finish(DragEndDetails event) {
-    if (preview != null && preview != widget.image.bounds) {
-      widget.update(PlacedImage(widget.image.png, preview!));
-    }
-    setState(() => preview = null);
-  }
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
-    final bounds = preview ?? widget.image.bounds;
-    final color = Theme.of(context).colorScheme.primary;
-    Widget handle(IconData icon) => ColoredBox(
-      color: color,
-      child: SizedBox.square(
-        dimension: 28,
-        child: Icon(
-          icon,
-          size: 18,
-          color: Theme.of(context).colorScheme.onPrimary,
-        ),
-      ),
-    );
+    final bounds = image.bounds;
     return Positioned.fromRect(
       rect: Rect.fromPoints(bounds.topLeft * scale, bounds.bottomRight * scale),
-      child: Stack(
-        alignment: Alignment.topLeft,
-        fit: StackFit.expand,
-        children: [
-          GestureDetector(
-            dragStartBehavior: DragStartBehavior.down,
-            onPanUpdate: widget.editing ? drag : null,
-            onPanEnd: widget.editing ? finish : null,
-            onPanCancel: widget.editing
-                ? () => setState(() => preview = null)
-                : null,
-            child: Image.memory(
-              widget.image.png,
-              fit: BoxFit.fill,
-              errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
-            ),
-          ),
-          if (widget.editing) ...[
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: color, width: 2),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              child: Tooltip(
-                message: 'delete'.tr(),
-                child: GestureDetector(
-                  onTap: () => widget.update(null),
-                  child: handle(Icons.close),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: GestureDetector(
-                dragStartBehavior: DragStartBehavior.down,
-                onPanUpdate: (event) => drag(event, resize: true),
-                onPanEnd: finish,
-                onPanCancel: () => setState(() => preview = null),
-                child: handle(Icons.open_in_full),
-              ),
-            ),
-          ],
-        ],
+      child: IgnorePointer(
+        child: Image.memory(
+          image.png,
+          fit: BoxFit.fill,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
+        ),
       ),
     );
   }

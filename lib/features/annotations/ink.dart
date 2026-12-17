@@ -4,7 +4,17 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-enum InkTool { navigate, pen, highlighter, eraser, images }
+enum InkTool { navigate, pen, highlighter, eraser, select, space }
+
+/// Window transfers from before the select tool named it images.
+InkTool inkToolByName(String name) =>
+    name == 'images' ? InkTool.select : InkTool.values.byName(name);
+
+/// Like rnote: either cut away only the touched parts or remove whole strokes.
+enum EraserMode { split, stroke }
+
+/// Eraser radius in page units for the selected line width.
+double eraserRadius(double width) => 6 + width * 2.5;
 
 /// Both axes use the same units to preserve angles and round pen tips.
 const pageWidth = 1000.0;
@@ -12,6 +22,17 @@ const pageWidth = 1000.0;
 sealed class InkItem {
   const InkItem();
   Map<String, Object> toJson();
+
+  /// The painted area in page units.
+  Rect get bounds;
+
+  InkItem moved(Offset delta);
+
+  /// Scales around [origin], including pen widths.
+  InkItem scaled(Offset origin, double factor);
+
+  /// Whether a tap at [point] within [radius] page units touches this item.
+  bool hits(Offset point, double radius);
 
   factory InkItem.fromJson(Map<String, dynamic> item) {
     if (item['type'] == 'image') {
@@ -26,7 +47,24 @@ sealed class InkItem {
 class PlacedImage extends InkItem {
   const PlacedImage(this.png, this.bounds);
   final Uint8List png;
+  @override
   final Rect bounds;
+
+  @override
+  PlacedImage moved(Offset delta) => PlacedImage(png, bounds.shift(delta));
+
+  @override
+  PlacedImage scaled(Offset origin, double factor) => PlacedImage(
+    png,
+    Rect.fromPoints(
+      origin + (bounds.topLeft - origin) * factor,
+      origin + (bounds.bottomRight - origin) * factor,
+    ),
+  );
+
+  @override
+  bool hits(Offset point, double radius) =>
+      bounds.inflate(radius).contains(point);
 
   factory PlacedImage.fromJson(Map<String, dynamic> item, Uint8List bytes) {
     if (item['rect'] case [num x, num y, num w, num h]) {
@@ -68,11 +106,40 @@ class InkStroke extends InkItem {
   }) : points = [start],
        pressures = pressure == null ? null : [pressure];
 
+  InkStroke._piece(
+    this.points,
+    this.pressures,
+    this.color,
+    this.width, {
+    required this.smooth,
+    required this.taper,
+  });
+
   final bool smooth;
   final bool taper;
   final List<double>? pressures;
 
+  // Completed strokes never change, so their bounds and painted geometry are
+  // computed once. Appending to the active stroke invalidates both.
+  Rect? _bounds;
+  _Geometry? _geometry;
+
+  @override
+  Rect get bounds => _bounds ??= () {
+    var left = points.first.dx, right = left;
+    var top = points.first.dy, bottom = top;
+    for (final p in points) {
+      if (p.dx < left) left = p.dx;
+      if (p.dx > right) right = p.dx;
+      if (p.dy < top) top = p.dy;
+      if (p.dy > bottom) bottom = p.dy;
+    }
+    return Rect.fromLTRB(left, top, right, bottom).inflate(width / 2);
+  }();
+
   void append(Offset point, double? pressure) {
+    _bounds = null;
+    _geometry = null;
     points.add(point);
     final samples = pressures;
     if (samples != null) {
@@ -135,8 +202,54 @@ class InkStroke extends InkItem {
     return stroke;
   }
 
+  // Moving keeps the cached outline, so dragging a selection stays cheap.
+  @override
+  InkStroke moved(Offset delta) {
+    final geometry = _geometry;
+    return InkStroke._piece(
+        [for (final p in points) p + delta],
+        pressures,
+        color,
+        width,
+        smooth: smooth,
+        taper: taper,
+      )
+      .._bounds = _bounds?.shift(delta)
+      .._geometry = geometry == null
+          ? null
+          : (
+              fill: geometry.fill?.shift(delta),
+              line: geometry.line?.shift(delta),
+            );
+  }
+
+  @override
+  InkStroke scaled(Offset origin, double factor) => InkStroke._piece(
+    [for (final p in points) origin + (p - origin) * factor],
+    pressures,
+    color,
+    width * factor,
+    smooth: smooth,
+    taper: taper,
+  );
+
+  /// The same outline in another color.
+  InkStroke recolored(Color next) =>
+      InkStroke._piece(
+          points,
+          pressures,
+          next,
+          width,
+          smooth: smooth,
+          taper: taper,
+        )
+        .._bounds = _bounds
+        .._geometry = _geometry;
+
+  @override
   bool hits(Offset point, double radius) {
     final tolerance = radius + width / 2;
+    if (!bounds.inflate(radius).contains(point)) return false;
     var start = points.first;
     for (final end in points) {
       final delta = end - start;
@@ -152,15 +265,164 @@ class InkStroke extends InkItem {
     }
     return false;
   }
+
+  /// The parts of this stroke outside an eraser circle, or null when the
+  /// circle does not touch it. Cut ends stay round and tangent to the circle.
+  List<InkStroke>? erase(Offset center, double radius) {
+    final r = radius + width / 2;
+    if (!bounds.inflate(radius).contains(center)) return null;
+    final r2 = r * r;
+    bool inside(Offset p) => (p - center).distanceSquared < r2;
+    if (points.length == 1) return inside(points.first) ? const [] : null;
+
+    final samples = pressures;
+    final pieces = <InkStroke>[];
+    var hit = false;
+    List<Offset>? piecePoints;
+    List<double>? piecePressures;
+    var fromStart = false;
+
+    void open(Offset p, double? pressure, {bool start = false}) {
+      piecePoints = [p];
+      piecePressures = samples == null ? null : [pressure!];
+      fromStart = start;
+    }
+
+    void close() {
+      final current = piecePoints;
+      piecePoints = null;
+      if (current == null || current.length < 2) return;
+      var length = 0.0;
+      for (var i = 1; i < current.length && length < .5; i++) {
+        length += (current[i] - current[i - 1]).distance;
+      }
+      if (length < .5) return;
+      pieces.add(
+        InkStroke._piece(
+          current,
+          piecePressures,
+          color,
+          width,
+          smooth: smooth,
+          // Only the original beginning tapers. Cut ends keep full width.
+          taper: taper && fromStart,
+        ),
+      );
+    }
+
+    if (inside(points.first)) {
+      hit = true;
+    } else {
+      open(points.first, samples?.first, start: true);
+    }
+    for (var i = 1; i < points.length; i++) {
+      final a = points[i - 1];
+      final b = points[i];
+      final d = b - a;
+      final f = a - center;
+      final dd = d.distanceSquared;
+      double? pressureAt(double t) => samples == null
+          ? null
+          : samples[i - 1] + (samples[i] - samples[i - 1]) * t;
+      var enter = 1.0, exit = 0.0;
+      if (dd > 0) {
+        final bq = f.dx * d.dx + f.dy * d.dy;
+        final disc = bq * bq - dd * (f.distanceSquared - r2);
+        if (disc > 0) {
+          final root = math.sqrt(disc);
+          enter = math.max(0.0, (-bq - root) / dd);
+          exit = math.min(1.0, (-bq + root) / dd);
+        }
+      } else if (inside(b)) {
+        enter = 0;
+        exit = 1;
+      }
+      if (enter >= exit) {
+        // The segment stays outside the eraser.
+        piecePoints?.add(b);
+        piecePressures?.add(samples![i]);
+        continue;
+      }
+      hit = true;
+      if (enter > 0) {
+        piecePoints?.add(a + d * enter);
+        piecePressures?.add(pressureAt(enter)!);
+      }
+      close();
+      if (exit < 1) {
+        open(a + d * exit, pressureAt(exit));
+        piecePoints!.add(b);
+        piecePressures?.add(samples![i]);
+      }
+    }
+    close();
+    return hit ? pieces : null;
+  }
 }
 
-typedef _Edit = ({int page, List<InkItem> before, List<InkItem> after});
+/// Which pages are shown, in which order, and which pairs sit side by side
+/// in two columns. Pages are stable ids: source pages first, then boards in
+/// the order they were added. Removing a page only hides its id.
+class PageLayout {
+  const PageLayout({required this.order, this.companions = const {}});
+
+  final List<int> order;
+  final Map<int, int> companions;
+
+  bool isIdentity(int total) {
+    if (order.length != total) return false;
+    for (var i = 0; i < order.length; i++) {
+      if (order[i] != i + 1) return false;
+    }
+    return true;
+  }
+
+  PageLayout copyWith({List<int>? order, Map<int, int>? companions}) =>
+      PageLayout(
+        order: List.unmodifiable(order ?? this.order),
+        companions: Map.unmodifiable(companions ?? this.companions),
+      );
+
+  Map<String, Object> toJson() => {
+    'order': order,
+    'companions': [
+      for (final pair in companions.entries) [pair.key, pair.value],
+    ],
+  };
+
+  factory PageLayout.fromJson(Map<String, dynamic> json) => PageLayout(
+    order: List.unmodifiable((json['order'] as List).cast<int>()),
+    companions: Map.unmodifiable({
+      for (final pair in (json['companions'] as List).cast<List>())
+        pair[0] as int: pair[1] as int,
+    }),
+  );
+}
+
+/// An ink edit of one page, or with [page] 0 a change of the page layout.
+typedef _Edit = ({
+  int page,
+  List<InkItem> before,
+  List<InkItem> after,
+  PageLayout? from,
+  PageLayout? to,
+});
+
+_Edit _inkEdit(int page, List<InkItem> before, List<InkItem> after) =>
+    (page: page, before: before, after: after, from: null, to: null);
 
 class InkDocument extends ChangeNotifier {
   // Pointer moves only repaint the ink. Toolbars and back navigation listen
   // to the document itself for gesture boundaries and history changes.
   final _motion = ValueNotifier<int>(0);
   Listenable get motion => _motion;
+
+  // Fires only when the committed content of one page changes, so other
+  // pages and the toolbar do not repaint while a page is being erased.
+  final _pageSignals = <int, _Signal>{};
+  Listenable pageChanges(int page) =>
+      _pageSignals.putIfAbsent(page, _Signal.new);
+  void _pageChanged(int page) => _pageSignals[page]?.ping();
   InkStroke? active(int page) => page == _page ? _active : null;
   Iterable<InkStroke> committed(int page) =>
       (page == _page && _active != null
@@ -171,6 +433,9 @@ class InkDocument extends ChangeNotifier {
   @override
   void dispose() {
     _motion.dispose();
+    for (final signal in _pageSignals.values) {
+      signal.dispose();
+    }
     super.dispose();
   }
 
@@ -187,13 +452,17 @@ class InkDocument extends ChangeNotifier {
     ];
     List<Object> history(List<_Edit> edits) => [
       for (final edit in edits)
-        [edit.page, refs(edit.before), refs(edit.after)],
+        if (edit.from case final from?)
+          [0, from.toJson(), edit.to!.toJson()]
+        else
+          [edit.page, refs(edit.before), refs(edit.after)],
     ];
     final images = <Uint8List, int>{};
     return {
       'pages': {
         for (final page in _pages.entries) '${page.key}': refs(page.value),
       },
+      'layout': ?_layout?.toJson(),
       'undo': history(_undo),
       'redo': history(_redo),
       'strokes': [
@@ -228,22 +497,61 @@ class InkDocument extends ChangeNotifier {
     ];
     Iterable<_Edit> history(String key) => [
       for (final edit in (state[key] as List).cast<List>())
-        (
-          page: edit[0] as int,
-          before: resolve(edit[1] as List),
-          after: resolve(edit[2] as List),
-        ),
+        if (edit[0] == 0)
+          (
+            page: 0,
+            before: const <InkItem>[],
+            after: const <InkItem>[],
+            from: PageLayout.fromJson(edit[1] as Map<String, dynamic>),
+            to: PageLayout.fromJson(edit[2] as Map<String, dynamic>),
+          )
+        else
+          _inkEdit(
+            edit[0] as int,
+            resolve(edit[1] as List),
+            resolve(edit[2] as List),
+          ),
     ];
     final pages = state['pages'] as Map<String, dynamic>;
     return InkDocument({
         for (final page in pages.entries)
           int.parse(page.key): resolve(page.value as List),
       })
+      .._layout = switch (state['layout']) {
+        final Map<String, dynamic> json => PageLayout.fromJson(json),
+        _ => null,
+      }
       .._undo.addAll(history('undo'))
       .._redo.addAll(history('redo'));
   }
 
   final Map<int, List<InkItem>> _pages;
+
+  // Null until the editor knows how many pages there are.
+  PageLayout? _layout;
+  PageLayout? get layout => _layout;
+
+  /// Sets the layout without an undo step, e.g. when restoring.
+  void initLayout(PageLayout layout) {
+    _layout = layout;
+    notifyListeners();
+  }
+
+  /// Changes the visible pages as one undoable edit.
+  void changeLayout(PageLayout next) {
+    final before = _layout;
+    if (drawing || before == null) return;
+    _layout = next;
+    _record((
+      page: 0,
+      before: const [],
+      after: const [],
+      from: before,
+      to: next,
+    ));
+    notifyListeners();
+  }
+
   int _revision = 0;
   int get revision => _revision;
 
@@ -259,8 +567,44 @@ class InkDocument extends ChangeNotifier {
   List<InkItem> _before = const [];
   InkStroke? _active;
   Offset? _last;
+  bool _modified = false;
+  double _eraser = 10;
+  EraserMode _eraserMode = EraserMode.split;
 
   List<InkItem> _items(int page) => _pages[page] ?? const [];
+
+  /// All items of a page, bottom to top.
+  List<InkItem> items(int page) => _items(page);
+
+  /// Replaces the items of a page as one undoable edit.
+  void replace(int page, List<InkItem> after) {
+    if (drawing) return;
+    final before = _items(page);
+    _pages[page] = after;
+    _record(_inkEdit(page, before, after));
+    _pageChanged(page);
+    notifyListeners();
+  }
+
+  /// Starts a gesture that rewrites the items of [page], such as moving a
+  /// selection. [finish] records all [rewrite] calls as one edit.
+  void beginRewrite(int page) {
+    if (drawing) return;
+    _page = page;
+    _before = _items(page);
+    _pages[page] = [..._before];
+    _modified = false;
+    notifyListeners();
+  }
+
+  void rewrite(List<InkItem> items) {
+    final page = _page;
+    if (page == null || _active != null) return;
+    _pages[page] = items;
+    _modified = true;
+    _pageChanged(page);
+  }
+
   Iterable<InkStroke> strokes(int page) => _items(page).whereType<InkStroke>();
   Iterable<PlacedImage> images(int page) =>
       _items(page).whereType<PlacedImage>();
@@ -280,7 +624,8 @@ class InkDocument extends ChangeNotifier {
       return;
     }
     _pages[page] = after;
-    _record((page: page, before: before, after: after));
+    _record(_inkEdit(page, before, after));
+    _pageChanged(page);
     notifyListeners();
   }
 
@@ -303,15 +648,26 @@ class InkDocument extends ChangeNotifier {
     Color color,
     double width, {
     double? pressure,
+    EraserMode eraserMode = EraserMode.split,
+    double? eraser,
   }) {
-    if (drawing || tool == InkTool.navigate || tool == InkTool.images) return;
+    if (drawing ||
+        tool == InkTool.navigate ||
+        tool == InkTool.select ||
+        tool == InkTool.space) {
+      return;
+    }
     _page = page;
     _before = _items(page);
     _pages[page] = [..._before];
     _last = point;
+    _modified = false;
     if (tool == InkTool.eraser) {
-      _erase(point);
+      _eraser = eraser ?? eraserRadius(width);
+      _eraserMode = eraserMode;
+      if (_erase(point)) _pageChanged(page);
     } else {
+      _modified = true;
       final marker = tool == InkTool.highlighter;
       _active = InkStroke(
         point,
@@ -326,10 +682,31 @@ class InkDocument extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _erase(Offset point) {
-    _pages[_page]!.removeWhere(
-      (stroke) => stroke is InkStroke && stroke.hits(point, 10),
-    );
+  /// The eraser radius of the current or last gesture, in page units.
+  double get eraserSize => _eraser;
+
+  /// Grows the eraser of the current gesture, e.g. as a hand presses flat.
+  void resizeEraser(double radius) {
+    if (drawing && _active == null && radius > _eraser) _eraser = radius;
+  }
+
+  bool _erase(Offset point) {
+    final items = _pages[_page]!;
+    var changed = false;
+    for (var i = items.length - 1; i >= 0; i--) {
+      final item = items[i];
+      if (item is! InkStroke) continue;
+      final pieces = item.erase(point, _eraser);
+      if (pieces == null) continue;
+      if (_eraserMode == EraserMode.stroke) {
+        items.removeAt(i);
+      } else {
+        items.replaceRange(i, i + 1, pieces);
+      }
+      changed = true;
+    }
+    _modified |= changed;
+    return changed;
   }
 
   void move(Offset point, {double? pressure}) {
@@ -337,32 +714,35 @@ class InkDocument extends ChangeNotifier {
     if (_active != null) {
       _active!.append(point, pressure);
     } else {
-      // Sample between pointer events so quick sweeps catch thin lines too.
-      final steps = math.max(1, ((point - _last!).distance / 8).ceil());
+      // Sample between pointer events densely enough that the circles of
+      // a quick sweep leave no slivers behind.
+      final step = math.max(1.0, _eraser / 4);
+      final steps = math.max(1, ((point - _last!).distance / step).ceil());
+      var changed = false;
       for (var i = 1; i <= steps; i++) {
-        _erase(Offset.lerp(_last, point, i / steps)!);
+        changed |= _erase(Offset.lerp(_last, point, i / steps)!);
       }
+      if (changed) _pageChanged(_page!);
     }
     _last = point;
-    if (_active == null) {
-      notifyListeners();
-    } else {
-      _motion.value++;
-    }
+    if (_active != null) _motion.value++;
   }
 
   void finish({bool cancel = false}) {
     final page = _page;
     if (page == null) return;
     final after = _items(page);
-    if (cancel || after.length == _before.length) {
+    if (cancel || !_modified) {
       _pages[page] = _before;
     } else {
-      _record((page: page, before: _before, after: after));
+      _record(_inkEdit(page, _before, after));
     }
+    final changed = _modified;
     _active = null;
     _page = null;
     _before = const [];
+    _modified = false;
+    if (changed) _pageChanged(page);
     notifyListeners();
   }
 
@@ -370,8 +750,13 @@ class InkDocument extends ChangeNotifier {
     if (!canUndo) return;
     _revision++;
     final edit = _undo.removeLast();
-    _pages[edit.page] = edit.before;
     _redo.add(edit);
+    if (edit.from case final from?) {
+      _layout = from;
+    } else {
+      _pages[edit.page] = edit.before;
+      _pageChanged(edit.page);
+    }
     notifyListeners();
   }
 
@@ -379,10 +764,19 @@ class InkDocument extends ChangeNotifier {
     if (!canRedo) return;
     _revision++;
     final edit = _redo.removeLast();
-    _pages[edit.page] = edit.after;
     _undo.add(edit);
+    if (edit.to case final to?) {
+      _layout = to;
+    } else {
+      _pages[edit.page] = edit.after;
+      _pageChanged(edit.page);
+    }
     notifyListeners();
   }
+}
+
+class _Signal extends ChangeNotifier {
+  void ping() => notifyListeners();
 }
 
 const _tipScale = .5;
@@ -406,22 +800,25 @@ void paintInk(
       // Start light on contact, but keep deliberate taps legible on release.
       final scale = live && stroke.taper ? _tipScale : 1.0;
       canvas.drawCircle(stroke.points.first, _radius(stroke, 0) * scale, paint);
-    } else if (!stroke.smooth) {
-      canvas.drawPath(
-        Path()..addPolygon(stroke.points, false),
-        paint..style = PaintingStyle.stroke,
-      );
     } else {
-      _paintPen(canvas, stroke, paint);
+      final geometry = stroke._geometry ??= stroke.smooth
+          ? _buildPen(stroke)
+          : (fill: null, line: Path()..addPolygon(stroke.points, false));
+      if (geometry.fill case final fill?) canvas.drawPath(fill, paint);
+      if (geometry.line case final line?) {
+        canvas.drawPath(line, paint..style = PaintingStyle.stroke);
+      }
     }
   }
   canvas.restore();
 }
 
+typedef _Geometry = ({Path? fill, Path? line});
+
 double _radius(InkStroke stroke, int i) =>
     stroke.width * .5 * (.35 + .65 * math.sqrt(stroke.pressures?[i] ?? 1));
 
-void _paintPen(Canvas canvas, InkStroke stroke, Paint paint) {
+_Geometry _buildPen(InkStroke stroke) {
   final points = stroke.points;
   final ribbon = Path();
   Path? body;
@@ -502,11 +899,9 @@ void _paintPen(Canvas canvas, InkStroke stroke, Paint paint) {
     }
   }
   line(points.last, _radius(stroke, points.length - 1));
-  if (stroke.taper || stroke.pressures != null) {
-    if (body == null) {
-      ribbon.addOval(Rect.fromCircle(center: last, radius: scaled(radius)));
-    }
-    canvas.drawPath(ribbon, paint);
+  final variableWidth = stroke.taper || stroke.pressures != null;
+  if (variableWidth && body == null) {
+    ribbon.addOval(Rect.fromCircle(center: last, radius: scaled(radius)));
   }
-  if (body != null) canvas.drawPath(body!, paint..style = PaintingStyle.stroke);
+  return (fill: variableWidth ? ribbon : null, line: body);
 }

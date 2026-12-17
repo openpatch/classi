@@ -6,17 +6,39 @@ import 'board.dart';
 import 'ink.dart';
 
 /// Stored in the encrypted library alongside a reference to immutable media.
-/// Appended boards follow the source pages, keeping page numbers stable.
+/// Boards are numbered after the source pages, keeping page numbers stable.
+/// [order] lists the shown stable numbers in display order after pages were
+/// inserted, moved or removed; null shows every page in numbering order.
 class AnnotationData {
   const AnnotationData({
     required this.pages,
     required this.boards,
     this.companions = const {},
+    this.order,
   });
 
   final Map<int, List<InkItem>> pages;
   final List<BoardTemplate> boards;
   final Map<int, int> companions;
+  final List<int>? order;
+
+  /// Throws unless [raw] lists distinct page numbers. Whether they exist is
+  /// checked once the page count is known.
+  static List<int>? readOrder(Object? raw) {
+    if (raw == null) return null;
+    final order = (raw as List).cast<int>().toList();
+    final seen = <int>{};
+    if (order.isEmpty || order.any((id) => id < 1 || !seen.add(id))) {
+      throw const FormatException('Invalid page order');
+    }
+    return List.unmodifiable(order);
+  }
+
+  /// Null when [order] shows all [total] pages in numbering order.
+  static List<int>? normalizeOrder(List<int> order, int total) =>
+      PageLayout(order: order).isIdentity(total)
+      ? null
+      : List.unmodifiable(order);
 
   static Map<int, int> readCompanions(Map<String, dynamic> data) {
     final result = <int, int>{};
@@ -38,8 +60,10 @@ class AnnotationData {
     for (final pair in pairs.entries) [pair.key, pair.value],
   ];
 
+  // Older versions would ignore the order and drop it on their next save.
   Map<String, Object> toJson() => {
-    'version': 1,
+    'version': order == null ? 1 : 2,
+    'order': ?order,
     if (companions.isNotEmpty) 'companions': writeCompanions(companions),
     'boards': [for (final board in boards) board.name],
     'pages': {
@@ -52,7 +76,7 @@ class AnnotationData {
   };
 
   factory AnnotationData.fromJson(Map<String, dynamic> json) {
-    if (json['version'] != 1) {
+    if (json['version'] != 1 && json['version'] != 2) {
       throw const FormatException('Unknown ink version');
     }
     final pages = <int, List<InkItem>>{};
@@ -69,6 +93,7 @@ class AnnotationData {
     return AnnotationData(
       pages: pages,
       companions: readCompanions(json),
+      order: readOrder(json['order']),
       boards: [
         for (final name in (json['boards'] as List).cast<String>())
           BoardTemplate.values.byName(name),
