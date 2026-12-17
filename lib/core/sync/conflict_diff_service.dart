@@ -279,6 +279,7 @@ class ConflictDiffService {
     'seating_plan_positions_table': 'conflict_diff_seating_positions',
     'student_relations_table': 'conflict_diff_seating_rules',
     'timeframe_grades_table': 'timeframe_grades',
+    'attachments_table': 'attachments',
   };
 
   List<String> _columnsFor(sqlite3.Database db, String tableName) {

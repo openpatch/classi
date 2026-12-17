@@ -11,31 +11,49 @@ import '../../../shared/widgets/pdf_print_button.dart';
 import 'attachment_actions.dart';
 
 /// Shows a decrypted PDF or image from memory; nothing is written to disk.
-class AttachmentViewerScreen extends ConsumerWidget {
+class AttachmentViewerScreen extends ConsumerStatefulWidget {
   const AttachmentViewerScreen({
     required this.attachment,
     required this.bytes,
+    this.readOnly = false,
     super.key,
   });
 
   final Attachment attachment;
+  final bool readOnly;
   final Uint8List bytes;
 
   static Future<void> open(
     BuildContext context, {
     required Attachment attachment,
+    bool readOnly = false,
     required Uint8List bytes,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            AttachmentViewerScreen(attachment: attachment, bytes: bytes),
+        settings: const RouteSettings(name: 'attachment-preview'),
+        builder: (_) => AttachmentViewerScreen(
+          attachment: attachment,
+          bytes: bytes,
+          readOnly: readOnly,
+        ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AttachmentViewerScreen> createState() =>
+      _AttachmentViewerScreenState();
+}
+
+class _AttachmentViewerScreenState
+    extends ConsumerState<AttachmentViewerScreen> {
+  final controller = PdfViewerController();
+
+  @override
+  Widget build(BuildContext context) {
+    final attachment = widget.attachment;
+    final bytes = widget.bytes;
     final isPdf = attachmentKindOf(attachment.fileName) == AttachmentKind.pdf;
     return Scaffold(
       appBar: AppBar(
@@ -44,6 +62,25 @@ class AttachmentViewerScreen extends ConsumerWidget {
           subtitle: attachment.fileName,
         ),
         actions: [
+          if (isPdf ||
+              RegExp(
+                r'\.(png|jpe?g)$',
+                caseSensitive: false,
+              ).hasMatch(attachment.fileName))
+            IconButton(
+              tooltip: 'ink_annotate'.tr(),
+              icon: const Icon(Icons.draw_outlined),
+              onPressed: () => openAnnotations(
+                context,
+                ref,
+                bytes,
+                source: attachment,
+                readOnly: widget.readOnly,
+                initialPage: controller.isReady
+                    ? controller.pageNumber ?? 1
+                    : 1,
+              ),
+            ),
           if (isPdf)
             PdfPrintButton(name: attachment.fileName, loadBytes: () => bytes),
           IconButton(
@@ -54,7 +91,11 @@ class AttachmentViewerScreen extends ConsumerWidget {
         ],
       ),
       body: isPdf
-          ? PdfViewer.data(bytes, sourceName: 'attachment-${attachment.id}')
+          ? PdfViewer.data(
+              bytes,
+              controller: controller,
+              sourceName: 'attachment-${attachment.id}',
+            )
           : InteractiveViewer(
               maxScale: 8,
               child: Center(

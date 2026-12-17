@@ -1929,6 +1929,17 @@ class $AttachmentsTableTable extends AttachmentsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _annotationsJsonMeta = const VerificationMeta(
+    'annotationsJson',
+  );
+  @override
+  late final GeneratedColumn<String> annotationsJson = GeneratedColumn<String>(
+    'annotations_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -2021,6 +2032,7 @@ class $AttachmentsTableTable extends AttachmentsTable
     sizeBytes,
     fileSha256,
     fileKey,
+    annotationsJson,
     note,
     tagsJson,
     groupId,
@@ -2083,6 +2095,15 @@ class $AttachmentsTableTable extends AttachmentsTable
       );
     } else if (isInserting) {
       context.missing(_fileKeyMeta);
+    }
+    if (data.containsKey('annotations_json')) {
+      context.handle(
+        _annotationsJsonMeta,
+        annotationsJson.isAcceptableOrUnknown(
+          data['annotations_json']!,
+          _annotationsJsonMeta,
+        ),
+      );
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -2159,6 +2180,10 @@ class $AttachmentsTableTable extends AttachmentsTable
         DriftSqlType.string,
         data['${effectivePrefix}file_key'],
       )!,
+      annotationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}annotations_json'],
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -2212,6 +2237,10 @@ class Attachment extends DataClass implements Insertable<Attachment> {
 
   /// Base64 AES-256-GCM key of the file.
   final String fileKey;
+
+  /// An editable copy shares its immutable source file with the original.
+  /// Only the copy has page strokes and appended board templates.
+  final String? annotationsJson;
   final String? note;
 
   /// Tags (free text, also used as folders), as a JSON list of strings.
@@ -2234,6 +2263,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     required this.sizeBytes,
     required this.fileSha256,
     required this.fileKey,
+    this.annotationsJson,
     this.note,
     required this.tagsJson,
     this.groupId,
@@ -2251,6 +2281,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     map['size_bytes'] = Variable<int>(sizeBytes);
     map['file_sha256'] = Variable<String>(fileSha256);
     map['file_key'] = Variable<String>(fileKey);
+    if (!nullToAbsent || annotationsJson != null) {
+      map['annotations_json'] = Variable<String>(annotationsJson);
+    }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
@@ -2277,6 +2310,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       sizeBytes: Value(sizeBytes),
       fileSha256: Value(fileSha256),
       fileKey: Value(fileKey),
+      annotationsJson: annotationsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(annotationsJson),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       tagsJson: Value(tagsJson),
       groupId: groupId == null && nullToAbsent
@@ -2305,6 +2341,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
       fileSha256: serializer.fromJson<String>(json['fileSha256']),
       fileKey: serializer.fromJson<String>(json['fileKey']),
+      annotationsJson: serializer.fromJson<String?>(json['annotationsJson']),
       note: serializer.fromJson<String?>(json['note']),
       tagsJson: serializer.fromJson<String>(json['tagsJson']),
       groupId: serializer.fromJson<int?>(json['groupId']),
@@ -2324,6 +2361,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'sizeBytes': serializer.toJson<int>(sizeBytes),
       'fileSha256': serializer.toJson<String>(fileSha256),
       'fileKey': serializer.toJson<String>(fileKey),
+      'annotationsJson': serializer.toJson<String?>(annotationsJson),
       'note': serializer.toJson<String?>(note),
       'tagsJson': serializer.toJson<String>(tagsJson),
       'groupId': serializer.toJson<int?>(groupId),
@@ -2341,6 +2379,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     int? sizeBytes,
     String? fileSha256,
     String? fileKey,
+    Value<String?> annotationsJson = const Value.absent(),
     Value<String?> note = const Value.absent(),
     String? tagsJson,
     Value<int?> groupId = const Value.absent(),
@@ -2355,6 +2394,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     sizeBytes: sizeBytes ?? this.sizeBytes,
     fileSha256: fileSha256 ?? this.fileSha256,
     fileKey: fileKey ?? this.fileKey,
+    annotationsJson: annotationsJson.present
+        ? annotationsJson.value
+        : this.annotationsJson,
     note: note.present ? note.value : this.note,
     tagsJson: tagsJson ?? this.tagsJson,
     groupId: groupId.present ? groupId.value : this.groupId,
@@ -2373,6 +2415,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ? data.fileSha256.value
           : this.fileSha256,
       fileKey: data.fileKey.present ? data.fileKey.value : this.fileKey,
+      annotationsJson: data.annotationsJson.present
+          ? data.annotationsJson.value
+          : this.annotationsJson,
       note: data.note.present ? data.note.value : this.note,
       tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
@@ -2394,6 +2439,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('sizeBytes: $sizeBytes, ')
           ..write('fileSha256: $fileSha256, ')
           ..write('fileKey: $fileKey, ')
+          ..write('annotationsJson: $annotationsJson, ')
           ..write('note: $note, ')
           ..write('tagsJson: $tagsJson, ')
           ..write('groupId: $groupId, ')
@@ -2413,6 +2459,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     sizeBytes,
     fileSha256,
     fileKey,
+    annotationsJson,
     note,
     tagsJson,
     groupId,
@@ -2431,6 +2478,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.sizeBytes == this.sizeBytes &&
           other.fileSha256 == this.fileSha256 &&
           other.fileKey == this.fileKey &&
+          other.annotationsJson == this.annotationsJson &&
           other.note == this.note &&
           other.tagsJson == this.tagsJson &&
           other.groupId == this.groupId &&
@@ -2447,6 +2495,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
   final Value<int> sizeBytes;
   final Value<String> fileSha256;
   final Value<String> fileKey;
+  final Value<String?> annotationsJson;
   final Value<String?> note;
   final Value<String> tagsJson;
   final Value<int?> groupId;
@@ -2461,6 +2510,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     this.sizeBytes = const Value.absent(),
     this.fileSha256 = const Value.absent(),
     this.fileKey = const Value.absent(),
+    this.annotationsJson = const Value.absent(),
     this.note = const Value.absent(),
     this.tagsJson = const Value.absent(),
     this.groupId = const Value.absent(),
@@ -2476,6 +2526,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     required int sizeBytes,
     required String fileSha256,
     required String fileKey,
+    this.annotationsJson = const Value.absent(),
     this.note = const Value.absent(),
     this.tagsJson = const Value.absent(),
     this.groupId = const Value.absent(),
@@ -2495,6 +2546,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     Expression<int>? sizeBytes,
     Expression<String>? fileSha256,
     Expression<String>? fileKey,
+    Expression<String>? annotationsJson,
     Expression<String>? note,
     Expression<String>? tagsJson,
     Expression<int>? groupId,
@@ -2510,6 +2562,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (fileSha256 != null) 'file_sha256': fileSha256,
       if (fileKey != null) 'file_key': fileKey,
+      if (annotationsJson != null) 'annotations_json': annotationsJson,
       if (note != null) 'note': note,
       if (tagsJson != null) 'tags_json': tagsJson,
       if (groupId != null) 'group_id': groupId,
@@ -2527,6 +2580,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     Value<int>? sizeBytes,
     Value<String>? fileSha256,
     Value<String>? fileKey,
+    Value<String?>? annotationsJson,
     Value<String?>? note,
     Value<String>? tagsJson,
     Value<int?>? groupId,
@@ -2542,6 +2596,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
       sizeBytes: sizeBytes ?? this.sizeBytes,
       fileSha256: fileSha256 ?? this.fileSha256,
       fileKey: fileKey ?? this.fileKey,
+      annotationsJson: annotationsJson ?? this.annotationsJson,
       note: note ?? this.note,
       tagsJson: tagsJson ?? this.tagsJson,
       groupId: groupId ?? this.groupId,
@@ -2572,6 +2627,9 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     }
     if (fileKey.present) {
       map['file_key'] = Variable<String>(fileKey.value);
+    }
+    if (annotationsJson.present) {
+      map['annotations_json'] = Variable<String>(annotationsJson.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
@@ -2606,6 +2664,7 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
           ..write('sizeBytes: $sizeBytes, ')
           ..write('fileSha256: $fileSha256, ')
           ..write('fileKey: $fileKey, ')
+          ..write('annotationsJson: $annotationsJson, ')
           ..write('note: $note, ')
           ..write('tagsJson: $tagsJson, ')
           ..write('groupId: $groupId, ')
@@ -16775,6 +16834,7 @@ typedef $$AttachmentsTableTableCreateCompanionBuilder =
       required int sizeBytes,
       required String fileSha256,
       required String fileKey,
+      Value<String?> annotationsJson,
       Value<String?> note,
       Value<String> tagsJson,
       Value<int?> groupId,
@@ -16791,6 +16851,7 @@ typedef $$AttachmentsTableTableUpdateCompanionBuilder =
       Value<int> sizeBytes,
       Value<String> fileSha256,
       Value<String> fileKey,
+      Value<String?> annotationsJson,
       Value<String?> note,
       Value<String> tagsJson,
       Value<int?> groupId,
@@ -16886,6 +16947,11 @@ class $$AttachmentsTableTableFilterComposer
 
   ColumnFilters<String> get fileKey => $composableBuilder(
     column: $table.fileKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get annotationsJson => $composableBuilder(
+    column: $table.annotationsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17000,6 +17066,11 @@ class $$AttachmentsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get annotationsJson => $composableBuilder(
+    column: $table.annotationsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -17101,6 +17172,11 @@ class $$AttachmentsTableTableAnnotationComposer
   GeneratedColumn<String> get fileKey =>
       $composableBuilder(column: $table.fileKey, builder: (column) => column);
 
+  GeneratedColumn<String> get annotationsJson => $composableBuilder(
+    column: $table.annotationsJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
@@ -17201,6 +17277,7 @@ class $$AttachmentsTableTableTableManager
                 Value<int> sizeBytes = const Value.absent(),
                 Value<String> fileSha256 = const Value.absent(),
                 Value<String> fileKey = const Value.absent(),
+                Value<String?> annotationsJson = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> tagsJson = const Value.absent(),
                 Value<int?> groupId = const Value.absent(),
@@ -17215,6 +17292,7 @@ class $$AttachmentsTableTableTableManager
                 sizeBytes: sizeBytes,
                 fileSha256: fileSha256,
                 fileKey: fileKey,
+                annotationsJson: annotationsJson,
                 note: note,
                 tagsJson: tagsJson,
                 groupId: groupId,
@@ -17231,6 +17309,7 @@ class $$AttachmentsTableTableTableManager
                 required int sizeBytes,
                 required String fileSha256,
                 required String fileKey,
+                Value<String?> annotationsJson = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> tagsJson = const Value.absent(),
                 Value<int?> groupId = const Value.absent(),
@@ -17245,6 +17324,7 @@ class $$AttachmentsTableTableTableManager
                 sizeBytes: sizeBytes,
                 fileSha256: fileSha256,
                 fileKey: fileKey,
+                annotationsJson: annotationsJson,
                 note: note,
                 tagsJson: tagsJson,
                 groupId: groupId,

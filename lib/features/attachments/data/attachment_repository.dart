@@ -150,6 +150,7 @@ class AttachmentRepository {
     required String fileKey,
     required AttachmentScope scope,
     String? note,
+    String? annotationsJson,
     List<String> tags = const [],
   }) {
     final (groupId, studentId, lessonDate) = switch (scope) {
@@ -168,12 +169,29 @@ class AttachmentRepository {
             fileSha256: fileSha256,
             fileKey: fileKey,
             note: Value(_note(note)),
+            annotationsJson: Value(annotationsJson),
             tagsJson: Value(jsonEncode(normalizeAttachmentTags(tags))),
             groupId: Value(groupId),
             studentId: Value(studentId),
             lessonDate: Value(lessonDate),
           ),
         );
+  }
+
+  /// Refuse to overwrite edits made since this editor opened or last saved.
+  Future<bool> updateAnnotations({
+    required int id,
+    required String expected,
+    required String replacement,
+  }) async {
+    final count =
+        await (_db.update(_db.attachmentsTable)..where(
+              (t) => t.id.equals(id) & t.annotationsJson.equals(expected),
+            ))
+            .write(
+              AttachmentsTableCompanion(annotationsJson: Value(replacement)),
+            );
+    return count == 1;
   }
 
   /// Updates what the teacher can edit. [lessonDate] only applies to a group

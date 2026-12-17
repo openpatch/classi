@@ -36,6 +36,10 @@ class AttachmentsTable extends Table {
   /// Base64 AES-256-GCM key of the file.
   TextColumn get fileKey => text()();
 
+  /// An editable copy shares its immutable source file with the original.
+  /// Only the copy has page strokes and appended board templates.
+  TextColumn get annotationsJson => text().nullable()();
+
   TextColumn get note => text().nullable()();
 
   /// Tags (free text, also used as folders), as a JSON list of strings.

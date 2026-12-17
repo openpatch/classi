@@ -15,6 +15,7 @@ import '../../groups/group_detail_screen.dart'
 import '../domain/exam_structure.dart';
 import '../exam_providers.dart';
 import 'exam_actions.dart';
+import 'exam_pdf_screen.dart';
 import 'exam_format.dart';
 import 'exam_screen.dart';
 
@@ -55,6 +56,9 @@ class ExamStudentScreen extends ConsumerWidget {
               ),
       );
     }
+    if (ModalRoute.isCurrentOf(context) == true) {
+      ref.read(examWindowProvider).retainPaper(snapshot.exam.id);
+    }
     final student = students[index];
     final row = StudentRow(student: student, snapshot: snapshot);
     final result = row.result;
@@ -76,6 +80,7 @@ class ExamStudentScreen extends ConsumerWidget {
           subtitle: snapshot.paperTitle,
         ),
         actions: [
+          ExamWindowMenu(exam: snapshot.exam, subtitle: snapshot.paperTitle),
           if (snapshot.exam.rubricSha256 != null)
             IconButton(
               tooltip: 'exam_rubric'.tr(),
@@ -83,6 +88,7 @@ class ExamStudentScreen extends ConsumerWidget {
               onPressed: () => openExamDocument(
                 context,
                 ref,
+                paper: snapshot.exam.id,
                 sha256: snapshot.exam.rubricSha256,
                 title: 'exam_rubric'.tr(),
                 subtitle: snapshot.paperTitle,
@@ -95,6 +101,7 @@ class ExamStudentScreen extends ConsumerWidget {
               onPressed: () => openExamDocument(
                 context,
                 ref,
+                paper: snapshot.exam.id,
                 sha256: snapshot.exam.solutionSha256,
                 title: 'exam_solution'.tr(),
                 subtitle: snapshot.paperTitle,

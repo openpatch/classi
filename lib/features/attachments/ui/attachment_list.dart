@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../shared/theme/app_ui.dart';
 import '../../../shared/widgets/surface_list_tile.dart';
+import '../../annotations/board.dart';
 import '../attachment_providers.dart';
 import '../data/attachment_repository.dart';
 import 'attachment_actions.dart';
@@ -72,6 +73,22 @@ class _AttachmentListState extends ConsumerState<AttachmentList> {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
+              if (!widget.readOnly && widget.scope is LessonAttachments)
+                PopupMenuButton<BoardTemplate>(
+                  tooltip: 'ink_board'.tr(),
+                  icon: const Icon(Icons.co_present_outlined),
+                  itemBuilder: (_) => boardOptions(),
+                  onSelected: (template) async {
+                    final bytes = await boardPdf(template);
+                    if (!context.mounted) return;
+                    await openAnnotations(
+                      context,
+                      ref,
+                      bytes,
+                      scope: widget.scope,
+                    );
+                  },
+                ),
               if (!widget.readOnly)
                 FilledButton.tonalIcon(
                   onPressed: () => addAttachments(context, ref, widget.scope),
@@ -175,17 +192,26 @@ class AttachmentTile extends ConsumerWidget {
     final note = attachment.note;
 
     return SurfaceListTile(
-      leading: Icon(attachmentIcon(attachment.fileName)),
+      leading: Icon(
+        attachment.annotationsJson == null
+            ? attachmentIcon(attachment.fileName)
+            : Icons.draw_outlined,
+      ),
       title: Text(attachment.title, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         note == null ? details : '$details\n$note',
         maxLines: note == null ? 1 : 3,
         overflow: TextOverflow.ellipsis,
       ),
-      onTap: () => openAttachment(context, ref, attachment),
+      onTap: () => openAttachment(context, ref, attachment, readOnly: readOnly),
       trailing: PopupMenuButton<_AttachmentAction>(
         onSelected: (action) => switch (action) {
-          _AttachmentAction.open => openAttachment(context, ref, attachment),
+          _AttachmentAction.open => openAttachment(
+            context,
+            ref,
+            attachment,
+            readOnly: readOnly,
+          ),
           _AttachmentAction.edit => editAttachment(context, ref, attachment),
           _AttachmentAction.export => exportAttachment(
             context,
@@ -230,6 +256,7 @@ Future<void> showLessonAttachmentsSheet(
   required DateTime date,
 }) {
   return showModalBottomSheet<void>(
+    routeSettings: const RouteSettings(name: 'lesson-attachments'),
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

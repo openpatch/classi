@@ -103,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Exposed statically so callers can compare it against the version on disk
   /// before opening (and therefore migrating) a library.
-  static const int currentSchemaVersion = 39;
+  static const int currentSchemaVersion = 40;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -445,6 +445,17 @@ class AppDatabase extends _$AppDatabase {
             await migrator.addColumn(table, column);
           }
         }
+      }
+      if (from < 40 &&
+          await _hasTable(attachmentsTable.actualTableName) &&
+          !await _hasColumn(
+            attachmentsTable.actualTableName,
+            'annotations_json',
+          )) {
+        await migrator.addColumn(
+          attachmentsTable,
+          attachmentsTable.annotationsJson,
+        );
       }
     },
   );

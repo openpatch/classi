@@ -15,7 +15,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../shared/widgets/app_error_state.dart';
+import '../../../shared/widgets/app_updater.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../annotations/annotation_data.dart';
+import '../../annotations/annotation_screen.dart';
+import '../../annotations/annotation_window.dart';
+import '../../annotations/annotation_writer.dart';
+import '../../annotations/image_input.dart';
+import '../../annotations/ink_export.dart';
 import '../attachment_providers.dart';
 import '../data/attachment_repository.dart';
 import '../data/attachment_store.dart';
@@ -184,20 +191,143 @@ Future<Uint8List?> _decrypt(
 Future<void> openAttachment(
   BuildContext context,
   WidgetRef ref,
-  Attachment attachment,
-) async {
+  Attachment attachment, {
+  bool readOnly = false,
+}) async {
   final bytes = await _decrypt(context, ref, attachment);
   if (bytes == null || !context.mounted) return;
+  if (attachment.annotationsJson != null) {
+    await openAnnotations(
+      context,
+      ref,
+      bytes,
+      source: attachment,
+      readOnly: readOnly,
+    );
+    return;
+  }
   final kind = attachmentKindOf(attachment.fileName);
   if (kind == AttachmentKind.pdf || kind == AttachmentKind.image) {
     await AttachmentViewerScreen.open(
       context,
       attachment: attachment,
+      readOnly: readOnly,
       bytes: bytes,
     );
     return;
   }
-  await _handOff(context, ref, attachment, bytes, openExternally: true);
+  await _handOff(
+    context,
+    attachment.fileName,
+    attachment.title,
+    bytes,
+    openExternally: true,
+  );
+}
+
+AttachmentScope _sourceScope(Attachment source) {
+  if (source.studentId case final int id) return StudentAttachments(id);
+  if (source.groupId case final int id) {
+    final date = source.lessonDate;
+    return date == null ? GroupAttachments(id) : LessonAttachments(id, date);
+  }
+  return const GeneralAttachments();
+}
+
+/// Opens a temporary editor, an existing editable copy, or a new lesson board.
+Future<void> openAnnotations(
+  BuildContext context,
+  WidgetRef ref,
+  Uint8List bytes, {
+  Attachment? source,
+  AttachmentScope? scope,
+  int initialPage = 1,
+  bool readOnly = false,
+}) async {
+  final store = ref.read(attachmentStoreProvider);
+  final repository = ref.read(attachmentRepositoryProvider);
+  final isPdf =
+      source == null || attachmentKindOf(source.fileName) == AttachmentKind.pdf;
+  final writer = readOnly || store == null
+      ? null
+      : AnnotationWriter(
+          repository: repository,
+          store: store,
+          scope: scope ?? _sourceScope(source!),
+          title: source == null
+              ? 'ink_board'.tr()
+              : '${source.title} · ${'ink_copy'.tr()}',
+          source: source,
+          bytes: bytes,
+        );
+  AnnotationData? initial;
+  if (source?.annotationsJson case final String json) {
+    try {
+      initial = await AnnotationData.decode(json);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('ink_restore_failed'.tr())));
+      }
+      return;
+    }
+  }
+  if (!context.mounted) return;
+  final navigator = Navigator.of(context);
+  final window = ref.read(annotationWindowProvider);
+  final session = ref.read(appSessionProvider);
+  final language = context.locale.languageCode;
+  final title = source?.title ?? 'ink_board'.tr();
+  final name = source == null ? 'Whiteboard.pdf' : _annotatedName(source);
+  Future<void> export(Uint8List data) async {
+    if (!navigator.mounted) return;
+    await _handOff(navigator.context, name, title, data, openExternally: false);
+  }
+
+  Future<Uint8List?> pickImage() async {
+    session.suspendBackgroundLock();
+    try {
+      return await pickImageFile();
+    } finally {
+      session.resumeBackgroundLock();
+    }
+  }
+
+  Future<void> showEditor([Map<String, dynamic>? transfer]) {
+    return navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'annotation-editor'),
+        builder: (context) => AnnotationScreen(
+          bytes: bytes,
+          isPdf: isPdf,
+          initialPage: transfer == null ? initialPage : 1,
+          initial: transfer == null ? initial : null,
+          transfer: transfer,
+          onPickImage: pickImage,
+          onSave: writer?.save,
+          onExport: export,
+          onMove: !isDesktopPlatform
+              ? null
+              : (state) => window.open(
+                  bytes: bytes,
+                  isPdf: isPdf,
+                  language: language,
+                  state: state,
+                  pickImage: pickImage,
+                  save: writer?.save,
+                  export: export,
+                  activity: session.registerActivity,
+                  bringBack: (drawing) {
+                    if (navigator.mounted) showEditor(drawing);
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  await showEditor();
 }
 
 /// Saves a decrypted copy where the teacher chooses (desktop) or shares it
@@ -209,29 +339,69 @@ Future<void> exportAttachment(
 ) async {
   final bytes = await _decrypt(context, ref, attachment);
   if (bytes == null || !context.mounted) return;
-  await _handOff(context, ref, attachment, bytes, openExternally: false);
+  if (attachment.annotationsJson case final String json) {
+    try {
+      final result = await exportSavedAnnotations(
+        bytes,
+        await AnnotationData.decode(json),
+        isPdf: attachmentKindOf(attachment.fileName) == AttachmentKind.pdf,
+        cancelled: () => !context.mounted,
+      );
+      if (context.mounted) {
+        await _handOff(
+          context,
+          _annotatedName(attachment),
+          attachment.title,
+          result,
+          openExternally: false,
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('export_failed'.tr())));
+      }
+    }
+    return;
+  }
+  await _handOff(
+    context,
+    attachment.fileName,
+    attachment.title,
+    bytes,
+    openExternally: false,
+  );
+}
+
+String _annotatedName(Attachment attachment) {
+  final extension = attachmentKindOf(attachment.fileName) == AttachmentKind.pdf
+      ? 'pdf'
+      : 'png';
+  return '${p.basenameWithoutExtension(attachment.fileName)}-annotated.$extension';
 }
 
 Future<void> _handOff(
   BuildContext context,
-  WidgetRef ref,
-  Attachment attachment,
+  String fileName,
+  String title,
   Uint8List bytes, {
   required bool openExternally,
 }) async {
-  final session = ref.read(appSessionProvider);
+  final session = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(appSessionProvider);
   final messenger = ScaffoldMessenger.of(context);
   try {
     if (Platform.isAndroid || Platform.isIOS) {
-      final copy = await _decryptedCopy(attachment.fileName, bytes);
+      final copy = await _decryptedCopy(fileName, bytes);
       session.suspendBackgroundLock();
       try {
         await SharePlus.instance.share(
           ShareParams(
-            files: [
-              XFile(copy.path, mimeType: mimeTypeOf(attachment.fileName)),
-            ],
-            subject: attachment.title,
+            files: [XFile(copy.path, mimeType: mimeTypeOf(fileName))],
+            subject: title,
           ),
         );
       } finally {
@@ -241,7 +411,7 @@ Future<void> _handOff(
     }
 
     if (openExternally) {
-      final copy = await _decryptedCopy(attachment.fileName, bytes);
+      final copy = await _decryptedCopy(fileName, bytes);
       if (!await launchUrl(Uri.file(copy.path))) {
         messenger.showSnackBar(
           SnackBar(content: Text('attachment_open_failed'.tr())),
@@ -253,7 +423,7 @@ Future<void> _handOff(
     session.suspendBackgroundLock();
     String? target;
     try {
-      target = await FilePicker.saveFile(fileName: attachment.fileName);
+      target = await FilePicker.saveFile(fileName: fileName);
     } finally {
       session.resumeBackgroundLock();
     }

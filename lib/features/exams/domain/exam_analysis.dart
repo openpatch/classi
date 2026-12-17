@@ -7,11 +7,15 @@ class AnalysisEntry<K> {
   const AnalysisEntry({
     required this.key,
     required this.points,
+    required this.responses,
     required this.maxPoints,
   });
 
   final K key;
   final double points;
+
+  /// Number of students with at least one mark in this entry.
+  final int responses;
   final double maxPoints;
 
   double? get percent => maxPoints <= 0 ? null : points / maxPoints * 100;
@@ -31,7 +35,7 @@ class ExamAnalysis {
   final ExamSnapshot snapshot;
   final List<int> studentIds;
 
-  List<ExamItem> get _scored => [
+  late final List<ExamItem> scoredItems = [
     for (final i in snapshot.items)
       if (i.kind.isScored && i.id != null && i.maxPoints > 0) i,
   ];
@@ -42,38 +46,49 @@ class ExamAnalysis {
     Iterable<int> students,
   ) {
     var points = 0.0;
+    var responses = 0;
     var max = 0.0;
     for (final student in students) {
       final scores = snapshot.scoresOf(student);
+      var entered = false;
       for (final item in items) {
         final value = scores[item.id];
         if (value == null) continue;
+        entered = true;
         points += value;
         max += item.maxPoints;
       }
+      if (entered) responses++;
     }
-    return AnalysisEntry(key: key, points: points, maxPoints: max);
+    return AnalysisEntry(
+      key: key,
+      responses: responses,
+      points: points,
+      maxPoints: max,
+    );
   }
 
   late final List<AnalysisEntry<ExamItem>> items = [
-    for (final item in _scored) _aggregate(item, [item], studentIds),
+    for (final item in scoredItems) _aggregate(item, [item], studentIds),
   ];
 
-  late final List<AnalysisEntry<String>> tasks = () {
+  late final Map<String, List<ExamItem>> taskItems = () {
     final byTask = <String, List<ExamItem>>{};
-    for (final item in _scored) {
+    for (final item in scoredItems) {
       byTask.putIfAbsent(item.taskKey, () => []).add(item);
     }
-    return [
-      for (final entry in byTask.entries)
-        _aggregate(entry.key, entry.value, studentIds),
-    ];
+    return byTask;
   }();
+
+  late final List<AnalysisEntry<String>> tasks = [
+    for (final entry in taskItems.entries)
+      _aggregate(entry.key, entry.value, studentIds),
+  ];
 
   /// Per label (e.g. "AFB II"), sorted by label.
   late final List<AnalysisEntry<String>> labels = () {
     final byLabel = <String, List<ExamItem>>{};
-    for (final item in _scored) {
+    for (final item in scoredItems) {
       final label = item.label?.trim();
       if (label == null || label.isEmpty) continue;
       byLabel.putIfAbsent(label, () => []).add(item);
@@ -83,7 +98,7 @@ class ExamAnalysis {
   }();
 
   double? studentTaskPercent(int studentId, String taskKey) {
-    final items = _scored.where((i) => i.taskKey == taskKey);
+    final items = scoredItems.where((i) => i.taskKey == taskKey);
     return _aggregate(taskKey, items, [studentId]).percent;
   }
 }

@@ -15,6 +15,7 @@ import '../../../shared/theme/system_color_scheme.dart';
 import '../../../shared/utils/formatting.dart';
 import '../../../shared/utils/grade_categories.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/app_updater.dart';
 import '../../attachments/attachment_providers.dart';
 import '../../groups/group_export_service.dart';
 import '../../settings/grade_system_controller.dart';
@@ -148,24 +149,77 @@ Future<bool> deleteExam(BuildContext context, WidgetRef ref, Exam exam) async {
 Future<void> _collectDocumentGarbage(WidgetRef ref) =>
     ref.read(documentGarbageCollectorProvider)();
 
+class ExamWindowMenu extends ConsumerWidget {
+  const ExamWindowMenu({required this.exam, required this.subtitle, super.key});
+
+  final Exam exam;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final documents = {
+      'exam_task_sheet': exam.taskSheetSha256,
+      'exam_rubric': exam.rubricSha256,
+      'exam_solution': exam.solutionSha256,
+    }..removeWhere((_, hash) => hash == null);
+    if (!isDesktopPlatform || documents.isEmpty) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: 'exam_open_window'.tr(),
+      icon: const Icon(Icons.open_in_new),
+      itemBuilder: (_) => [
+        for (final key in documents.keys)
+          PopupMenuItem(value: key, child: Text(key.tr())),
+      ],
+      onSelected: (key) => openExamDocument(
+        context,
+        ref,
+        paper: exam.id,
+        sha256: documents[key],
+        title: key.tr(),
+        subtitle: subtitle,
+        separate: true,
+      ),
+    );
+  }
+}
+
 Future<void> openExamDocument(
   BuildContext context,
   WidgetRef ref, {
   required String? sha256,
+  required int paper,
+  bool separate = false,
   required String title,
   required String subtitle,
 }) async {
+  final preview = ref.read(examWindowProvider);
+  preview.retainPaper(paper);
   final file = await ref.read(examDocumentStoreProvider)?.read(sha256);
-  if (!context.mounted) return;
+  if (!context.mounted ||
+      !preview.isCurrent(paper) ||
+      ModalRoute.isCurrentOf(context) == false) {
+    return;
+  }
   if (file == null) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('exam_document_missing'.tr())));
     return;
   }
+  Future<bool> detach(int page) =>
+      preview.open(paper, file, title, subtitle, page);
+  if (separate) {
+    if (!await detach(1) && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('exam_window_failed'.tr())));
+    }
+    return;
+  }
   await ExamPdfScreen.open(
     context,
     file: file,
+    onDetach: detach,
     title: title,
     subtitle: subtitle,
   );

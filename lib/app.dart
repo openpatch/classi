@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers/app_providers.dart';
+import 'core/session/app_session_controller.dart';
 import 'core/sync/app_lifecycle_observer.dart';
-import 'shared/router/app_router.dart';
 import 'core/system_theme/system_theme_loader.dart';
+import 'features/annotations/annotation_window.dart';
+import 'features/exams/ui/exam_pdf_screen.dart';
+import 'shared/router/app_router.dart';
 import 'shared/theme/app_ui.dart';
 import 'shared/theme/system_color_scheme.dart';
 import 'shared/widgets/app_updater.dart';
@@ -40,6 +43,15 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(appSessionProvider.select((s) => (s.status, s.databasePath)), (
+      previous,
+      next,
+    ) {
+      if (next.$1 != AppSessionStatus.ready || previous?.$2 != next.$2) {
+        ref.read(examWindowProvider).close();
+        ref.read(annotationWindowProvider).close();
+      }
+    });
     final router = ref.watch(routerProvider);
     final userThemeMode = ref.watch(themeModeProvider);
     final systemTheme = ref.watch(systemThemeControllerProvider).state;
@@ -60,7 +72,9 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
         darkTheme: _buildTheme(Brightness.dark, systemTheme),
         routerConfig: router,
         builder: (context, child) {
-          final routedChild = child ?? const SizedBox.shrink();
+          final routedChild = BoardControls(
+            child: child ?? const SizedBox.shrink(),
+          );
           return supportsSelfUpdate
               ? AppUpdater(child: routedChild)
               : routedChild;

@@ -16,7 +16,9 @@ import '../data/exam_repository.dart';
 import '../domain/exam_calculator.dart';
 import '../exam_providers.dart';
 import 'exam_actions.dart';
+import 'exam_pdf_screen.dart';
 import 'exam_analysis_tab.dart';
+import 'exam_csv_button.dart';
 import 'exam_format.dart';
 import 'exam_points_grid.dart';
 import 'exam_scheme_tab.dart';
@@ -95,8 +97,16 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     final snapshot = papers.byId(selectedId) ?? papers.root;
     final exam = snapshot.exam;
     final examId = exam.id;
+    if (ModalRoute.isCurrentOf(context) == true) {
+      ref.read(examWindowProvider).retainPaper(exam.id);
+    }
     final students = papers.roster(examId, roster);
     final combined = papers.all.length > 1 && selectedId == 0;
+    final csvButton = ExamCsvButton(
+      papers: papers,
+      roster: roster.map((s) => s.id),
+      paperId: combined ? null : examId,
+    );
     final selector = VariantBar(
       papers: papers,
       students: roster,
@@ -121,6 +131,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
             selector,
             Expanded(
               child: ExamResultsTab(
+                csvButton: csvButton,
                 snapshot: snapshot,
                 group: group,
                 students: roster,
@@ -148,6 +159,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
             subtitle: '${group.name} · $dateLabel · ${exam.categoryName}',
           ),
           actions: [
+            ExamWindowMenu(exam: exam, subtitle: exam.title),
             if (exam.rubricSha256 != null)
               IconButton(
                 tooltip: 'exam_rubric'.tr(),
@@ -155,6 +167,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
                 onPressed: () => openExamDocument(
                   context,
                   ref,
+                  paper: exam.id,
                   sha256: exam.rubricSha256,
                   title: 'exam_rubric'.tr(),
                   subtitle: exam.title,
@@ -167,6 +180,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
                 onPressed: () => openExamDocument(
                   context,
                   ref,
+                  paper: exam.id,
                   sha256: exam.solutionSha256,
                   title: 'exam_solution'.tr(),
                   subtitle: exam.title,
@@ -277,6 +291,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
               child: TabBarView(
                 children: [
                   ExamResultsTab(
+                    csvButton: csvButton,
                     snapshot: snapshot,
                     group: group,
                     students: students,
@@ -293,6 +308,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
                     group: group,
                   ),
                   ExamAnalysisTab(
+                    csvButton: csvButton,
                     snapshot: snapshot,
                     group: group,
                     students: students,
@@ -322,6 +338,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         await openExamDocument(
           context,
           ref,
+          paper: exam.id,
           sha256: exam.taskSheetSha256,
           title: 'exam_task_sheet'.tr(),
           subtitle: exam.title,
@@ -330,6 +347,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         await openExamDocument(
           context,
           ref,
+          paper: exam.id,
           sha256: exam.rubricSha256,
           title: 'exam_rubric'.tr(),
           subtitle: exam.title,
@@ -338,6 +356,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         await openExamDocument(
           context,
           ref,
+          paper: exam.id,
           sha256: exam.solutionSha256,
           title: 'exam_solution'.tr(),
           subtitle: exam.title,
@@ -411,6 +430,7 @@ class ExamResultsTab extends ConsumerWidget {
     required this.group,
     required this.students,
     this.papers,
+    this.csvButton,
     super.key,
   });
 
@@ -418,6 +438,7 @@ class ExamResultsTab extends ConsumerWidget {
   final Group group;
   final List<Student> students;
   final ExamPapers? papers;
+  final Widget? csvButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -459,6 +480,7 @@ class ExamResultsTab extends ConsumerWidget {
                     spacing: AppSpacing.small,
                     runSpacing: AppSpacing.small,
                     children: [
+                      ?csvButton,
                       Chip(
                         avatar: const Icon(Icons.task_alt, size: 18),
                         label: Text(

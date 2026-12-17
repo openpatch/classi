@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:classi/core/database/app_database.dart';
+import 'package:classi/core/session/app_session_controller.dart';
 import 'package:classi/core/providers/app_providers.dart';
 import 'package:classi/features/exams/data/exam_repository.dart';
 import 'package:classi/features/exams/domain/exam_structure.dart';
@@ -10,11 +13,22 @@ import 'package:classi/shared/utils/formatting.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_translation_loader.dart';
+
+class _ExportSession extends ChangeNotifier implements AppSessionController {
+  bool suspended = false;
+  @override
+  void suspendBackgroundLock() => suspended = true;
+  @override
+  void resumeBackgroundLock() => suspended = false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Renders every tab of the exam screen at [width] and fails on any
 /// exception (layout overflows included). One width per test file: only the
@@ -161,9 +175,19 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
           tester.view.resetDevicePixelRatio();
         });
 
+        final session = _ExportSession();
+        const channel = MethodChannel('miguelruivo.flutter.plugins.filepicker');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        final saves = <MethodCall>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          saves.add(call);
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              appSessionProvider.overrideWith((ref) => session),
               examVariantsProvider(5).overrideWith(
                 (ref) => Stream.value(variants ? [later.exam] : []),
               ),
@@ -196,6 +220,44 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
         );
         await tester.pumpAndSettle();
 
+        Future<void> checkCsvDialog({String? scope}) async {
+          final button = find.text('exam_csv_export'.tr()).hitTestable();
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(find.text('exam_csv_summary'.tr()), findsOneWidget);
+          expect(find.text('exam_csv_responses'.tr()), findsOneWidget);
+          if (scope != null) expect(find.text(scope.tr()), findsOneWidget);
+          await tester.tap(find.text('exam_csv_raw'.tr()).hitTestable());
+          await tester.pumpAndSettle();
+          expect(saves, hasLength(1));
+          final call = saves.removeLast();
+          expect(call.method, 'save');
+          final args = call.arguments as Map;
+          expect(args['fileName'], 'exam-raw.csv');
+          final csv = utf8.decode(args['bytes'] as Uint8List);
+          const root = 'paper,P1_I1,P1_I2,P1_I3,P1_I4,P1_I5,P1_I6';
+          expect(csv.split('\r\n').first, switch (scope) {
+            'exam_csv_selected' => 'paper,P2_I1',
+            'exam_csv_all' => '$root,P2_I1',
+            _ => root,
+          });
+          expect(session.suspended, isFalse);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        await checkCsvDialog(scope: variants ? 'exam_csv_all' : null);
+
+        if (name == 'desktop' && !variants) {
+          await tester.tap(find.byTooltip('exam_open_window'.tr()));
+          await tester.pumpAndSettle();
+          expect(find.text('exam_rubric'.tr()), findsOneWidget);
+          expect(find.text('exam_solution'.tr()), findsNothing);
+          expect(find.text('exam_task_sheet'.tr()), findsNothing);
+          await tester.tapAt(const Offset(10, 100));
+          await tester.pumpAndSettle();
+        }
+
         if (variants) {
           expect(find.text('variant_all'.tr()), findsOneWidget);
           expect(find.textContaining('19 / 38'), findsOneWidget);
@@ -207,6 +269,7 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Later').last);
           await tester.pumpAndSettle();
+          await checkCsvDialog(scope: 'exam_csv_selected');
           expect(find.textContaining('Turing'), findsOneWidget);
           expect(find.textContaining('Lovelace'), findsNothing);
           expect(find.textContaining('19 / 38'), findsOneWidget);
@@ -275,6 +338,7 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: tab);
         }
+        await checkCsvDialog();
         // Analysis lists the labels used as requirement levels.
         await tester.scrollUntilVisible(
           find.text('AFB III'),

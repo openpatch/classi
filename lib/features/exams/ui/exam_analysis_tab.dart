@@ -15,12 +15,14 @@ import 'exam_format.dart';
 class ExamAnalysisTab extends StatelessWidget {
   const ExamAnalysisTab({
     required this.snapshot,
+    required this.csvButton,
     required this.group,
     required this.students,
     super.key,
   });
 
   final ExamSnapshot snapshot;
+  final Widget csvButton;
   final Group group;
   final List<Student> students;
 
@@ -82,6 +84,7 @@ class ExamAnalysisTab extends StatelessWidget {
       child: ListView(
         padding: appScreenPadding,
         children: [
+          Align(alignment: AlignmentDirectional.centerStart, child: csvButton),
           section('exam_analysis_tasks'.tr(), 'exam_analysis_tasks_hint'.tr(), [
             for (final task in tasks)
               Padding(

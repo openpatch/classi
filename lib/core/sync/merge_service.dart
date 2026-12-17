@@ -106,6 +106,7 @@ class MergeService {
     'seating_plan_positions_table',
     'student_relations_table',
     'timeframe_grades_table',
+    'attachments_table',
   ];
 
   /// Merges [remotePath] and [localPath] against [basePath], writing the
@@ -246,6 +247,20 @@ class MergeService {
       // Three-way comparison for this row.
       if (localRow != null && remoteRow != null) {
         // Row exists on both sides.
+        // Whole drawings cannot be merged by comparing timestamps. Keep the
+        // local version and report the conflict for explicit resolution.
+        if (tableName == 'attachments_table' &&
+            localRow['annotations_json'] != remoteRow['annotations_json'] &&
+            (baseRow == null ||
+                (localRow['annotations_json'] != baseRow['annotations_json'] &&
+                    remoteRow['annotations_json'] != baseRow['annotations_json']))) {
+          result.conflicts.add(MergeConflict(
+            tableName: tableName,
+            rowId: id,
+            description: 'Annotations changed on both devices',
+          ));
+          continue;
+        }
         if (baseRow == null) {
           // New on both sides — same ID, potentially different content.
           // This is a true conflict only if the content differs.
