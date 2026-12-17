@@ -54,10 +54,9 @@ typedef WebUntisLessonPreview = ({
 
 class WebUntisLessonSync {
   WebUntisLessonSync({
-    required WebUntisService service,
+    required this._service,
     required AppDatabase database,
-  }) : _service = service,
-       _database = database,
+  }) : _database = database,
        _groups = GroupRepository(database),
        _slots = LessonSlotRepository(database),
        _sessions = SessionRepository(database),

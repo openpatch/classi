@@ -14,10 +14,9 @@ import 'school_year_repository.dart';
 /// opening a different library does not drag the previous library's year along.
 class ActiveSchoolYearController extends ChangeNotifier {
   ActiveSchoolYearController({
-    required ProjectSettingsStore projectSettingsStore,
-    required SchoolYearRepository schoolYearRepository,
-  }) : _projectSettingsStore = projectSettingsStore,
-       _schoolYearRepository = schoolYearRepository;
+    required this._projectSettingsStore,
+    required this._schoolYearRepository,
+  });
 
   static const List<String> _settingsPath = ['schoolYears', 'activeId'];
 

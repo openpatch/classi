@@ -19,12 +19,10 @@ enum StudentPickerMemoryMode {
 
 class StudentPickerController extends ChangeNotifier {
   StudentPickerController({
-    required ProjectSettingsStore projectSettingsStore,
-    required int groupId,
+    required this._projectSettingsStore,
+    required this._groupId,
     required DateTime lessonDate,
-  }) : _projectSettingsStore = projectSettingsStore,
-       _groupId = groupId,
-       _lessonDateKey = encodeLessonDate(lessonDate);
+  }) : _lessonDateKey = encodeLessonDate(lessonDate);
 
   final ProjectSettingsStore _projectSettingsStore;
   final int _groupId;

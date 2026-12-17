@@ -81,24 +81,16 @@ enum WebDavSyncStatus {
 
 class AppSessionController extends ChangeNotifier {
   AppSessionController({
-    required KeyService keyService,
-    required DatabasePathService databasePathService,
-    required SecurityPreferencesService securityPreferencesService,
-    required LibraryBackupPreferencesService libraryBackupPreferencesService,
-    required LibraryBackupService libraryBackupService,
-    required BiometricService biometricService,
+    required this._keyService,
+    required this._databasePathService,
+    required this._securityPreferencesService,
+    required this._libraryBackupPreferencesService,
+    required this._libraryBackupService,
+    required this._biometricService,
     DeviceIdentityService? deviceIdentityService,
-    Duration periodicExportInterval = const Duration(minutes: 10),
-    List<Duration> syncRetryDelays = _defaultSyncRetryDelays,
-  }) : _keyService = keyService,
-       _databasePathService = databasePathService,
-       _securityPreferencesService = securityPreferencesService,
-       _libraryBackupPreferencesService = libraryBackupPreferencesService,
-       _libraryBackupService = libraryBackupService,
-       _biometricService = biometricService,
-       _deviceIdentityService = deviceIdentityService ?? DeviceIdentityService(),
-       _periodicExportInterval = periodicExportInterval,
-       _syncRetryDelays = syncRetryDelays;
+    this._periodicExportInterval = const Duration(minutes: 10),
+    this._syncRetryDelays = _defaultSyncRetryDelays,
+  }) : _deviceIdentityService = deviceIdentityService ?? DeviceIdentityService();
 
   final KeyService _keyService;
   final DatabasePathService _databasePathService;

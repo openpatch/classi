@@ -22,15 +22,12 @@ class WebUntisSession {
 /// and reading absences.
 class WebUntisService {
   WebUntisService({
-    required KeyService keyService,
-    required DatabasePathService databasePathService,
-    required WebUntisSettingsService settingsService,
+    required this._keyService,
+    required this._databasePathService,
+    required this._settingsService,
     WebUntisApi Function({required String server, required String school})?
     apiFactory,
-  }) : _keyService = keyService,
-       _databasePathService = databasePathService,
-       _settingsService = settingsService,
-       _apiFactory = apiFactory ?? _defaultApiFactory;
+  }) : _apiFactory = apiFactory ?? _defaultApiFactory;
 
   static WebUntisApi _defaultApiFactory({
     required String server,

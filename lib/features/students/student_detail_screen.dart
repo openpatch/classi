@@ -96,9 +96,9 @@ class DateRangeFilter {
   const DateRangeFilter._({
     this.start,
     this.end,
-    QuickFilter? preset,
+    this._preset,
     this.timeframeId,
-  }) : _preset = preset;
+  });
 
   /// No filter — show all data.
   const DateRangeFilter.all()
