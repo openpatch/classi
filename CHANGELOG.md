@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.30.1] - 2026-12-17
+
+### Build
+
+- Require Flutter 3.44.1 and Dart 3.12 in CI and releases
+
+
 ## [1.30.0] - 2026-12-17
 
 ### Features
