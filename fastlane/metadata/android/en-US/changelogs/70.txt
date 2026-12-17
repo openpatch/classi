@@ -1,0 +1,5 @@
+Build
+
+- Require Flutter 3.44.1 and Dart 3.12 in CI and releases
+
+
