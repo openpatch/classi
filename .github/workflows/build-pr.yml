@@ -55,7 +55,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.44.1'
           cache: true
 
       - name: Install Fastforge
@@ -154,7 +154,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.44.1'
           cache: true
 
       - name: Install Fastforge
@@ -242,7 +242,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.44.1'
           cache: true
 
       - name: Install Fastforge
@@ -335,7 +335,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.7'
+          flutter-version: '3.44.1'
           cache: true
 
       - name: Install Fastforge
