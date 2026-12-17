@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.30.0] - 2026-12-17
+
+### Features
+
+- Add editable annotations, separate PDF windows and exam CSV exports
+- *(annotations)* Add select, space and page tools with board-friendly UI
+
+
 ## [1.29.0] - 2026-12-16
 
 ### Bug Fixes

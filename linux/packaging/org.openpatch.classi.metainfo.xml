@@ -83,6 +83,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.30.0" date="2026-12-17">
+      <description>
+        <ul>
+          <li>Add editable annotations, separate PDF windows and exam CSV exports</li>
+          <li>Add select, space and page tools with board-friendly UI</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.29.0" date="2026-12-16">
       <description>
         <ul>
