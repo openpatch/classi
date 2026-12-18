@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
+import 'support/pdfium.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
@@ -109,8 +111,7 @@ void main() {
   test(
     'restoring a library preserves the board, appended pages and editable ink',
     () async {
-      Pdfrx.cacheDirectoryPath = root.path;
-      await pdfrxFlutterInitialize();
+      await initPdfrxForTest(root.path);
       final library = '${root.path}/lesson.classi';
       await Directory(library).create();
       await File('$library/data.db.security.json').writeAsString('security');

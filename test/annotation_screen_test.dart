@@ -13,9 +13,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
-import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/pdfium.dart';
 import 'support/test_translation_loader.dart';
 
 void main() {
@@ -293,8 +293,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final bytes = await tester.runAsync(() async {
-      Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
-      await pdfrxFlutterInitialize();
+      await initPdfrxForTest(Directory.systemTemp.path);
       final source = pw.Document();
       for (var i = 0; i < 3; i++) {
         source.addPage(

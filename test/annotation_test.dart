@@ -16,6 +16,8 @@ import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart';
 
+import 'support/pdfium.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -327,8 +329,7 @@ void main() {
         );
       }
 
-      Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
-      await pdfrxFlutterInitialize();
+      await initPdfrxForTest(Directory.systemTemp.path);
       final source = pw.Document();
       for (var i = 0; i < 2; i++) {
         source.addPage(
@@ -423,8 +424,7 @@ void main() {
   test(
     'flattened PDF preserves page dimensions and marks only page two',
     () async {
-      Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
-      await pdfrxFlutterInitialize();
+      await initPdfrxForTest(Directory.systemTemp.path);
       final source = pw.Document();
       for (final height in [120.0, 150.0]) {
         source.addPage(
@@ -460,8 +460,7 @@ void main() {
   );
 
   test('appended board pages keep their separate ink when exported', () async {
-    Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
-    await pdfrxFlutterInitialize();
+    await initPdfrxForTest(Directory.systemTemp.path);
     final original = await PdfDocument.openData(
       await boardPdf(BoardTemplate.blank),
     );
@@ -667,8 +666,7 @@ void main() {
   });
 
   test('removed pages are left out of the export', () async {
-    Pdfrx.cacheDirectoryPath = Directory.systemTemp.path;
-    await pdfrxFlutterInitialize();
+    await initPdfrxForTest(Directory.systemTemp.path);
     final source = pw.Document();
     for (final width in [100.0, 120.0, 140.0]) {
       source.addPage(
