@@ -40,20 +40,23 @@ class AvatarCodeException implements Exception {
 /// Converts an avatar option payload to a short human-transferable code and
 /// back.
 ///
-/// The code looks like `AV1-XXXX-XXXX-XX`: a 3-char format prefix, a 2-char
+/// The code looks like `AV2-XXXX-XXXX-XX`: a 3-char format prefix, a 2-char
 /// schema fingerprint, a packed data section and a 1-char checksum, uppercased
 /// and regrouped into dash-separated blocks of four. Dashes, spaces and case
 /// are cosmetic; `O`/`I`/`L` are accepted as `0`/`1`/`1`.
 ///
-/// Each of the 11 student-editable categories is encoded as the index of the
+/// Each of the 12 student-editable categories is encoded as the index of the
 /// chosen option within that category's option list (read at runtime from the
-/// pinned `avatar_maker` version), mixed-radix packed into one integer, then
-/// Crockford base32. `Nose` and `Background` are never encoded — students
-/// cannot change them — and are restored to their defaults on decode.
+/// bundled `avatar_maker` version), mixed-radix packed into one integer, then
+/// Crockford base32. `Background` is never encoded — students cannot change
+/// it — and is restored to its default on decode.
+///
+/// `AV2` added `Nose`, which `avatar_maker` 1.12 made customizable; `AV1`
+/// codes are rejected as an unsupported version.
 class AvatarCode {
   AvatarCode._();
 
-  static const String _prefix = 'AV1';
+  static const String _prefix = 'AV2';
   static const String _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   static const int _schemaChars = 2;
 
@@ -71,11 +74,11 @@ class AvatarCode {
     PropertyCategoryIds.OutfitType,
     PropertyCategoryIds.OutfitColor,
     PropertyCategoryIds.Accessory,
+    PropertyCategoryIds.Nose,
   ];
 
   /// Categories restored to their default value on decode.
   static const List<PropertyCategoryIds> _defaulted = [
-    PropertyCategoryIds.Nose,
     PropertyCategoryIds.Background,
   ];
 
@@ -104,7 +107,7 @@ class AvatarCode {
 
   /// Small web-safe rolling hash of the current option-set shape. Guards
   /// against an `avatar_maker` upgrade that changes an option list without a
-  /// matching `AV1` -> `AV2` bump.
+  /// matching `AV2` -> `AV3` bump.
   static String _schemaFingerprint() {
     final shape = [
       for (final id in _order) '${id.name}:${_category(id).properties.length}',

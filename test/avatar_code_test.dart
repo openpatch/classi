@@ -79,7 +79,7 @@ void main() {
       normalizeAvatarJson(controller.getJsonOptionsSync()),
     );
 
-    // Flip a character in the data section (after the AV1 + 2 schema chars).
+    // Flip a character in the data section (after the AV2 + 2 schema chars).
     final chars = code.replaceAll('-', '').split('');
     final target = 6;
     chars[target] = chars[target] == 'Z' ? 'Y' : 'Z';
@@ -95,14 +95,14 @@ void main() {
     expect(AvatarCode.tryDecode('').error, AvatarCodeErrorKind.empty);
     expect(AvatarCode.tryDecode('   ').error, AvatarCodeErrorKind.empty);
     expect(
-      AvatarCode.tryDecode('AV2-ABCD-EFGH-JK').error,
+      AvatarCode.tryDecode('AV1-ABCD-EFGH-JK').error,
       AvatarCodeErrorKind.unsupportedVersion,
     );
     expect(
       AvatarCode.tryDecode('XX1-ABCD-EFGH-JK').error,
       AvatarCodeErrorKind.unknownPrefix,
     );
-    expect(AvatarCode.tryDecode('AV1-AB').error, AvatarCodeErrorKind.malformed);
+    expect(AvatarCode.tryDecode('AV2-AB').error, AvatarCodeErrorKind.malformed);
   });
 
   test('reports a schema mismatch when the fingerprint is wrong', () {

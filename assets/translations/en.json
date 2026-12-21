@@ -43,7 +43,7 @@
   "avatar_enter_code": "Enter code",
   "avatar_code_dialog_body": "Paste the code the student created in the avatar designer.",
   "avatar_code_field_label": "Avatar code",
-  "avatar_code_hint": "e.g. AV1-XXXX-XXXX-XX",
+  "avatar_code_hint": "e.g. AV2X-XXXX-XXXX-XXXX-XXXX-X",
   "avatar_code_apply": "Apply",
   "avatar_code_applied": "Avatar loaded from code",
   "avatar_code_empty": "Enter a code.",

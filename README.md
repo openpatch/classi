@@ -150,7 +150,7 @@ The Avatar Designer is a standalone Flutter web app (a second entry point in thi
 repo, `lib/avatar_designer/`) that students open in a browser at
 <https://classi.openpatch.org/avatar/>. They design an avatar with the same
 `avatar_maker` customizer used in the app, press **Create code**, and hand you a
-short code like `AV1-XXXX-XXXX-XX`. In Classi, open a student's avatar editor and
+short code like `AV2X-XXXX-XXXX-XXXX-XXXX-X`. In Classi, open a student's avatar editor and
 choose **Enter code** to load and save it.
 
 The code encodes only the avatar selections (no personal data). It is tied to the
