@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Asks for a short note about [studentName] and returns what was typed, or
 /// `null` if the teacher backed out.
@@ -57,10 +57,7 @@ class _QuickNoteDialogState extends State<_QuickNoteDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text('cancel'.tr()),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text('save'.tr()),
-        ),
+        FilledButton(onPressed: _submit, child: Text('save'.tr())),
       ],
     );
   }

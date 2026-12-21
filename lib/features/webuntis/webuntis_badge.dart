@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A small mark for anything linked to WebUntis: a group standing for a
 /// course or class, a student carrying a WebUntis id.

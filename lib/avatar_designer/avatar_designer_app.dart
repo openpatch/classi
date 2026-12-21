@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../shared/widgets/material_compat.dart';
 import 'avatar_designer_screen.dart';
 
 class AvatarDesignerApp extends StatelessWidget {
@@ -11,7 +12,8 @@ class AvatarDesignerApp extends StatelessWidget {
     return MaterialApp(
       onGenerateTitle: (context) => 'avatar_designer_title'.tr(),
       debugShowCheckedModeBanner: false,
-      localizationsDelegates: context.localizationDelegates,
+      localizationsDelegates: appLocalizationDelegates(context),
+      builder: (context, child) => legacyMaterialBridge(child),
       supportedLocales: context.supportedLocales,
       locale: context.locale,
       theme: ThemeData(

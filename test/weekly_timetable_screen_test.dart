@@ -2,8 +2,9 @@ import 'package:classi/core/providers/app_providers.dart';
 import 'package:classi/features/schedule/weekly_timetable.dart';
 import 'package:classi/features/schedule/weekly_timetable_providers.dart';
 import 'package:classi/features/schedule/weekly_timetable_screen.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,7 +53,7 @@ Future<void> _pumpScreen(WidgetTester tester, WeeklyTimetable timetable) async {
           builder: (context) => MaterialApp(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: appLocalizationDelegates(context),
             home: const WeeklyTimetableScreen(),
           ),
         ),

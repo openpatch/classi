@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -364,9 +364,9 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                               icon: const Icon(Icons.person_off_outlined),
                               label: Text('clear_absences_for_date'.tr()),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.error,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .error,
                               ),
                             )
                           : null,

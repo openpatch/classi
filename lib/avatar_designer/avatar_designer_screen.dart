@@ -1,6 +1,6 @@
 import 'package:avatar_maker/avatar_maker.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../features/avatar/avatar_helpers.dart';
@@ -44,9 +44,8 @@ class _AvatarDesignerScreenState extends State<AvatarDesignerScreen> {
     if (code == null) return;
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('avatar_designer_copied'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('avatar_designer_copied'.tr())));
   }
 
   void _toggleLocale() {

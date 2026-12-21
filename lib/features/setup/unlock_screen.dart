@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -104,9 +104,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                     children: [
                                       Text(
                                         'webdav_sync_status_title'.tr(),
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
@@ -120,8 +120,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                         // So this says what actually helps.
                                         session.webDavSyncStatus ==
                                                 WebDavSyncStatus.conflict
-                                            ? 'webdav_sync_conflict_locked'
-                                                  .tr()
+                                            ? 'webdav_sync_conflict_locked'.tr()
                                             : session
                                                   .webDavSyncStatus
                                                   .translationKey
@@ -144,9 +143,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                                   ),
                                             },
                                           ),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                       if (session.lastExportedAt != null) ...[
@@ -155,17 +154,17 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                           'last_exported_at'.tr(
                                             namedArgs: {
                                               'datetime':
-                                                  DateFormat.yMd(
-                                                    localeTag,
-                                                  ).add_Hm().format(
-                                                    session.lastExportedAt!
-                                                        .toLocal(),
-                                                  ),
+                                                  DateFormat.yMd(localeTag)
+                                                      .add_Hm()
+                                                      .format(
+                                                        session.lastExportedAt!
+                                                            .toLocal(),
+                                                      ),
                                             },
                                           ),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                       if (session.lastImportedAt != null) ...[
@@ -174,17 +173,17 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                           'last_imported_at'.tr(
                                             namedArgs: {
                                               'datetime':
-                                                  DateFormat.yMd(
-                                                    localeTag,
-                                                  ).add_Hm().format(
-                                                    session.lastImportedAt!
-                                                        .toLocal(),
-                                                  ),
+                                                  DateFormat.yMd(localeTag)
+                                                      .add_Hm()
+                                                      .format(
+                                                        session.lastImportedAt!
+                                                            .toLocal(),
+                                                      ),
                                             },
                                           ),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                       if (session.lastBackupMessageCode !=
@@ -195,12 +194,12 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                           style: TextStyle(
                                             color:
                                                 session.lastBackupMessageIsError
-                                                ? Theme.of(
-                                                    context,
-                                                  ).colorScheme.error
-                                                : Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
+                                                ? Theme.of(context)
+                                                      .colorScheme
+                                                      .error
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
                                           ),
                                         ),
                                       ],

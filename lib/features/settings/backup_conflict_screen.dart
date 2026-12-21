@@ -1,7 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
@@ -161,14 +161,12 @@ class _BackupConflictScreenState extends ConsumerState<BackupConflictScreen> {
             .read(appSessionProvider)
             .markConflictResolved(conflictFileName: widget.conflict.fileName);
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('conflict_resolved'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('conflict_resolved'.tr())));
         Navigator.of(context).pop(true);
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(errorCode.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorCode.tr())));
       }
     } finally {
       if (mounted) setState(() => _resolving = false);
@@ -198,14 +196,12 @@ class _BackupConflictScreenState extends ConsumerState<BackupConflictScreen> {
           );
       if (!mounted) return;
       if (errorCode == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('backup_restored'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('backup_restored'.tr())));
         Navigator.of(context).pop(true);
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(errorCode.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorCode.tr())));
       }
     } finally {
       if (mounted) setState(() => _resolving = false);
@@ -241,7 +237,11 @@ class _ConflictOptionCard extends StatelessWidget {
     final sizeStr = entry.sizeBytes != null
         ? _formatBytes(entry.sizeBytes!)
         : null;
-    final subtitleParts = [entry.deviceName ?? 'unknown_device'.tr(), ?dateStr, ?sizeStr];
+    final subtitleParts = [
+      entry.deviceName ?? 'unknown_device'.tr(),
+      ?dateStr,
+      ?sizeStr,
+    ];
 
     return Card(
       child: Padding(
@@ -318,10 +318,7 @@ class _DiffSummaryCard extends StatelessWidget {
               children: [
                 Icon(Icons.compare_arrows, color: colorScheme.primary),
                 const SizedBox(width: AppSpacing.medium),
-                Text(
-                  'conflict_diff_title'.tr(),
-                  style: textTheme.titleMedium,
-                ),
+                Text('conflict_diff_title'.tr(), style: textTheme.titleMedium),
               ],
             ),
             const SizedBox(height: AppSpacing.medium),

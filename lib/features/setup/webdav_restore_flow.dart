@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
@@ -32,9 +32,8 @@ Future<String?> restoreWebDavBackupFlow({
     return errorCode;
   }
 
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(errorCode.tr())));
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(errorCode.tr())));
   return errorCode;
 }
 

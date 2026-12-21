@@ -5,9 +5,10 @@ import 'package:classi/features/exams/domain/grade_scheme.dart';
 import 'package:classi/features/exams/exam_providers.dart';
 import 'package:classi/features/exams/ui/exam_points_grid.dart';
 import 'package:classi/shared/utils/formatting.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,7 +98,7 @@ void main() {
         builder: (context) => MaterialApp(
           locale: context.locale,
           supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
+          localizationsDelegates: appLocalizationDelegates(context),
           home: home,
         ),
       ),

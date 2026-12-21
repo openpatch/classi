@@ -12,7 +12,7 @@ import 'package:classi/features/annotations/ink_export.dart';
 import 'package:classi/features/attachments/data/attachment_repository.dart';
 import 'package:classi/features/attachments/data/attachment_store.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
@@ -51,62 +51,59 @@ void main() {
     },
   );
 
-  test(
-    'v39 migration retains originals, copies survive deletion and reject stale edits',
-    () async {
-      final path = '${root.path}/db';
-      final db = AppDatabase.test(NativeDatabase(File(path)));
-      final store = AttachmentStore(path);
-      final bytes = Uint8List.fromList([1, 2, 3]);
-      final file = await store.put(bytes);
-      const scope = GeneralAttachments();
-      final id = await AttachmentRepository(db).add(
-        title: 'Paper',
-        fileName: 'Paper.pdf',
-        sizeBytes: 3,
-        fileSha256: file.sha256,
-        fileKey: file.key,
-        scope: scope,
-      );
-      await db.close();
-      final raw = sqlite3.sqlite3.open(path);
-      raw.execute('ALTER TABLE attachments_table DROP COLUMN annotations_json');
-      raw.execute('PRAGMA user_version=39');
-      raw.close();
-      final migrated = AppDatabase.test(NativeDatabase(File(path)));
-      addTearDown(migrated.close);
-      final repository = AttachmentRepository(migrated);
-      final original = (await repository.get(id))!;
-      expect(original.annotationsJson, isNull);
-      AnnotationWriter editor(Attachment source) => AnnotationWriter(
-        repository: repository,
-        store: store,
-        scope: scope,
-        source: source,
-        title: 'Editable',
-        bytes: bytes,
-      );
-      final writer = editor(original);
-      await writer.save('v1');
-      expect((await repository.get(id))!.annotationsJson, isNull);
-      final copy = (await repository.watch(scope).first).firstWhere(
-        (a) => a.id != id,
-      );
-      final stale = editor(copy);
-      await writer.save('v2');
-      await expectLater(stale.save('v3'), throwsA(isA<AnnotationConflict>()));
-      await repository.delete(id);
-      expect(await repository.referencedDocumentHashes(), {file.sha256});
-      final updated = (await repository.get(copy.id))!;
-      expect(updated.annotationsJson, 'v2');
-      expect(
-        await store.read(hash: updated.fileSha256, key: updated.fileKey),
-        bytes,
-      );
-      await repository.delete(copy.id);
-      expect(await repository.referencedDocumentHashes(), isEmpty);
-    },
-  );
+  test('v39 migration retains originals, copies survive deletion and reject stale edits', () async {
+    final path = '${root.path}/db';
+    final db = AppDatabase.test(NativeDatabase(File(path)));
+    final store = AttachmentStore(path);
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    final file = await store.put(bytes);
+    const scope = GeneralAttachments();
+    final id = await AttachmentRepository(db).add(
+      title: 'Paper',
+      fileName: 'Paper.pdf',
+      sizeBytes: 3,
+      fileSha256: file.sha256,
+      fileKey: file.key,
+      scope: scope,
+    );
+    await db.close();
+    final raw = sqlite3.sqlite3.open(path);
+    raw.execute('ALTER TABLE attachments_table DROP COLUMN annotations_json');
+    raw.execute('PRAGMA user_version=39');
+    raw.close();
+    final migrated = AppDatabase.test(NativeDatabase(File(path)));
+    addTearDown(migrated.close);
+    final repository = AttachmentRepository(migrated);
+    final original = (await repository.get(id))!;
+    expect(original.annotationsJson, isNull);
+    AnnotationWriter editor(Attachment source) => AnnotationWriter(
+      repository: repository,
+      store: store,
+      scope: scope,
+      source: source,
+      title: 'Editable',
+      bytes: bytes,
+    );
+    final writer = editor(original);
+    await writer.save('v1');
+    expect((await repository.get(id))!.annotationsJson, isNull);
+    final copy = (await repository.watch(scope).first).firstWhere(
+      (a) => a.id != id,
+    );
+    final stale = editor(copy);
+    await writer.save('v2');
+    await expectLater(stale.save('v3'), throwsA(isA<AnnotationConflict>()));
+    await repository.delete(id);
+    expect(await repository.referencedDocumentHashes(), {file.sha256});
+    final updated = (await repository.get(copy.id))!;
+    expect(updated.annotationsJson, 'v2');
+    expect(
+      await store.read(hash: updated.fileSha256, key: updated.fileKey),
+      bytes,
+    );
+    await repository.delete(copy.id);
+    expect(await repository.referencedDocumentHashes(), isEmpty);
+  });
 
   test(
     'restoring a library preserves the board, appended pages and editable ink',
@@ -149,9 +146,8 @@ void main() {
       final copy = (await AttachmentRepository(
         reopened,
       ).watch(scope).first).single;
-      final source = await AttachmentStore(
-        restored,
-      ).read(hash: copy.fileSha256, key: copy.fileKey);
+      final source = await AttachmentStore(restored)
+          .read(hash: copy.fileSha256, key: copy.fileKey);
       final result = await exportSavedAnnotations(
         source!,
         await AnnotationData.decode(copy.annotationsJson!),

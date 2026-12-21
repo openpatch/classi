@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What a [showDailyLogEditorSheet] returns: the date the teacher picked and
 /// the yes/no they set for that day.
@@ -117,9 +117,9 @@ class _DailyLogEditorSheetState extends State<_DailyLogEditorSheet> {
               ),
               const SizedBox(width: 12),
               FilledButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop((date: _selectedDate, value: _value)),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pop((date: _selectedDate, value: _value)),
                 child: Text('save'.tr()),
               ),
             ],

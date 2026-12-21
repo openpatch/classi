@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -227,9 +227,8 @@ class _LessonSeatingViewState extends ConsumerState<LessonSeatingView> {
               // Away at an activity is not missing: shown apart from red.
               decoration: BoxDecoration(
                 color: activity
-                    ? Theme.of(
-                        context,
-                      ).colorScheme.tertiary.withValues(alpha: 0.35)
+                    ? Theme.of(context).colorScheme.tertiary
+                          .withValues(alpha: 0.35)
                     : Colors.red.withValues(alpha: 0.35),
                 shape: BoxShape.circle,
               ),
@@ -267,9 +266,9 @@ class _LessonSeatingViewState extends ConsumerState<LessonSeatingView> {
             child: _LessonOverlayIconBadge(
               icon: Icons.sticky_note_2_outlined,
               backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              foregroundColor: Theme.of(
-                context,
-              ).colorScheme.onSecondaryContainer,
+              foregroundColor: Theme.of(context)
+                  .colorScheme
+                  .onSecondaryContainer,
             ),
           ),
         if (materialValue != null)
@@ -378,9 +377,8 @@ class _LessonSeatingViewState extends ConsumerState<LessonSeatingView> {
               ),
               child: Text(
                 'tap_student_for_actions'.tr(),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.outline,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.outline),
               ),
             ),
         ],

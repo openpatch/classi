@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -193,9 +193,8 @@ class VariantBar extends ConsumerWidget {
                       TextButton.icon(
                         icon: const Icon(Icons.calendar_today_outlined),
                         label: Text(
-                          DateFormat.yMMMd(
-                            context.locale.toLanguageTag(),
-                          ).format(date),
+                          DateFormat.yMMMd(context.locale.toLanguageTag())
+                              .format(date),
                         ),
                         onPressed: () async {
                           final picked = await showDatePicker(

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -144,9 +144,8 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     }
     final typstSupported = ref.watch(typstSupportedProvider);
     final isTypst = exam.source == 'typst';
-    final dateLabel = DateFormat.yMMMd(
-      context.locale.toLanguageTag(),
-    ).format(exam.date);
+    final dateLabel = DateFormat.yMMMd(context.locale.toLanguageTag())
+        .format(exam.date);
     final changed = ref.watch(examTypstChangedProvider(examId)).value ?? false;
 
     return DefaultTabController(

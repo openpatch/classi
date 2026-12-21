@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart' show Printing;
 
 /// Opens the system print dialog with the original PDF from the preview.
@@ -36,9 +36,8 @@ class _PdfPrintButtonState extends State<PdfPrintButton> {
       );
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('pdf_print_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('pdf_print_failed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _printing = false);

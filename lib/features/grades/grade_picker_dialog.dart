@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef GradePickerResult = ({bool confirmed, String? value});
 
@@ -25,16 +25,15 @@ Future<GradePickerResult?> showGradePickerDialog({
                 gradeScale,
                 gradesPerRow,
                 selectedValue,
-                (grade) => Navigator.of(
-                  context,
-                ).pop((confirmed: true, value: grade)),
+                (grade) =>
+                    Navigator.of(context).pop((confirmed: true, value: grade)),
               ),
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop((confirmed: false, value: initialValue)),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pop((confirmed: false, value: initialValue)),
                 child: Text('cancel'.tr()),
               ),
               TextButton(
@@ -43,9 +42,9 @@ Future<GradePickerResult?> showGradePickerDialog({
                 child: Text('reset'.tr()),
               ),
               FilledButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop((confirmed: true, value: selectedValue)),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pop((confirmed: true, value: selectedValue)),
                 child: Text('ok'.tr()),
               ),
             ],

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
@@ -70,9 +70,9 @@ class _WebUntisSettingsSectionState
             child: Text(
               'webuntis_last_synced'.tr(
                 namedArgs: {
-                  'date': DateFormat.yMMMd(
-                    context.locale.toLanguageTag(),
-                  ).add_Hm().format(syncedAt),
+                  'date': DateFormat.yMMMd(context.locale.toLanguageTag())
+                      .add_Hm()
+                      .format(syncedAt),
                 },
               ),
               style: theme.textTheme.bodySmall,

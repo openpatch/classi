@@ -1,7 +1,8 @@
 import 'package:classi/features/schedule/lesson_schedule.dart';
 import 'package:classi/features/schedule/lesson_schedule_editor_sheet.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -114,7 +115,7 @@ Widget _harness({required Future<void> Function(BuildContext) onOpen}) {
       builder: (context) => MaterialApp(
         locale: context.locale,
         supportedLocales: context.supportedLocales,
-        localizationsDelegates: context.localizationDelegates,
+        localizationsDelegates: appLocalizationDelegates(context),
         home: Scaffold(
           body: Builder(
             builder: (innerContext) => Center(

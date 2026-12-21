@@ -2,7 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -119,7 +119,8 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
     final detail = [
       lesson.groupName,
       MaterialLocalizations.of(context).formatFullDate(lesson.date),
-      if (periods.isNotEmpty) 'periods_short'.tr(namedArgs: {'periods': periods}),
+      if (periods.isNotEmpty)
+        'periods_short'.tr(namedArgs: {'periods': periods}),
     ].join('  ·  ');
 
     final confirmed = await showDialog<bool>(
@@ -158,9 +159,8 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
             ],
           );
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('lesson_planned'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('lesson_planned'.tr())));
       }
     } catch (e, st) {
       developer.log(
@@ -171,7 +171,12 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
         stackTrace: st,
       );
       if (mounted) {
-        showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+        showErrorSnackBar(
+          context,
+          'generic_error'.tr(),
+          error: e,
+          stackTrace: st,
+        );
       }
     }
   }
@@ -511,18 +516,22 @@ class _TimetableGrid extends StatelessWidget {
 
   /// Positions every period-bearing lesson in grid coordinates, giving lessons
   /// that overlap on a weekday their own lane so neither is hidden.
-  List<_PlacedLesson> _placeLessons(WeeklyTimetable timetable, double dayWidth) {
+  List<_PlacedLesson> _placeLessons(
+    WeeklyTimetable timetable,
+    double dayWidth,
+  ) {
     final placed = <_PlacedLesson>[];
 
     for (var column = 0; column < timetable.weekdays.length; column++) {
       final weekday = timetable.weekdays[column];
-      final dayLessons = [
-        for (final lesson in timetable.lessonsOn(weekday))
-          if (lesson.periodStart > 0) lesson,
-      ]..sort((a, b) {
-        final byStart = a.periodStart.compareTo(b.periodStart);
-        return byStart != 0 ? byStart : a.periodEnd.compareTo(b.periodEnd);
-      });
+      final dayLessons =
+          [
+            for (final lesson in timetable.lessonsOn(weekday))
+              if (lesson.periodStart > 0) lesson,
+          ]..sort((a, b) {
+            final byStart = a.periodStart.compareTo(b.periodStart);
+            return byStart != 0 ? byStart : a.periodEnd.compareTo(b.periodEnd);
+          });
 
       // Interval partitioning: put each lesson in the first lane whose last
       // lesson has already ended.
@@ -545,8 +554,7 @@ class _TimetableGrid extends StatelessWidget {
         placed.add(
           _PlacedLesson(
             lesson: lesson,
-            left:
-                column * dayWidth + laneOf[i] * laneWidth + _blockGap,
+            left: column * dayWidth + laneOf[i] * laneWidth + _blockGap,
             top: (lesson.periodStart - 1) * _rowHeight + _blockGap,
             width: laneWidth - _blockGap * 2,
             height:
@@ -625,9 +633,8 @@ class _PeriodColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
     return SizedBox(
       width: _periodColumnWidth,
@@ -698,9 +705,7 @@ class _LessonBlock extends StatelessWidget {
     final groupColor = colorFromHex(lesson.groupColorHex);
     // The block's row span already shows the periods, so the second line
     // carries the lesson's label, falling back to its category.
-    final detail = lesson.label.isNotEmpty
-        ? lesson.label
-        : lesson.categoryName;
+    final detail = lesson.label.isNotEmpty ? lesson.label : lesson.categoryName;
 
     final BoxDecoration decoration;
     if (lesson.planned) {
@@ -822,8 +827,7 @@ class _TimetableAgenda extends StatelessWidget {
             for (final lesson in timetable.lessonsOn(weekday))
               _AgendaRow(
                 lesson: lesson,
-                onTap: () =>
-                    lesson.planned ? onOpen(lesson) : onPlan(lesson),
+                onTap: () => lesson.planned ? onOpen(lesson) : onPlan(lesson),
               ),
           const SizedBox(height: AppSpacing.medium),
         ],
@@ -882,9 +886,7 @@ class _AgendaRow extends StatelessWidget {
     final theme = Theme.of(context);
     final groupColor = colorFromHex(lesson.groupColorHex);
     final periods = formatPeriodRange(lesson.periodStart, lesson.periodEnd);
-    final detail = lesson.label.isNotEmpty
-        ? lesson.label
-        : lesson.categoryName;
+    final detail = lesson.label.isNotEmpty ? lesson.label : lesson.categoryName;
 
     return InkWell(
       onTap: onTap,
@@ -949,9 +951,7 @@ class _AgendaRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.small),
             Icon(
-              lesson.planned
-                  ? Icons.check_circle
-                  : Icons.add_circle_outline,
+              lesson.planned ? Icons.check_circle : Icons.add_circle_outline,
               size: 20,
               color: lesson.planned
                   ? groupColor
@@ -980,9 +980,7 @@ class _LessonChip extends StatelessWidget {
         '${shortWeekdayName(context, lesson.weekday)} · ${lesson.groupName}',
       ),
       onPressed: onTap,
-      side: lesson.planned
-          ? null
-          : BorderSide(color: groupColor, width: 1.5),
+      side: lesson.planned ? null : BorderSide(color: groupColor, width: 1.5),
     );
   }
 }

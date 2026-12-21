@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -446,9 +446,8 @@ class _LessonTableHeaderCell extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -777,9 +776,8 @@ class _LessonGradeCell extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.small),
           backgroundColor: hasGrade
               ? null
-              : Theme.of(
-                  context,
-                ).colorScheme.secondaryContainer.withValues(alpha: 0.35),
+              : Theme.of(context).colorScheme.secondaryContainer
+                    .withValues(alpha: 0.35),
         ),
         child: Text(
           gradeValue ?? 'no_grade'.tr(),

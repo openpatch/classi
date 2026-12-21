@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/theme/app_ui.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -52,9 +52,8 @@ class LessonContextCard extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text('date'.tr()),
               subtitle: Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatMediumDate(selectedDate),
+                MaterialLocalizations.of(context)
+                    .formatMediumDate(selectedDate),
               ),
               trailing: IconButton(
                 onPressed: onPickDate,
@@ -126,8 +125,9 @@ class _LessonCategoryFabMenuState extends State<LessonCategoryFabMenu> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final category
-                    in gradableCategories(widget.categories).reversed)
+                for (final category in gradableCategories(
+                  widget.categories,
+                ).reversed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.medium),
                     child: _LessonCategoryFabEntry(

@@ -6,9 +6,10 @@ import 'package:classi/features/exams/exam_providers.dart';
 import 'package:classi/features/exams/ui/exam_student_screen.dart';
 import 'package:classi/features/groups/group_detail_screen.dart';
 import 'package:classi/shared/utils/formatting.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -106,7 +107,7 @@ void main() {
         builder: (context) => MaterialApp(
           locale: context.locale,
           supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
+          localizationsDelegates: appLocalizationDelegates(context),
           home: home,
         ),
       ),
@@ -132,9 +133,8 @@ void main() {
         examRepositoryProvider.overrideWithValue(repository),
         examSnapshotProvider(5).overrideWithValue(AsyncData(snapshot)),
         groupProvider(1).overrideWith((ref) => Stream.value(group)),
-        groupStudentsProvider(
-          1,
-        ).overrideWith((ref) => Stream.value([ada, grace])),
+        groupStudentsProvider(1)
+            .overrideWith((ref) => Stream.value([ada, grace])),
       ]),
     );
     await tester.pumpAndSettle();

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'student_draft.dart';
 import 'student_import_parser.dart';
@@ -87,9 +87,8 @@ class _StudentBatchCreateSheetState extends State<_StudentBatchCreateSheet> {
       final drafts = parseStudentBatchText(_controller.text);
       Navigator.of(context).pop(drafts);
     } on FormatException catch (error) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message.tr())));
     }
   }
 }

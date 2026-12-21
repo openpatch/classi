@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -108,8 +108,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 icon: const Icon(Icons.sort),
                 tooltip: 'sort_list_items'.tr(),
                 initialValue: ref.watch(listItemSortFieldProvider),
-                onSelected: (value) =>
-                    ref.read(listSortControllerProvider).setItemSortField(value),
+                onSelected: (value) => ref
+                    .read(listSortControllerProvider)
+                    .setItemSortField(value),
                 itemBuilder: (_) => [
                   for (final entry in const {
                     ListItemSortField.entered: 'sort_items_as_entered',
@@ -158,95 +159,95 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Chip(
-                            avatar: const Icon(
-                              Icons.check_circle_outline,
-                              size: 18,
-                            ),
-                            label: Text(
-                              'checked_progress'.tr(
-                                namedArgs: {
-                                  'checked': '$checkedCount',
-                                  'total': '${items.length}',
-                                },
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Chip(
+                              avatar: const Icon(
+                                Icons.check_circle_outline,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'checked_progress'.tr(
+                                  namedArgs: {
+                                    'checked': '$checkedCount',
+                                    'total': '${items.length}',
+                                  },
+                                ),
                               ),
                             ),
-                          ),
-                          Chip(
-                            avatar: const Icon(
-                              Icons.radio_button_unchecked,
-                              size: 18,
-                            ),
-                            label: Text(
-                              'open_items'.tr(
-                                namedArgs: {'count': '$openCount'},
+                            Chip(
+                              avatar: const Icon(
+                                Icons.radio_button_unchecked,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'open_items'.tr(
+                                  namedArgs: {'count': '$openCount'},
+                                ),
                               ),
                             ),
-                          ),
-                          FilterChip(
-                            selected: _showUncheckedOnly,
-                            label: Text('show_unchecked_only'.tr()),
-                            onSelected: (value) =>
-                                setState(() => _showUncheckedOnly = value),
-                          ),
-                          if (items.isEmpty && list.groupId != null)
-                            OutlinedButton(
-                              onPressed: () => ref
-                                  .read(listRepositoryProvider)
-                                  .populateFromGroup(
-                                    listId: list.id,
-                                    groupId: list.groupId!,
-                                    sortField: ref.read(
-                                      studentSortFieldProvider,
+                            FilterChip(
+                              selected: _showUncheckedOnly,
+                              label: Text('show_unchecked_only'.tr()),
+                              onSelected: (value) =>
+                                  setState(() => _showUncheckedOnly = value),
+                            ),
+                            if (items.isEmpty && list.groupId != null)
+                              OutlinedButton(
+                                onPressed: () => ref
+                                    .read(listRepositoryProvider)
+                                    .populateFromGroup(
+                                      listId: list.id,
+                                      groupId: list.groupId!,
+                                      sortField: ref.read(
+                                        studentSortFieldProvider,
+                                      ),
                                     ),
-                                  ),
-                              child: Text(
-                                'create_items_for_group_students'.tr(),
+                                child: Text(
+                                  'create_items_for_group_students'.tr(),
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (visibleItems.isEmpty)
-                    EmptyState(
-                      icon: Icons.checklist_outlined,
-                      title: 'empty_list_items'.tr(),
-                    )
-                  else
-                    for (final item in visibleItems)
-                      _ChecklistItemTile(
-                        item: item,
-                        linkedStudents: [
-                          for (final studentId in listItemStudentIds(item))
-                            if (studentsById[studentId] != null)
-                              studentsById[studentId]!,
-                        ],
-                        onChanged: (checked) => ref
-                            .read(listRepositoryProvider)
-                            .toggleItem(itemId: item.id, checked: checked),
-                        onEdit: () => _editItem(
-                          context,
-                          list: list,
+                    const SizedBox(height: 16),
+                    if (visibleItems.isEmpty)
+                      EmptyState(
+                        icon: Icons.checklist_outlined,
+                        title: 'empty_list_items'.tr(),
+                      )
+                    else
+                      for (final item in visibleItems)
+                        _ChecklistItemTile(
                           item: item,
-                          groups: groups,
-                          students: studentsValue.value ?? const <Student>[],
+                          linkedStudents: [
+                            for (final studentId in listItemStudentIds(item))
+                              if (studentsById[studentId] != null)
+                                studentsById[studentId]!,
+                          ],
+                          onChanged: (checked) => ref
+                              .read(listRepositoryProvider)
+                              .toggleItem(itemId: item.id, checked: checked),
+                          onEdit: () => _editItem(
+                            context,
+                            list: list,
+                            item: item,
+                            groups: groups,
+                            students: studentsValue.value ?? const <Student>[],
+                          ),
+                          onDelete: () => ref
+                              .read(listRepositoryProvider)
+                              .deleteItem(item.id),
                         ),
-                        onDelete: () => ref
-                            .read(listRepositoryProvider)
-                            .deleteItem(item.id),
-                      ),
-                ],
-              ),
+                  ],
+                ),
               );
             },
             error: (error, stackTrace) =>

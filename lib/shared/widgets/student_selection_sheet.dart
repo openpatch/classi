@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -177,9 +177,9 @@ class _StudentSelectionSheetState
                                     Expanded(
                                       child: Text(
                                         section.title,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
                                       ),
                                     ),
                                   ],
@@ -227,9 +227,9 @@ class _StudentSelectionSheetState
                 ),
                 const SizedBox(width: 12),
                 FilledButton(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(_selectedStudentIds.toList(growable: false)),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .pop(_selectedStudentIds.toList(growable: false)),
                   child: Text('save'.tr()),
                 ),
               ],

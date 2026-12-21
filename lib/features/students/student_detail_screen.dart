@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:go_router/go_router.dart';
@@ -415,7 +415,12 @@ class StudentDetailScreen extends ConsumerWidget {
             stackTrace: st,
           );
           if (context.mounted) {
-            showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+            showErrorSnackBar(
+              context,
+              'generic_error'.tr(),
+              error: e,
+              stackTrace: st,
+            );
           }
         }
       },
@@ -452,7 +457,14 @@ class StudentDetailScreen extends ConsumerWidget {
         error: e,
         stackTrace: st,
       );
-      if (context.mounted) showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+      if (context.mounted) {
+        showErrorSnackBar(
+          context,
+          'generic_error'.tr(),
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
   }
 }
@@ -752,9 +764,8 @@ class _GradesTabState extends ConsumerState<_GradesTab> {
                         backgroundColor: colorForCategory(category),
                       ),
                       label: Text(category.name),
-                      selectedColor: colorForCategory(
-                        category,
-                      ).withValues(alpha: 0.18),
+                      selectedColor: colorForCategory(category)
+                          .withValues(alpha: 0.18),
                     ),
                 ],
               ),
@@ -1145,9 +1156,7 @@ class _GradeTableRow extends StatelessWidget {
                       PopupMenuItem(
                         value: _GradeRowAction.edit,
                         child: Text(
-                          grade.examId == null
-                              ? 'edit'.tr()
-                              : 'exam_open'.tr(),
+                          grade.examId == null ? 'edit'.tr() : 'exam_open'.tr(),
                         ),
                       ),
                       if (grade.examId == null)
@@ -1347,9 +1356,8 @@ class _GradeChartCard extends StatelessWidget {
                           return Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              DateFormat.Md(
-                                context.locale.toLanguageTag(),
-                              ).format(numericGrades[index].grade.date),
+                              DateFormat.Md(context.locale.toLanguageTag())
+                                  .format(numericGrades[index].grade.date),
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           );
@@ -1368,9 +1376,8 @@ class _GradeChartCard extends StatelessWidget {
                         HorizontalLine(
                           y: plottedClassAverage,
                           dashArray: const [4, 4],
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.6),
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.6),
                           strokeWidth: 1.5,
                         ),
                     ],
@@ -1387,9 +1394,9 @@ class _GradeChartCard extends StatelessWidget {
                                 '${_gradeLabelText(grade.sessionLabel)}\n'
                                 '${DateFormat.yMMMd(context.locale.toLanguageTag()).format(grade.date)}',
                                 TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onInverseSurface,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onInverseSurface,
                                   fontWeight: FontWeight.w600,
                                 ),
                               );
@@ -1411,9 +1418,9 @@ class _GradeChartCard extends StatelessWidget {
                                 radius: 4,
                                 color: item.color,
                                 strokeWidth: 1.5,
-                                strokeColor: Theme.of(
-                                  context,
-                                ).colorScheme.surface,
+                                strokeColor: Theme.of(context)
+                                    .colorScheme
+                                    .surface,
                               ),
                         ),
                         spots: item.spots,
@@ -1483,9 +1490,8 @@ class _GradeCategoryBadge extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: color),
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: color),
             ),
           ),
         ],
@@ -1570,9 +1576,8 @@ class _MaterialTab extends ConsumerWidget {
                     context: context,
                     title: 'confirm_delete'.tr(
                       namedArgs: {
-                        'name': DateFormat.yMMMd(
-                          context.locale.toLanguageTag(),
-                        ).format(log.date),
+                        'name': DateFormat.yMMMd(context.locale.toLanguageTag())
+                            .format(log.date),
                       },
                     ),
                     body: log.hadMaterial
@@ -1585,9 +1590,8 @@ class _MaterialTab extends ConsumerWidget {
                     child: ListTile(
                       onTap: () => _editMaterialLog(context, ref, log),
                       title: Text(
-                        DateFormat.yMMMd(
-                          context.locale.toLanguageTag(),
-                        ).format(log.date),
+                        DateFormat.yMMMd(context.locale.toLanguageTag())
+                            .format(log.date),
                       ),
                       subtitle: Text(
                         log.hadMaterial
@@ -1749,9 +1753,8 @@ class _HomeworkTab extends ConsumerWidget {
                     context: context,
                     title: 'confirm_delete'.tr(
                       namedArgs: {
-                        'name': DateFormat.yMMMd(
-                          context.locale.toLanguageTag(),
-                        ).format(log.date),
+                        'name': DateFormat.yMMMd(context.locale.toLanguageTag())
+                            .format(log.date),
                       },
                     ),
                     body: log.hadHomework
@@ -1764,9 +1767,8 @@ class _HomeworkTab extends ConsumerWidget {
                     child: ListTile(
                       onTap: () => _editHomeworkLog(context, ref, log),
                       title: Text(
-                        DateFormat.yMMMd(
-                          context.locale.toLanguageTag(),
-                        ).format(log.date),
+                        DateFormat.yMMMd(context.locale.toLanguageTag())
+                            .format(log.date),
                       ),
                       subtitle: Text(
                         log.hadHomework
@@ -1901,23 +1903,23 @@ class _StudentNotesTab extends ConsumerWidget {
                       alignment: Alignment.centerLeft,
                       icon: Icons.archive_outlined,
                       label: 'archive'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.secondaryContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onSecondaryContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .secondaryContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onSecondaryContainer,
                     ),
                     secondaryBackground: SwipeActionBackground(
                       alignment: Alignment.centerRight,
                       icon: Icons.delete_outline,
                       label: 'delete'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.errorContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onErrorContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .errorContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onErrorContainer,
                     ),
                     confirmDismiss: (direction) async {
                       switch (direction) {
@@ -1992,9 +1994,9 @@ class _StudentNotesTab extends ConsumerWidget {
                                       Expanded(
                                         child: Text(
                                           note.body,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodyLarge,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge,
                                         ),
                                       ),
                                       const SizedBox(width: AppSpacing.medium),

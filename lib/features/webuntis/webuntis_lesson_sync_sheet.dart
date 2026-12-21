@@ -1,7 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -356,9 +356,8 @@ class _WebUntisLessonSyncSheetState
           ),
           subtitle: Text(
             [
-              MaterialLocalizations.of(
-                context,
-              ).formatFullDate(item.lesson.date),
+              MaterialLocalizations.of(context)
+                  .formatFullDate(item.lesson.date),
               'periods_short'.tr(namedArgs: {'periods': periods}),
               item.categoryName,
             ].join(' · '),

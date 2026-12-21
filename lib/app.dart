@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers/app_providers.dart';
@@ -12,6 +12,8 @@ import 'shared/router/app_router.dart';
 import 'shared/theme/app_ui.dart';
 import 'shared/theme/system_color_scheme.dart';
 import 'shared/widgets/app_updater.dart';
+import 'shared/widgets/header_bar_sync.dart';
+import 'shared/widgets/material_compat.dart';
 import 'shared/widgets/security_activity_boundary.dart';
 
 class ClassiApp extends ConsumerStatefulWidget {
@@ -54,7 +56,13 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
     });
     final router = ref.watch(routerProvider);
     final userThemeMode = ref.watch(themeModeProvider);
-    final systemTheme = ref.watch(systemThemeControllerProvider).state;
+    var systemTheme = ref.watch(systemThemeControllerProvider).state;
+    // The GTK theme's colors only apply while the chosen mode agrees with it.
+    if (systemTheme.paletteFromDesktop &&
+        userThemeMode != ThemeMode.system &&
+        (userThemeMode == ThemeMode.dark) != systemTheme.isDark) {
+      systemTheme = systemTheme.withoutPalette();
+    }
     final paletteIsDark = systemTheme.isDark;
     final themeMode = paletteIsDark == null
         ? userThemeMode
@@ -66,18 +74,19 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
         title: 'Classi${const String.fromEnvironment('APP_SUFFIX')}',
         locale: context.locale,
         supportedLocales: context.supportedLocales,
-        localizationsDelegates: context.localizationDelegates,
+        localizationsDelegates: appLocalizationDelegates(context),
         themeMode: themeMode,
         theme: _buildTheme(Brightness.light, systemTheme),
         darkTheme: _buildTheme(Brightness.dark, systemTheme),
         routerConfig: router,
         builder: (context, child) {
-          final routedChild = BoardControls(
-            child: child ?? const SizedBox.shrink(),
+          final routedChild = HeaderBarSync(
+            followsDesktop: systemTheme.paletteFromDesktop,
+            child: BoardControls(child: child ?? const SizedBox.shrink()),
           );
-          return supportsSelfUpdate
-              ? AppUpdater(child: routedChild)
-              : routedChild;
+          return legacyMaterialBridge(
+            supportsSelfUpdate ? AppUpdater(child: routedChild) : routedChild,
+          );
         },
       ),
     );

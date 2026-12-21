@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +15,7 @@ import 'package:classi/core/storage/library_backup_service.dart';
 import 'package:classi/features/setup/recovery_key_screen.dart';
 import 'package:classi/features/setup/setup_screen.dart';
 import 'package:classi/features/setup/unlock_screen.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:classi/shared/widgets/startup_screen.dart';
 
 import 'support/test_translation_loader.dart';
@@ -167,7 +168,6 @@ void main() {
   );
 }
 
-
 Widget _buildTestScreen({
   required AppSessionController session,
   required Widget child,
@@ -183,7 +183,7 @@ Widget _buildTestScreen({
         builder: (context) => MaterialApp(
           locale: context.locale,
           supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
+          localizationsDelegates: appLocalizationDelegates(context),
           home: child,
         ),
       ),

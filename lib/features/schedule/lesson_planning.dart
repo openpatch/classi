@@ -1,7 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
@@ -109,7 +109,14 @@ Future<void> planNextLesson({
       error: e,
       stackTrace: st,
     );
-    if (context.mounted) showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+    if (context.mounted) {
+      showErrorSnackBar(
+        context,
+        'generic_error'.tr(),
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 }
 
@@ -152,7 +159,14 @@ Future<void> editLessonSchedule({
       error: e,
       stackTrace: st,
     );
-    if (context.mounted) showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+    if (context.mounted) {
+      showErrorSnackBar(
+        context,
+        'generic_error'.tr(),
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 }
 
@@ -227,7 +241,14 @@ Future<void> fillTermWithLessons({
       error: e,
       stackTrace: st,
     );
-    if (context.mounted) showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+    if (context.mounted) {
+      showErrorSnackBar(
+        context,
+        'generic_error'.tr(),
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 }
 

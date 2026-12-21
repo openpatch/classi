@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -75,9 +75,8 @@ class SchoolYearSwitcher extends ConsumerWidget {
             trailingIcon: year.archivedAt != null
                 ? const Icon(Icons.inventory_2_outlined, size: 16)
                 : null,
-            onPressed: () => ref
-                .read(activeSchoolYearControllerProvider)
-                .select(year.id),
+            onPressed: () =>
+                ref.read(activeSchoolYearControllerProvider).select(year.id),
             child: Text(year.label),
           ),
         const Divider(height: 8),

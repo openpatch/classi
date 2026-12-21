@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -98,10 +98,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 ListSortField.newest: 'sort_lists_by_newest',
                 ListSortField.recentlyUsed: 'sort_lists_by_recently_used',
               }.entries)
-                PopupMenuItem(
-                  value: entry.key,
-                  child: Text(entry.value.tr()),
-                ),
+                PopupMenuItem(value: entry.key, child: Text(entry.value.tr())),
             ],
           ),
         ],
@@ -293,145 +290,147 @@ class _ListsList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ContentConstraints(
       child: listsValue.when(
-      data: (lists) {
-        if (lists.isEmpty) {
-          return EmptyState(
-            icon: Icons.checklist_outlined,
-            title: 'empty_lists'.tr(),
+        data: (lists) {
+          if (lists.isEmpty) {
+            return EmptyState(
+              icon: Icons.checklist_outlined,
+              title: 'empty_lists'.tr(),
+            );
+          }
+
+          final groups = {
+            for (final group in groupsValue.value ?? const <Group>[])
+              group.id: group,
+          };
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: lists.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final list = lists[index];
+              final groupId = list.groupId;
+              final group = groupId != null ? groups[groupId] : null;
+              final tile = Card(
+                child: ListTile(
+                  onTap: () => context.push(listPathBuilder(list)),
+                  title: Text(
+                    '${list.name} (${(progress[list.id]?.checked ?? 0)}/${(progress[list.id]?.total ?? 0)})',
+                  ),
+                  subtitle: group == null
+                      ? const _GlobalListChip()
+                      : _ListGroupChip(group: group),
+                  trailing: PopupMenuButton<_GlobalListAction>(
+                    onSelected: (action) {
+                      switch (action) {
+                        case _GlobalListAction.archive:
+                          onArchiveList(list);
+                          return;
+                        case _GlobalListAction.unarchive:
+                          onUnarchiveList(list);
+                          return;
+                        case _GlobalListAction.delete:
+                          onDeleteList(list);
+                          return;
+                      }
+                    },
+                    itemBuilder: (_) => archived
+                        ? [
+                            PopupMenuItem(
+                              value: _GlobalListAction.unarchive,
+                              child: Text('unarchive'.tr()),
+                            ),
+                            PopupMenuItem(
+                              value: _GlobalListAction.delete,
+                              child: Text('delete'.tr()),
+                            ),
+                          ]
+                        : [
+                            PopupMenuItem(
+                              value: _GlobalListAction.archive,
+                              child: Text('archive'.tr()),
+                            ),
+                            PopupMenuItem(
+                              value: _GlobalListAction.delete,
+                              child: Text('delete'.tr()),
+                            ),
+                          ],
+                  ),
+                ),
+              );
+
+              if (archived) {
+                return tile;
+              }
+
+              return Dismissible(
+                key: ValueKey('list-${list.id}'),
+                direction: DismissDirection.horizontal,
+                background: SwipeActionBackground(
+                  alignment: Alignment.centerLeft,
+                  icon: Icons.archive_outlined,
+                  label: 'archive'.tr(),
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .secondaryContainer,
+                  foregroundColor: Theme.of(context)
+                      .colorScheme
+                      .onSecondaryContainer,
+                ),
+                secondaryBackground: SwipeActionBackground(
+                  alignment: Alignment.centerRight,
+                  icon: Icons.delete_outline,
+                  label: 'delete'.tr(),
+                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                  foregroundColor: Theme.of(context)
+                      .colorScheme
+                      .onErrorContainer,
+                ),
+                confirmDismiss: (direction) async {
+                  switch (direction) {
+                    case DismissDirection.startToEnd:
+                      return true;
+                    case DismissDirection.endToStart:
+                      return showConfirmDialog(
+                        context: context,
+                        title: 'confirm_delete'.tr(
+                          namedArgs: {'name': list.name},
+                        ),
+                        body: list.name,
+                      );
+                    case DismissDirection.none:
+                    case DismissDirection.down:
+                    case DismissDirection.up:
+                    case DismissDirection.horizontal:
+                    case DismissDirection.vertical:
+                      return false;
+                  }
+                },
+                onDismissed: (direction) {
+                  switch (direction) {
+                    case DismissDirection.startToEnd:
+                      onArchiveList(list);
+                      return;
+                    case DismissDirection.endToStart:
+                      onDeleteListDirect(list);
+                      return;
+                    case DismissDirection.none:
+                    case DismissDirection.down:
+                    case DismissDirection.up:
+                    case DismissDirection.horizontal:
+                    case DismissDirection.vertical:
+                      return;
+                  }
+                },
+                child: tile,
+              );
+            },
           );
-        }
-
-        final groups = {
-          for (final group in groupsValue.value ?? const <Group>[])
-            group.id: group,
-        };
-
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: lists.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final list = lists[index];
-            final groupId = list.groupId;
-            final group = groupId != null ? groups[groupId] : null;
-            final tile = Card(
-              child: ListTile(
-                onTap: () => context.push(listPathBuilder(list)),
-                title: Text(
-                  '${list.name} (${(progress[list.id]?.checked ?? 0)}/${(progress[list.id]?.total ?? 0)})',
-                ),
-                subtitle: group == null
-                    ? const _GlobalListChip()
-                    : _ListGroupChip(group: group),
-                trailing: PopupMenuButton<_GlobalListAction>(
-                  onSelected: (action) {
-                    switch (action) {
-                      case _GlobalListAction.archive:
-                        onArchiveList(list);
-                        return;
-                      case _GlobalListAction.unarchive:
-                        onUnarchiveList(list);
-                        return;
-                      case _GlobalListAction.delete:
-                        onDeleteList(list);
-                        return;
-                    }
-                  },
-                  itemBuilder: (_) => archived
-                      ? [
-                          PopupMenuItem(
-                            value: _GlobalListAction.unarchive,
-                            child: Text('unarchive'.tr()),
-                          ),
-                          PopupMenuItem(
-                            value: _GlobalListAction.delete,
-                            child: Text('delete'.tr()),
-                          ),
-                        ]
-                      : [
-                          PopupMenuItem(
-                            value: _GlobalListAction.archive,
-                            child: Text('archive'.tr()),
-                          ),
-                          PopupMenuItem(
-                            value: _GlobalListAction.delete,
-                            child: Text('delete'.tr()),
-                          ),
-                        ],
-                ),
-              ),
-            );
-
-            if (archived) {
-              return tile;
-            }
-
-            return Dismissible(
-              key: ValueKey('list-${list.id}'),
-              direction: DismissDirection.horizontal,
-              background: SwipeActionBackground(
-                alignment: Alignment.centerLeft,
-                icon: Icons.archive_outlined,
-                label: 'archive'.tr(),
-                backgroundColor: Theme.of(
-                  context,
-                ).colorScheme.secondaryContainer,
-                foregroundColor: Theme.of(
-                  context,
-                ).colorScheme.onSecondaryContainer,
-              ),
-              secondaryBackground: SwipeActionBackground(
-                alignment: Alignment.centerRight,
-                icon: Icons.delete_outline,
-                label: 'delete'.tr(),
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-              ),
-              confirmDismiss: (direction) async {
-                switch (direction) {
-                  case DismissDirection.startToEnd:
-                    return true;
-                  case DismissDirection.endToStart:
-                    return showConfirmDialog(
-                      context: context,
-                      title: 'confirm_delete'.tr(
-                        namedArgs: {'name': list.name},
-                      ),
-                      body: list.name,
-                    );
-                  case DismissDirection.none:
-                  case DismissDirection.down:
-                  case DismissDirection.up:
-                  case DismissDirection.horizontal:
-                  case DismissDirection.vertical:
-                    return false;
-                }
-              },
-              onDismissed: (direction) {
-                switch (direction) {
-                  case DismissDirection.startToEnd:
-                    onArchiveList(list);
-                    return;
-                  case DismissDirection.endToStart:
-                    onDeleteListDirect(list);
-                    return;
-                  case DismissDirection.none:
-                  case DismissDirection.down:
-                  case DismissDirection.up:
-                  case DismissDirection.horizontal:
-                  case DismissDirection.vertical:
-                    return;
-                }
-              },
-              child: tile,
-            );
-          },
-        );
-      },
-      error: (error, stackTrace) =>
-          AppErrorState(error: error, stackTrace: stackTrace),
-      loading: () => const Center(child: CircularProgressIndicator()),
-    ),
+        },
+        error: (error, stackTrace) =>
+            AppErrorState(error: error, stackTrace: stackTrace),
+        loading: () => const Center(child: CircularProgressIndicator()),
+      ),
     );
   }
 }

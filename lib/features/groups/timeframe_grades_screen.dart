@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -302,9 +302,8 @@ class _HeaderCell extends StatelessWidget {
         child: Text(
           label.tr(),
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -439,9 +438,8 @@ class _TimeframeStudentRow extends ConsumerWidget {
                     horizontal: AppSpacing.small,
                   ),
                   backgroundColor: finalGrade == null
-                      ? Theme.of(
-                          context,
-                        ).colorScheme.secondaryContainer.withValues(alpha: 0.35)
+                      ? Theme.of(context).colorScheme.secondaryContainer
+                            .withValues(alpha: 0.35)
                       : null,
                 ),
                 child: Text(

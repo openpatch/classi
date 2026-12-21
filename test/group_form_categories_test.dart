@@ -2,8 +2,9 @@ import 'package:classi/features/groups/group_form.dart';
 import 'package:classi/features/settings/grade_system_controller.dart';
 import 'package:classi/shared/utils/formatting.dart';
 import 'package:classi/shared/utils/grade_categories.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,7 +38,7 @@ void main() {
           builder: (context) => MaterialApp(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: appLocalizationDelegates(context),
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(

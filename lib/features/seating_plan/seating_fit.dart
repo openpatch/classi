@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../shared/theme/app_ui.dart';
@@ -155,9 +155,8 @@ class _LegendEntry extends StatelessWidget {
         const SizedBox(width: AppSpacing.xSmall),
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.outline,
-          ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.outline),
         ),
       ],
     );

@@ -13,9 +13,10 @@ import 'package:classi/features/webuntis/webuntis_lesson_sync_sheet.dart';
 import 'package:classi/features/webuntis/webuntis_models.dart';
 import 'package:classi/features/webuntis/webuntis_service.dart';
 import 'package:classi/features/webuntis/webuntis_settings_service.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,7 +167,7 @@ Future<void> _pump(
           builder: (context) => MaterialApp(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: appLocalizationDelegates(context),
             home: timetable
                 ? const WeeklyTimetableScreen()
                 : Scaffold(

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,9 +59,9 @@ class _RecoveryKeyScreenState extends ConsumerState<RecoveryKeyScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainer,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: SelectableText(
@@ -128,9 +128,8 @@ class _RecoveryKeyScreenState extends ConsumerState<RecoveryKeyScreen> {
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('recovery_key_copied'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('recovery_key_copied'.tr())));
   }
 
   void _continue() {

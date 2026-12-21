@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -26,18 +26,13 @@ Future<SeatingPlan?> showSeatingPlanSelectorSheet({
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _SeatingPlanSelectorSheet(
-      groupId: groupId,
-      activePlan: activePlan,
-    ),
+    builder: (_) =>
+        _SeatingPlanSelectorSheet(groupId: groupId, activePlan: activePlan),
   );
 }
 
 class _SeatingPlanSelectorSheet extends ConsumerWidget {
-  const _SeatingPlanSelectorSheet({
-    required this.groupId,
-    this.activePlan,
-  });
+  const _SeatingPlanSelectorSheet({required this.groupId, this.activePlan});
 
   final int groupId;
   final SeatingPlan? activePlan;
@@ -88,8 +83,8 @@ class _SeatingPlanSelectorSheet extends ConsumerWidget {
                   child: Text(
                     'empty_seating_plans'.tr(),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                   ),
                 );
               }
@@ -103,17 +98,14 @@ class _SeatingPlanSelectorSheet extends ConsumerWidget {
                       leading: const Icon(Icons.grid_view_outlined),
                       title: Text(plan.name),
                       selected: plan.id == activePlan?.id,
-                      selectedColor:
-                          Theme.of(context).colorScheme.primary,
+                      selectedColor: Theme.of(context).colorScheme.primary,
                       onTap: () => Navigator.of(context).pop(plan),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
                             icon: Icon(
-                              plan.isDefault
-                                  ? Icons.star
-                                  : Icons.star_border,
+                              plan.isDefault ? Icons.star : Icons.star_border,
                               color: plan.isDefault
                                   ? Theme.of(context).colorScheme.primary
                                   : null,

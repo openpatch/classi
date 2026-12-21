@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/utils/formatting.dart';
 import '../school_years/school_year_repository.dart';
@@ -133,9 +133,8 @@ class _TimeframeEditorSheetState extends State<_TimeframeEditorSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('start_date'.tr()),
                 subtitle: Text(
-                  MaterialLocalizations.of(
-                    context,
-                  ).formatMediumDate(_startDate),
+                  MaterialLocalizations.of(context)
+                      .formatMediumDate(_startDate),
                 ),
                 trailing: IconButton(
                   onPressed: _pickStartDate,
@@ -159,9 +158,8 @@ class _TimeframeEditorSheetState extends State<_TimeframeEditorSheet> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'end_date_must_be_after_start_date'.tr(),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               const SizedBox(height: 16),

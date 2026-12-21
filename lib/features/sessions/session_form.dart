@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/theme/app_ui.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -105,9 +105,7 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
             widget.initialDate!.month,
             widget.initialDate!.day,
           )
-        : DateTime.now().let(
-            (d) => DateTime(d.year, d.month, d.day),
-          );
+        : DateTime.now().let((d) => DateTime(d.year, d.month, d.day));
     _selectedCategoryId =
         widget.initialCategoryId ??
         (widget.gradeCategories.isNotEmpty
@@ -190,9 +188,8 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
                 leading: const Icon(Icons.calendar_today_outlined),
                 title: Text('date'.tr()),
                 subtitle: Text(
-                  MaterialLocalizations.of(context).formatMediumDate(
-                    _selectedDate,
-                  ),
+                  MaterialLocalizations.of(context)
+                      .formatMediumDate(_selectedDate),
                 ),
                 onTap: _pickDate,
               ),
@@ -219,8 +216,7 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
                       value: _periodEnd,
                       min: _periodStart,
                       enabled: _periodStart > 0,
-                      onChanged: (value) =>
-                          setState(() => _periodEnd = value),
+                      onChanged: (value) => setState(() => _periodEnd = value),
                     ),
                   ),
                 ],
@@ -231,9 +227,7 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
                   key: ValueKey(_selectedCategoryId),
                   initialValue: _selectedCategoryId,
                   isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'grade_category'.tr(),
-                  ),
+                  decoration: InputDecoration(labelText: 'grade_category'.tr()),
                   items: [
                     for (final category in widget.gradeCategories)
                       DropdownMenuItem<String>(
@@ -265,9 +259,7 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _labelController,
-                decoration: InputDecoration(
-                  labelText: 'session_label'.tr(),
-                ),
+                decoration: InputDecoration(labelText: 'session_label'.tr()),
                 textCapitalization: TextCapitalization.sentences,
               ),
               const SizedBox(height: 16),
@@ -308,7 +300,8 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
     );
     if (selected == null) return;
     setState(
-      () => _selectedDate = DateTime(selected.year, selected.month, selected.day),
+      () =>
+          _selectedDate = DateTime(selected.year, selected.month, selected.day),
     );
   }
 
@@ -345,16 +338,13 @@ class _SessionFormSheetState extends State<_SessionFormSheet> {
 
 String _suggestionLabel(BuildContext context, PlannedLesson suggestion) {
   final weekday = shortWeekdayName(context, suggestion.date.weekday);
-  final date = MaterialLocalizations.of(
-    context,
-  ).formatShortDate(suggestion.date);
+  final date = MaterialLocalizations.of(context)
+      .formatShortDate(suggestion.date);
   final periods = formatPeriodRange(
     suggestion.periodStart,
     suggestion.periodEnd,
   );
-  return periods.isEmpty
-      ? '$weekday, $date'
-      : '$weekday, $date · $periods';
+  return periods.isEmpty ? '$weekday, $date' : '$weekday, $date · $periods';
 }
 
 /// Period picker for a single lesson. Unlike the schedule editor's, the start

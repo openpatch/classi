@@ -2,7 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -172,7 +172,12 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen>
         stackTrace: st,
       );
       if (!mounted) return;
-      showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+      showErrorSnackBar(
+        context,
+        'generic_error'.tr(),
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 }
@@ -332,7 +337,12 @@ class _GroupsList extends ConsumerWidget {
               stackTrace: st,
             );
             if (context.mounted) {
-              showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+              showErrorSnackBar(
+                context,
+                'generic_error'.tr(),
+                error: e,
+                stackTrace: st,
+              );
             }
           }
         }
@@ -380,7 +390,12 @@ class _GroupsList extends ConsumerWidget {
               stackTrace: st,
             );
             if (context.mounted) {
-              showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+              showErrorSnackBar(
+                context,
+                'generic_error'.tr(),
+                error: e,
+                stackTrace: st,
+              );
             }
           }
         }
@@ -404,7 +419,12 @@ class _GroupsList extends ConsumerWidget {
               stackTrace: st,
             );
             if (context.mounted) {
-              showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+              showErrorSnackBar(
+                context,
+                'generic_error'.tr(),
+                error: e,
+                stackTrace: st,
+              );
             }
           }
         }
@@ -421,7 +441,12 @@ class _GroupsList extends ConsumerWidget {
             stackTrace: st,
           );
           if (context.mounted) {
-            showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+            showErrorSnackBar(
+              context,
+              'generic_error'.tr(),
+              error: e,
+              stackTrace: st,
+            );
           }
         }
         return;
@@ -444,7 +469,12 @@ class _GroupsList extends ConsumerWidget {
               stackTrace: st,
             );
             if (context.mounted) {
-              showErrorSnackBar(context, 'generic_error'.tr(), error: e, stackTrace: st);
+              showErrorSnackBar(
+                context,
+                'generic_error'.tr(),
+                error: e,
+                stackTrace: st,
+              );
             }
           }
         }

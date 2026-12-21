@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../shared/theme/app_ui.dart';
@@ -148,11 +148,7 @@ class _SeatingPlanGridState extends State<SeatingPlanGrid> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (
-                      int row = bounds.rowStart;
-                      row <= bounds.rowEnd;
-                      row++
-                    )
+                    for (int row = bounds.rowStart; row <= bounds.rowEnd; row++)
                       Row(
                         children: [
                           for (
@@ -192,9 +188,8 @@ class _SeatingPlanGridState extends State<SeatingPlanGrid> {
           const SizedBox(height: AppSpacing.small),
           Text(
             'unplaced_students'.tr(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: Theme.of(context).colorScheme.outline,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.outline),
           ),
           const SizedBox(height: AppSpacing.xSmall),
           Wrap(
@@ -390,9 +385,8 @@ class _EmptyCell extends StatelessWidget {
                 border: Border.all(
                   color: highlight
                       ? Theme.of(context).colorScheme.outline
-                      : Theme.of(
-                          context,
-                        ).colorScheme.outlineVariant.withValues(alpha: 0.3),
+                      : Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.3),
                   width: highlight ? 1.5 : 1.0,
                 ),
                 borderRadius: BorderRadius.circular(AppRadii.medium),

@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../shared/widgets/material_compat.dart';
 import '../../shared/widgets/security_activity_boundary.dart';
 import '../../shared/windows/desktop_window.dart';
 import 'annotation_screen.dart';
@@ -270,18 +271,20 @@ Future<void> runAnnotationWindow() async {
           debugShowCheckedModeBanner: false,
           locale: context.locale,
           supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
+          localizationsDelegates: appLocalizationDelegates(context),
           theme: ThemeData(colorSchemeSeed: const Color(0xff017460)),
-          builder: (context, child) => ValueListenableBuilder(
-            valueListenable: bridge.blank,
-            child: child,
-            builder: (_, blank, child) => Stack(
-              fit: StackFit.expand,
-              children: [
-                ExcludeFocus(excluding: blank, child: child!),
-                if (blank)
-                  const ModalBarrier(color: Colors.black, dismissible: false),
-              ],
+          builder: (context, child) => legacyMaterialBridge(
+            ValueListenableBuilder(
+              valueListenable: bridge.blank,
+              child: child,
+              builder: (_, blank, child) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  ExcludeFocus(excluding: blank, child: child!),
+                  if (blank)
+                    const ModalBarrier(color: Colors.black, dismissible: false),
+                ],
+              ),
             ),
           ),
           home: SecurityActivityBoundary(

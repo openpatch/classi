@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/utils/grade_categories.dart';
 import '../../shared/utils/formatting.dart';
@@ -212,9 +212,9 @@ class _GradeEditorSheetState extends State<_GradeEditorSheet> {
                             const SizedBox(width: 8),
                             Icon(
                               Icons.arrow_drop_down,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ],
                         ),
@@ -238,9 +238,8 @@ class _GradeEditorSheetState extends State<_GradeEditorSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('date'.tr()),
                 subtitle: Text(
-                  MaterialLocalizations.of(
-                    context,
-                  ).formatMediumDate(_selectedDate),
+                  MaterialLocalizations.of(context)
+                      .formatMediumDate(_selectedDate),
                 ),
                 trailing: IconButton(
                   onPressed: _pickDate,

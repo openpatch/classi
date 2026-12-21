@@ -4,7 +4,7 @@ import 'package:classi/features/seating_plan/seating_fit.dart';
 import 'package:classi/features/seating_plan/seating_plan_fullscreen.dart';
 import 'package:classi/features/seating_plan/seating_plan_grid.dart';
 import 'package:classi/features/students/student_sorting.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,9 +116,7 @@ void main() {
     // The chip sits in the middle of its cell; aim at the corner instead,
     // which used to be dead space.
     Offset corner(int col, int row) =>
-        tester.getTopLeft(
-          find.byKey(ValueKey('seating-plan-cell-$col-$row')),
-        ) +
+        tester.getTopLeft(find.byKey(ValueKey('seating-plan-cell-$col-$row'))) +
         const Offset(4, 4);
 
     await tester.tapAt(corner(0, 0));
@@ -339,11 +337,8 @@ void main() {
     expect(
       find.byType(SeatingPlanGrid),
       isNot(
-        paints..line(
-          p1: alanToKatherine.p1,
-          p2: alanToKatherine.p2,
-          color: green,
-        ),
+        paints
+          ..line(p1: alanToKatherine.p1, p2: alanToKatherine.p2, color: green),
       ),
     );
   });

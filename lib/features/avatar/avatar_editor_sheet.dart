@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:avatar_maker/avatar_maker.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -108,9 +108,9 @@ class _AvatarEditorSheetState extends ConsumerState<_AvatarEditorSheet> {
                       key: ValueKey('avatar-$_controllerGeneration'),
                       controller: _controller,
                       radius: 56,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -181,9 +181,8 @@ class _AvatarEditorSheetState extends ConsumerState<_AvatarEditorSheet> {
     if (avatarJson == null || !mounted) return;
 
     _replaceController(createAvatarMakerController(avatarJson: avatarJson));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('avatar_code_applied'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('avatar_code_applied'.tr())));
   }
 
   Future<void> _saveAvatar() async {

@@ -2,7 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -111,7 +111,10 @@ class AppScaffold extends ConsumerWidget {
       // indicator sits in one above the navigation bar.
       scaffold = Scaffold(
         body: Column(
-          children: [const LibraryHealthBanner(), Expanded(child: child)],
+          children: [
+            const LibraryHealthBanner(),
+            Expanded(child: child),
+          ],
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
@@ -296,9 +299,8 @@ class _BackupStatusIndicator extends ConsumerWidget {
               Expanded(
                 child: Text(
                   labelKey.tr(),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: color),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: color),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -312,8 +314,7 @@ class _BackupStatusIndicator extends ConsumerWidget {
   Future<void> _resolveConflict(BuildContext context, WidgetRef ref) async {
     final session = ref.read(appSessionProvider);
 
-    final ({WebDavBackupEntry canonical, WebDavBackupEntry conflict})?
-    lookedUp;
+    final ({WebDavBackupEntry canonical, WebDavBackupEntry conflict})? lookedUp;
     try {
       lookedUp = await session.pendingConflict();
     } on Object catch (error, stackTrace) {
@@ -327,9 +328,8 @@ class _BackupStatusIndicator extends ConsumerWidget {
         stackTrace: stackTrace,
       );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('webdav_sync_offline'.tr())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('webdav_sync_offline'.tr())));
       return;
     }
 
@@ -339,9 +339,8 @@ class _BackupStatusIndicator extends ConsumerWidget {
       // The listing came back with nothing left to reconcile, and
       // pendingConflict has already cleared this device's conflict state —
       // so the indicator clears along with this message.
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('conflict_resolved'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('conflict_resolved'.tr())));
       return;
     }
     await Navigator.of(context).push<bool>(
@@ -358,9 +357,9 @@ class _BackupStatusIndicator extends ConsumerWidget {
     final session = ref.read(appSessionProvider);
     final errorCode = await session.exportNow();
     if (!context.mounted) return;
-    final code = errorCode ?? session.lastBackupMessageCode ?? 'backup_exported';
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(code.tr())));
+    final code =
+        errorCode ?? session.lastBackupMessageCode ?? 'backup_exported';
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(code.tr())));
   }
 }

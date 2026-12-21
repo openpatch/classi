@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
@@ -199,9 +199,8 @@ class _SummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateFormat.yMMMMd(
-      context.locale.toLanguageTag(),
-    ).format(DateTime.now());
+    final today = DateFormat.yMMMMd(context.locale.toLanguageTag())
+        .format(DateTime.now());
     return Row(
       children: [
         StudentAvatar(student: student, size: 56),
@@ -492,10 +491,8 @@ class _CategoryAverageTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: color, fontWeight: FontWeight.bold),
           ),
           Text(
             categoryName,
@@ -600,10 +597,8 @@ class _PercentBar extends StatelessWidget {
             Text(label, style: Theme.of(context).textTheme.bodySmall),
             Text(
               '$percent%',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -620,9 +615,8 @@ class _PercentBar extends StatelessWidget {
         const SizedBox(height: AppSpacing.xSmall),
         Text(
           detail,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -709,17 +703,14 @@ class _BigStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.displaySmall
+              ?.copyWith(color: color, fontWeight: FontWeight.bold),
         ),
         const SizedBox(width: AppSpacing.small),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -756,10 +747,8 @@ class _StatChip extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.bold),
               ),
               Text(
                 label,

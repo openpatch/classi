@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/utils/formatting.dart';
 
@@ -270,10 +270,7 @@ class _GradeSystemEditorSheetState extends State<_GradeSystemEditorSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'layout_preview'.tr(),
-          style: theme.textTheme.labelLarge,
-        ),
+        Text('layout_preview'.tr(), style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
         for (var start = 0; start < labels.length; start += perRow)
           Padding(

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SchoolYearEditorResult {
   const SchoolYearEditorResult({
@@ -110,9 +110,8 @@ class _SchoolYearEditorSheetState extends State<_SchoolYearEditorSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('start_date'.tr()),
                 subtitle: Text(
-                  MaterialLocalizations.of(
-                    context,
-                  ).formatMediumDate(_startDate),
+                  MaterialLocalizations.of(context)
+                      .formatMediumDate(_startDate),
                 ),
                 trailing: IconButton(
                   onPressed: () => _pickDate(isStart: true),
@@ -136,9 +135,8 @@ class _SchoolYearEditorSheetState extends State<_SchoolYearEditorSheet> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'end_date_must_be_after_start_date'.tr(),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               const SizedBox(height: 16),

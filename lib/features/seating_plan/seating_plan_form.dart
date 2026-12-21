@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/theme/app_ui.dart';
 
@@ -95,10 +95,7 @@ class _SeatingPlanFormSheetState extends State<_SeatingPlanFormSheet> {
             onChanged: (v) => setState(() => _columns = v),
           ),
           const SizedBox(height: AppSpacing.large),
-          FilledButton(
-            onPressed: _submit,
-            child: Text('save'.tr()),
-          ),
+          FilledButton(onPressed: _submit, child: Text('save'.tr())),
         ],
       ),
     );
