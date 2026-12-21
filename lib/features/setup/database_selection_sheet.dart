@@ -1,11 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/providers/app_providers.dart';
 import '../../core/storage/database_path_service.dart';
+import '../../shared/utils/file_dialogs.dart';
 import '../../shared/widgets/app_error_state.dart';
 import 'webdav_restore_flow.dart';
 
@@ -45,18 +45,18 @@ Future<void> showDatabaseSelectionSheet({
                   leading: const Icon(Icons.folder_open_outlined),
                   title: Text('open_existing_database'.tr()),
                   subtitle: Text('open_existing_database_hint'.tr()),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(_DatabaseSelectionAction.openExisting),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .pop(_DatabaseSelectionAction.openExisting),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.create_new_folder_outlined),
                   title: Text('create_another_database'.tr()),
                   subtitle: Text('create_another_database_hint'.tr()),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(_DatabaseSelectionAction.createNew),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .pop(_DatabaseSelectionAction.createNew),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -67,9 +67,9 @@ Future<void> showDatabaseSelectionSheet({
                         ? 'restore_from_webdav_backup_hint'.tr()
                         : 'webdav_not_configured'.tr(),
                   ),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(_DatabaseSelectionAction.restoreFromWebDav),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .pop(_DatabaseSelectionAction.restoreFromWebDav),
                 ),
               ],
             ),
@@ -105,7 +105,7 @@ Future<void> _openExistingDatabase({
   if (DatabasePathService.supportsCustomLibraryFolder) {
     session.suspendBackgroundLock();
     try {
-      path = await FilePicker.getDirectoryPath();
+      path = await pickDirectoryPath();
     } finally {
       session.resumeBackgroundLock();
     }
@@ -325,7 +325,7 @@ class _CreateDatabaseDialogState extends State<_CreateDatabaseDialog> {
     session.suspendBackgroundLock();
     String? folder;
     try {
-      folder = await FilePicker.getDirectoryPath(
+      folder = await pickDirectoryPath(
         initialDirectory: _selectedFolder,
         dialogTitle: 'choose_library_folder'.tr(),
       );
@@ -370,10 +370,7 @@ class _CreateDatabaseDialogState extends State<_CreateDatabaseDialog> {
               ],
             )
           else
-            Text(
-              _selectedFolder,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Text(_selectedFolder, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           TextField(
             controller: _nameController,
@@ -393,11 +390,8 @@ class _CreateDatabaseDialogState extends State<_CreateDatabaseDialog> {
             const SizedBox(height: 8),
             Text(
               'database_overwrite_warning'.tr(),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
         ],

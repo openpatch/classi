@@ -10,9 +10,11 @@ import 'package:classi/features/exams/exam_providers.dart';
 import 'package:classi/features/exams/ui/exam_screen.dart';
 import 'package:classi/features/groups/group_detail_screen.dart';
 import 'package:classi/shared/utils/formatting.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,14 +178,11 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
         });
 
         final session = _ExportSession();
-        const channel = MethodChannel('miguelruivo.flutter.plugins.filepicker');
-        final messenger = tester.binding.defaultBinaryMessenger;
-        final saves = <MethodCall>[];
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          saves.add(call);
-          return null;
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final picker = _RecordingFilePicker();
+        final previousPicker = FilePickerPlatform.instance;
+        FilePickerPlatform.instance = picker;
+        addTearDown(() => FilePickerPlatform.instance = previousPicker);
+        final saves = picker.saves;
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -196,9 +195,8 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
               examSnapshotProvider(5).overrideWithValue(AsyncData(snapshot)),
               examTypstChangedProvider(5).overrideWith((ref) async => true),
               groupProvider(1).overrideWith((ref) => Stream.value(group)),
-              groupStudentsProvider(
-                1,
-              ).overrideWith((ref) => Stream.value(students)),
+              groupStudentsProvider(1)
+                  .overrideWith((ref) => Stream.value(students)),
               typstSupportedProvider.overrideWithValue(true),
               selectedDatabasePathProvider.overrideWithValue(null),
             ],
@@ -211,7 +209,7 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
                 builder: (context) => MaterialApp(
                   locale: context.locale,
                   supportedLocales: context.supportedLocales,
-                  localizationsDelegates: context.localizationDelegates,
+                  localizationsDelegates: appLocalizationDelegates(context),
                   home: const ExamScreen(groupId: 1, examId: 5),
                 ),
               ),
@@ -231,10 +229,8 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
           await tester.pumpAndSettle();
           expect(saves, hasLength(1));
           final call = saves.removeLast();
-          expect(call.method, 'save');
-          final args = call.arguments as Map;
-          expect(args['fileName'], 'exam-raw.csv');
-          final csv = utf8.decode(args['bytes'] as Uint8List);
+          expect(call.fileName, 'exam-raw.csv');
+          final csv = utf8.decode(call.bytes);
           const root = 'paper,P1_I1,P1_I2,P1_I3,P1_I4,P1_I5,P1_I6';
           expect(csv.split('\r\n').first, switch (scope) {
             'exam_csv_selected' => 'paper,P2_I1',
@@ -353,5 +349,28 @@ void runExamScreenTabsTest(String name, double width, {bool variants = false}) {
         expect(find.text('AFB III'), findsWidgets);
       },
     );
+  }
+}
+
+/// Records save dialogs instead of opening them; every save is "cancelled".
+class _RecordingFilePicker extends FilePickerPlatform {
+  final saves = <({String fileName, Uint8List bytes})>[];
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    saves.add((fileName: fileName, bytes: bytes));
+    return null;
   }
 }

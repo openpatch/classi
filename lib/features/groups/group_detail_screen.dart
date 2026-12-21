@@ -7,7 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
@@ -20,6 +20,7 @@ import '../exams/ui/exams_card.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
+import '../../shared/utils/file_dialogs.dart';
 import '../../shared/utils/formatting.dart';
 import '../../shared/widgets/app_bar_title.dart';
 import '../../shared/widgets/app_error_state.dart';
@@ -228,9 +229,8 @@ class GroupDetailScreen extends ConsumerWidget {
         final categories = parseGradeCategories(group.gradeCategoriesJson);
         final archivedDate = group.archivedAt == null
             ? null
-            : DateFormat.yMMMd(
-                context.locale.toLanguageTag(),
-              ).format(group.archivedAt!);
+            : DateFormat.yMMMd(context.locale.toLanguageTag())
+                  .format(group.archivedAt!);
         final students = studentsValue.value ?? const <Student>[];
 
         return Scaffold(
@@ -309,9 +309,9 @@ class GroupDetailScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   group.name,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
                                 ),
                               ),
                             ],
@@ -622,23 +622,21 @@ class GroupDetailScreen extends ConsumerWidget {
   ) async {
     final session = ref.read(appSessionProvider);
     session.suspendBackgroundLock();
-    FilePickerResult? result;
+    PlatformFile? file;
     try {
-      result = await FilePicker.pickFiles(
+      file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['csv', 'tsv', 'txt'],
-        withData: true,
       );
     } finally {
       session.resumeBackgroundLock();
     }
-    if (result == null || result.files.isEmpty) {
+    if (file == null) {
       return;
     }
 
     try {
-      final file = result.files.single;
-      final bytes = file.bytes ?? await File(file.path!).readAsBytes();
+      final bytes = await file.readAsBytes();
       final drafts = parseWebUntisStudentText(
         utf8.decode(bytes, allowMalformed: true),
       );
@@ -663,16 +661,14 @@ class GroupDetailScreen extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message.tr())));
     } catch (_) {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('webuntis_import_failed'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('webuntis_import_failed'.tr())));
     }
   }
 
@@ -1169,13 +1165,14 @@ class GroupDetailScreen extends ConsumerWidget {
         filename: result.filename,
         mimeType: odsMimeType,
         subject: result.filename,
-        savePathResolver: () async {
+        saveWithDialog: (bytes) async {
           session.suspendBackgroundLock();
           try {
-            return await FilePicker.saveFile(
+            return await saveBytesWithDialog(
               fileName: result.filename,
-              type: FileType.custom,
-              allowedExtensions: ['ods'],
+              bytes: bytes,
+              extensions: const ['ods'],
+              mimeType: odsMimeType,
             );
           } finally {
             session.resumeBackgroundLock();
@@ -1384,9 +1381,9 @@ class _TimeframesCard extends ConsumerWidget {
                           ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                     ],
@@ -1427,9 +1424,9 @@ class _TimeframesCard extends ConsumerWidget {
                             'no_timeframes'.tr(),
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -1562,9 +1559,8 @@ class _TimeframesTable extends ConsumerWidget {
       onTap: () => _viewTimeframeGrades(context, timeframe),
       child: Container(
         color: hasOverlap
-            ? Theme.of(
-                context,
-              ).colorScheme.errorContainer.withValues(alpha: 0.15)
+            ? Theme.of(context).colorScheme.errorContainer
+                  .withValues(alpha: 0.15)
             : null,
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
         child: Row(
@@ -1683,9 +1679,8 @@ class _TimeframesTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w700);
     Widget cell(String key, int flex, {TextAlign align = TextAlign.center}) {
       return _TimeframesTableCell(
         flex: flex,
@@ -2221,23 +2216,23 @@ class _GroupListsCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       icon: Icons.archive_outlined,
                       label: 'archive'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.secondaryContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onSecondaryContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .secondaryContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onSecondaryContainer,
                     ),
                     secondaryBackground: SwipeActionBackground(
                       alignment: Alignment.centerRight,
                       icon: Icons.delete_outline,
                       label: 'delete'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.errorContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onErrorContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .errorContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onErrorContainer,
                     ),
                     confirmDismiss: (direction) async {
                       switch (direction) {
@@ -2441,23 +2436,23 @@ class _GroupNotesCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       icon: Icons.archive_outlined,
                       label: 'archive'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.secondaryContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onSecondaryContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .secondaryContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onSecondaryContainer,
                     ),
                     secondaryBackground: SwipeActionBackground(
                       alignment: Alignment.centerRight,
                       icon: Icons.delete_outline,
                       label: 'delete'.tr(),
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.errorContainer,
-                      foregroundColor: Theme.of(
-                        context,
-                      ).colorScheme.onErrorContainer,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .errorContainer,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onErrorContainer,
                     ),
                     confirmDismiss: (direction) async {
                       switch (direction) {
@@ -2849,13 +2844,14 @@ class _StudentsSectionState extends ConsumerState<_StudentsSection> {
         filename: filename,
         mimeType: 'application/pdf',
         subject: filename,
-        savePathResolver: () async {
+        saveWithDialog: (bytes) async {
           session.suspendBackgroundLock();
           try {
-            return await FilePicker.saveFile(
+            return await saveBytesWithDialog(
               fileName: filename,
-              type: FileType.custom,
-              allowedExtensions: ['pdf'],
+              bytes: bytes,
+              extensions: const ['pdf'],
+              mimeType: 'application/pdf',
             );
           } finally {
             session.resumeBackgroundLock();
@@ -3077,18 +3073,18 @@ class _StudentsSectionState extends ConsumerState<_StudentsSection> {
                                   children: [
                                     Text(
                                       'average'.tr(),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelSmall,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
                                     ),
                                     Text(
                                       gradeLabelForNumericValue(
                                         average,
                                         widget.gradeScaleEntries,
                                       ),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
                                     ),
                                   ],
                                 ),
@@ -3410,9 +3406,8 @@ class _CategoryAverageChip extends StatelessWidget {
           const SizedBox(width: AppSpacing.small),
           Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: color),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color),
           ),
         ],
       ),
@@ -3500,9 +3495,9 @@ class _SessionsOverviewCard extends StatelessWidget {
                           'no_sessions'.tr(),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                       ),
@@ -3690,9 +3685,8 @@ class _SessionsTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w700);
     Widget cell(String key, int flex, {TextAlign align = TextAlign.center}) {
       return _SessionsTableCell(
         flex: flex,

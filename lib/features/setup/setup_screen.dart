@@ -2,8 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
@@ -12,6 +11,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/security/security_preferences_service.dart';
 import '../../core/session/app_session_controller.dart';
 import '../../core/storage/database_path_service.dart';
+import '../../shared/utils/file_dialogs.dart';
 import '../../shared/widgets/app_error_state.dart';
 import 'auto_import_prompt_card.dart';
 import 'database_selection_sheet.dart';
@@ -264,7 +264,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   }
 
   Future<void> _pickFolder() async {
-    final folder = await FilePicker.getDirectoryPath(
+    final folder = await pickDirectoryPath(
       initialDirectory: _selectedFolder,
       dialogTitle: 'choose_library_folder'.tr(),
     );
@@ -549,9 +549,8 @@ class _LibraryStep extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'library_folder_required'.tr(),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colorScheme.error),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.error),
             ),
           ],
           if (Platform.isAndroid) ...[

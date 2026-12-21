@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../shared/utils/file_dialogs.dart';
 import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_updater.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -41,33 +42,26 @@ Future<void> addAttachments(
   if (store == null) return;
   final session = ref.read(appSessionProvider);
   session.suspendBackgroundLock();
-  FilePickerResult? picked;
+  List<PlatformFile> picked;
   try {
-    picked = await FilePicker.pickFiles(allowMultiple: true);
+    picked = await FilePicker.pickFiles();
   } finally {
     session.resumeBackgroundLock();
   }
-  if (picked == null || picked.files.isEmpty || !context.mounted) return;
+  if (picked.isEmpty || !context.mounted) return;
 
   final repository = ref.read(attachmentRepositoryProvider);
   final messenger = ScaffoldMessenger.of(context);
   final added = <int>[];
   final tooLarge = <String>[];
-  for (final file in picked.files) {
+  for (final file in picked) {
     try {
-      final Uint8List bytes;
-      if (file.path case final path?) {
-        final source = File(path);
-        if (await source.length() > maxAttachmentBytes) {
-          tooLarge.add(file.name);
-          continue;
-        }
-        bytes = await source.readAsBytes();
-      } else if (file.bytes case final data?) {
-        bytes = data;
-      } else {
+      final length = await file.length();
+      if (length != null && length > maxAttachmentBytes) {
+        tooLarge.add(file.name);
         continue;
       }
+      final bytes = await file.readAsBytes();
       final stored = await store.put(bytes);
       final fileName = _limit(file.name, 255);
       added.add(
@@ -178,9 +172,8 @@ Future<Uint8List?> _decrypt(
       .read(attachmentStoreProvider)
       ?.read(hash: attachment.fileSha256, key: attachment.fileKey);
   if (bytes == null && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('attachment_missing'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('attachment_missing'.tr())));
   }
   return bytes;
 }
@@ -266,9 +259,8 @@ Future<void> openAnnotations(
       initial = await AnnotationData.decode(json);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('ink_restore_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('ink_restore_failed'.tr())));
       }
       return;
     }
@@ -358,9 +350,8 @@ Future<void> exportAttachment(
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('export_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('export_failed'.tr())));
       }
     }
     return;
@@ -421,14 +412,17 @@ Future<void> _handOff(
     }
 
     session.suspendBackgroundLock();
-    String? target;
+    Uri? target;
     try {
-      target = await FilePicker.saveFile(fileName: fileName);
+      target = await saveBytesWithDialog(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: mimeTypeOf(fileName),
+      );
     } finally {
       session.resumeBackgroundLock();
     }
     if (target == null) return;
-    await File(target).writeAsBytes(bytes, flush: true);
     messenger.showSnackBar(SnackBar(content: Text('export_success'.tr())));
   } catch (error, stackTrace) {
     developer.log(

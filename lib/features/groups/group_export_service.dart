@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -495,7 +495,7 @@ class _SessionKey {
 /// Delivers [file] to the user.
 ///
 /// On Android/iOS shows a share sheet so the user can pick the destination.
-/// On desktop, [savePathResolver] is called to obtain the target path
+/// On desktop, [saveWithDialog] is called with the file's bytes to save them
 /// (e.g. via a FilePicker dialog). If it returns `null` the export is
 /// cancelled and this function returns `false`.
 Future<bool> shareOrSaveFile({
@@ -504,9 +504,9 @@ Future<bool> shareOrSaveFile({
   required String mimeType,
   String? subject,
 
-  /// Called on desktop to resolve where the user wants to save the file.
-  /// Should open a save-file dialog and return the chosen path, or null.
-  Future<String?> Function()? savePathResolver,
+  /// Called on desktop with the file's bytes. Should open a save-file dialog,
+  /// write the bytes and return the saved location, or null if cancelled.
+  Future<Uri?> Function(Uint8List bytes)? saveWithDialog,
 }) async {
   if (Platform.isAndroid || Platform.isIOS) {
     await SharePlus.instance.share(
@@ -518,11 +518,8 @@ Future<bool> shareOrSaveFile({
     return true;
   }
 
-  // Desktop: ask the caller for a save path.
-  final savePath = savePathResolver != null ? await savePathResolver() : null;
-  if (savePath == null) return false; // user cancelled or no resolver
-
-  final bytes = await file.readAsBytes();
-  await File(savePath).writeAsBytes(bytes);
-  return true;
+  // Desktop: let the caller save the bytes through a dialog.
+  if (saveWithDialog == null) return false;
+  final saved = await saveWithDialog(await file.readAsBytes());
+  return saved != null; // null: user cancelled
 }

@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
@@ -60,15 +60,15 @@ class TypstSettingsSection extends ConsumerWidget {
   Future<void> _choose(BuildContext context, WidgetRef ref) async {
     final session = ref.read(appSessionProvider);
     session.suspendBackgroundLock();
-    FilePickerResult? result;
+    PlatformFile? result;
     try {
-      result = await FilePicker.pickFiles(
+      result = await FilePicker.pickFile(
         dialogTitle: 'typst_binary_choose'.tr(),
       );
     } finally {
       session.resumeBackgroundLock();
     }
-    final path = result?.files.single.path;
+    final path = result?.path;
     if (path != null) await _set(ref, path);
   }
 

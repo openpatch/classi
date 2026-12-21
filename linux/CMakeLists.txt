@@ -89,9 +89,15 @@ set_target_properties(${BINARY_NAME}
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 # Match the PDFium binary bundled by pdfium_dart for the PDF viewer.
-set(PDFIUM_VERSION "7811" CACHE STRING "PDFium version for printing")
+set(PDFIUM_VERSION "8125" CACHE STRING "PDFium version for printing" FORCE)
 unset(PDFium_LIBRARY CACHE)
 include(flutter/generated_plugins.cmake)
+# jni >=1.0.3 passes JNIEnv** where AttachCurrentThread takes void**, which
+# GCC 14 / Clang 16+ reject by default. jni is only used on Android; let it
+# compile on Linux until upstream restores the cast.
+if(TARGET jni)
+  target_compile_options(jni PRIVATE -Wno-error=incompatible-pointer-types)
+endif()
 
 
 # === Installation ===

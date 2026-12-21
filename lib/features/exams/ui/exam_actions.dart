@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../shared/theme/system_color_scheme.dart';
+import '../../../shared/utils/file_dialogs.dart';
 import '../../../shared/utils/formatting.dart';
 import '../../../shared/utils/grade_categories.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -201,18 +202,16 @@ Future<void> openExamDocument(
     return;
   }
   if (file == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('exam_document_missing'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('exam_document_missing'.tr())));
     return;
   }
   Future<bool> detach(int page) =>
       preview.open(paper, file, title, subtitle, page);
   if (separate) {
     if (!await detach(1) && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('exam_window_failed'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('exam_window_failed'.tr())));
     }
     return;
   }
@@ -235,9 +234,9 @@ Future<TypstLink?> chooseTypstLink(
 }) async {
   final session = ref.read(appSessionProvider);
   session.suspendBackgroundLock();
-  FilePickerResult? picked;
+  PlatformFile? picked;
   try {
-    picked = await FilePicker.pickFiles(
+    picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['typ'],
       initialDirectory: current == null ? null : p.dirname(current.mainFile),
@@ -245,7 +244,7 @@ Future<TypstLink?> chooseTypstLink(
   } finally {
     session.resumeBackgroundLock();
   }
-  final path = picked?.files.single.path;
+  final path = picked?.path;
   if (path == null || !context.mounted) return null;
 
   var root = current != null && p.isWithin(current.root, path)
@@ -257,9 +256,9 @@ Future<TypstLink?> chooseTypstLink(
 
   Future<void> pickSolution(void Function(VoidCallback) setState) async {
     session.suspendBackgroundLock();
-    FilePickerResult? pickedSolution;
+    PlatformFile? pickedSolution;
     try {
-      pickedSolution = await FilePicker.pickFiles(
+      pickedSolution = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['typ'],
         initialDirectory: p.dirname(solution ?? path),
@@ -267,7 +266,7 @@ Future<TypstLink?> chooseTypstLink(
     } finally {
       session.resumeBackgroundLock();
     }
-    final chosen = pickedSolution?.files.single.path;
+    final chosen = pickedSolution?.path;
     if (chosen == null) return;
     setState(() => solution = chosen);
   }
@@ -325,9 +324,7 @@ Future<TypstLink?> chooseTypstLink(
               session.suspendBackgroundLock();
               String? folder;
               try {
-                folder = await FilePicker.getDirectoryPath(
-                  initialDirectory: root,
-                );
+                folder = await pickDirectoryPath(initialDirectory: root);
               } finally {
                 session.resumeBackgroundLock();
               }
@@ -551,9 +548,8 @@ Future<void> exportFilledRubrics(
       .link(databasePath, snapshot.exam.id);
   if (!context.mounted) return;
   if (link == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('exam_typst_no_link'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('exam_typst_no_link'.tr())));
     return;
   }
 
@@ -587,9 +583,8 @@ Future<void> exportFilledRubrics(
     );
   }
   if (included.isEmpty) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('exam_export_nobody'.tr())));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('exam_export_nobody'.tr())));
     return;
   }
 
@@ -682,13 +677,14 @@ Future<void> exportFilledRubrics(
           filename: p.basename(file.path),
           mimeType: 'application/pdf',
           subject: snapshot.paperTitle,
-          savePathResolver: () async {
+          saveWithDialog: (bytes) async {
             session.suspendBackgroundLock();
             try {
-              return await FilePicker.saveFile(
+              return await saveBytesWithDialog(
                 fileName: p.basename(file.path),
-                type: FileType.custom,
-                allowedExtensions: const ['pdf'],
+                bytes: bytes,
+                extensions: const ['pdf'],
+                mimeType: 'application/pdf',
               );
             } finally {
               session.resumeBackgroundLock();
@@ -709,7 +705,7 @@ Future<void> exportFilledRubrics(
     session.suspendBackgroundLock();
     String? folder;
     try {
-      folder = await FilePicker.getDirectoryPath();
+      folder = await pickDirectoryPath();
     } finally {
       session.resumeBackgroundLock();
     }
@@ -784,9 +780,9 @@ Future<void> chooseTypstSolution(
 
   final session = ref.read(appSessionProvider);
   session.suspendBackgroundLock();
-  FilePickerResult? picked;
+  PlatformFile? picked;
   try {
-    picked = await FilePicker.pickFiles(
+    picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['typ'],
       initialDirectory: p.dirname(link.solutionFile ?? link.mainFile),
@@ -794,7 +790,7 @@ Future<void> chooseTypstSolution(
   } finally {
     session.resumeBackgroundLock();
   }
-  final path = picked?.files.single.path;
+  final path = picked?.path;
   if (path == null || !context.mounted) return;
   if (!p.isWithin(link.root, path)) {
     messenger.showSnackBar(

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../shared/utils/file_dialogs.dart';
 import '../data/exam_repository.dart';
 import '../domain/exam_csv.dart';
 
@@ -71,11 +71,11 @@ class ExamCsvButton extends ConsumerWidget {
     final session = ref.read(appSessionProvider);
     session.suspendBackgroundLock();
     try {
-      final path = await FilePicker.saveFile(
+      final path = await saveBytesWithDialog(
         fileName: 'exam-${format.name}.csv',
-        type: FileType.custom,
-        allowedExtensions: const ['csv'],
         bytes: utf8.encode(csv.encode(format)),
+        extensions: const ['csv'],
+        mimeType: 'text/csv',
       );
       if (path != null && context.mounted) {
         messenger.showSnackBar(SnackBar(content: Text('export_success'.tr())));

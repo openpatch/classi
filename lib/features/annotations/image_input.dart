@@ -5,13 +5,11 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 
 Future<Uint8List?> pickImageFile() async {
-  final result = await FilePicker.pickFiles(
+  final file = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
-    withData: true,
   );
-  if (result == null) return null;
-  return result.files.single.bytes ?? (throw StateError('Missing image data'));
+  return file?.readAsBytes();
 }
 
 /// Store a single still frame without source metadata, bounded for autosave.

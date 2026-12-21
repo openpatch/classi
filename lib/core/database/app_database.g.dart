@@ -521,17 +521,17 @@ class $GroupsTableTable extends GroupsTable
   static const VerificationMeta _gradeCategoriesJsonMeta =
       const VerificationMeta('gradeCategoriesJson');
   @override
-  late final GeneratedColumn<String>
-  gradeCategoriesJson = GeneratedColumn<String>(
-    'grade_categories_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(
-      '[{"id":"sonstige-mitarbeit","name":"Sonstige Mitarbeit","weight":1.0,"color":"#FF1E88E5"},{"id":"klassenarbeit","name":"Klassenarbeit","weight":3.0,"color":"#FF8E24AA"},{"id":"praesentation","name":"Präsentation","weight":2.0,"color":"#FF00897B"}]',
-    ),
-  );
+  late final GeneratedColumn<String> gradeCategoriesJson =
+      GeneratedColumn<String>(
+        'grade_categories_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(
+          '[{"id":"sonstige-mitarbeit","name":"Sonstige Mitarbeit","weight":1.0,"color":"#FF1E88E5"},{"id":"klassenarbeit","name":"Klassenarbeit","weight":3.0,"color":"#FF8E24AA"},{"id":"praesentation","name":"Präsentation","weight":2.0,"color":"#FF00897B"}]',
+        ),
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -13429,10 +13429,7 @@ final class $$SchoolYearsTableTableReferences
   static MultiTypedResultKey<$GroupsTableTable, List<GroupsTableData>>
   _groupsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.groupsTable,
-    aliasName: $_aliasNameGenerator(
-      db.schoolYearsTable.id,
-      db.groupsTable.schoolYearId,
-    ),
+    aliasName: 'school_years_table__id__groups_table__school_year_id',
   );
 
   $$GroupsTableTableProcessedTableManager get groupsTableRefs {
@@ -13450,10 +13447,7 @@ final class $$SchoolYearsTableTableReferences
   static MultiTypedResultKey<$TimeframesTableTable, List<TimeframesTableData>>
   _timeframesTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.timeframesTable,
-    aliasName: $_aliasNameGenerator(
-      db.schoolYearsTable.id,
-      db.timeframesTable.schoolYearId,
-    ),
+    aliasName: 'school_years_table__id__timeframes_table__school_year_id',
   );
 
   $$TimeframesTableTableProcessedTableManager get timeframesTableRefs {
@@ -13764,7 +13758,9 @@ class $$SchoolYearsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SchoolYearsTableTable, SchoolYearsTableData>(
+                    table,
+                  ),
                   $$SchoolYearsTableTableReferences(db, table, e),
                 ),
               )
@@ -13781,10 +13777,11 @@ class $$SchoolYearsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (groupsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SchoolYearsTableData,
                           $SchoolYearsTableTable,
-                          GroupsTableData
+                          GroupsTableData,
+                          $GroupsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$SchoolYearsTableTableReferences
@@ -13795,17 +13792,16 @@ class $$SchoolYearsTableTableTableManager
                                 table,
                                 p0,
                               ).groupsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.schoolYearId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'school_year_id',
                           typedResults: items,
                         ),
                       if (timeframesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SchoolYearsTableData,
                           $SchoolYearsTableTable,
-                          TimeframesTableData
+                          TimeframesTableData,
+                          $TimeframesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$SchoolYearsTableTableReferences
@@ -13816,10 +13812,8 @@ class $$SchoolYearsTableTableTableManager
                                 table,
                                 p0,
                               ).timeframesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.schoolYearId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'school_year_id',
                           typedResults: items,
                         ),
                     ];
@@ -13877,13 +13871,9 @@ final class $$GroupsTableTableReferences
     extends BaseReferences<_$AppDatabase, $GroupsTableTable, GroupsTableData> {
   $$GroupsTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $SchoolYearsTableTable _schoolYearIdTable(_$AppDatabase db) =>
-      db.schoolYearsTable.createAlias(
-        $_aliasNameGenerator(
-          db.groupsTable.schoolYearId,
-          db.schoolYearsTable.id,
-        ),
-      );
+  static $SchoolYearsTableTable _schoolYearIdTable(_$AppDatabase db) => db
+      .schoolYearsTable
+      .createAlias('groups_table__school_year_id__school_years_table__id');
 
   $$SchoolYearsTableTableProcessedTableManager? get schoolYearId {
     final $_column = $_itemColumn<int>('school_year_id');
@@ -13902,10 +13892,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$StudentsTableTable, List<StudentsTableData>>
   _studentsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.studentsTable,
-    aliasName: $_aliasNameGenerator(
-      db.groupsTable.id,
-      db.studentsTable.groupId,
-    ),
+    aliasName: 'groups_table__id__students_table__group_id',
   );
 
   $$StudentsTableTableProcessedTableManager get studentsTableRefs {
@@ -13923,10 +13910,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$AttachmentsTableTable, List<Attachment>>
   _attachmentsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.attachmentsTable,
-    aliasName: $_aliasNameGenerator(
-      db.groupsTable.id,
-      db.attachmentsTable.groupId,
-    ),
+    aliasName: 'groups_table__id__attachments_table__group_id',
   );
 
   $$AttachmentsTableTableProcessedTableManager get attachmentsTableRefs {
@@ -13947,7 +13931,7 @@ final class $$GroupsTableTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.examsTable,
-    aliasName: $_aliasNameGenerator(db.groupsTable.id, db.examsTable.groupId),
+    aliasName: 'groups_table__id__exams_table__group_id',
   );
 
   $$ExamsTableTableProcessedTableManager get examsTableRefs {
@@ -13965,10 +13949,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$LessonSlotsTableTable, List<LessonSlotsTableData>>
   _lessonSlotsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.lessonSlotsTable,
-    aliasName: $_aliasNameGenerator(
-      db.groupsTable.id,
-      db.lessonSlotsTable.groupId,
-    ),
+    aliasName: 'groups_table__id__lesson_slots_table__group_id',
   );
 
   $$LessonSlotsTableTableProcessedTableManager get lessonSlotsTableRefs {
@@ -13988,7 +13969,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$ListsTableTable, List<Checklist>>
   _listsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.listsTable,
-    aliasName: $_aliasNameGenerator(db.groupsTable.id, db.listsTable.groupId),
+    aliasName: 'groups_table__id__lists_table__group_id',
   );
 
   $$ListsTableTableProcessedTableManager get listsTableRefs {
@@ -14006,7 +13987,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$NotesTableTable, List<TeacherNote>>
   _notesTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.notesTable,
-    aliasName: $_aliasNameGenerator(db.groupsTable.id, db.notesTable.groupId),
+    aliasName: 'groups_table__id__notes_table__group_id',
   );
 
   $$NotesTableTableProcessedTableManager get notesTableRefs {
@@ -14025,10 +14006,7 @@ final class $$GroupsTableTableReferences
   _seatingPlansTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.seatingPlansTable,
-        aliasName: $_aliasNameGenerator(
-          db.groupsTable.id,
-          db.seatingPlansTable.groupId,
-        ),
+        aliasName: 'groups_table__id__seating_plans_table__group_id',
       );
 
   $$SeatingPlansTableTableProcessedTableManager get seatingPlansTableRefs {
@@ -14048,10 +14026,7 @@ final class $$GroupsTableTableReferences
   static MultiTypedResultKey<$SessionsTableTable, List<SessionsTableData>>
   _sessionsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.sessionsTable,
-    aliasName: $_aliasNameGenerator(
-      db.groupsTable.id,
-      db.sessionsTable.groupId,
-    ),
+    aliasName: 'groups_table__id__sessions_table__group_id',
   );
 
   $$SessionsTableTableProcessedTableManager get sessionsTableRefs {
@@ -14798,7 +14773,7 @@ class $$GroupsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$GroupsTableTable, GroupsTableData>(table),
                   $$GroupsTableTableReferences(db, table, e),
                 ),
               )
@@ -14844,19 +14819,15 @@ class $$GroupsTableTableTableManager
                         >
                       >(state) {
                         if (schoolYearId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.schoolYearId,
-                                    referencedTable:
-                                        $$GroupsTableTableReferences
-                                            ._schoolYearIdTable(db),
-                                    referencedColumn:
-                                        $$GroupsTableTableReferences
-                                            ._schoolYearIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.schoolYearId,
+                            referencedTable: $$GroupsTableTableReferences
+                                ._schoolYearIdTable(db),
+                            referencedColumn: $$GroupsTableTableReferences
+                                ._schoolYearIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -14864,10 +14835,11 @@ class $$GroupsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (studentsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          StudentsTableData
+                          StudentsTableData,
+                          $StudentsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14878,17 +14850,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).studentsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (attachmentsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          Attachment
+                          Attachment,
+                          $AttachmentsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14899,17 +14870,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).attachmentsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (examsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          Exam
+                          Exam,
+                          $ExamsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14920,17 +14890,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).examsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (lessonSlotsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          LessonSlotsTableData
+                          LessonSlotsTableData,
+                          $LessonSlotsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14941,17 +14910,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).lessonSlotsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (listsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          Checklist
+                          Checklist,
+                          $ListsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14962,17 +14930,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).listsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (notesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          TeacherNote
+                          TeacherNote,
+                          $NotesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -14983,17 +14950,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).notesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (seatingPlansTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          SeatingPlan
+                          SeatingPlan,
+                          $SeatingPlansTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -15004,17 +14970,16 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).seatingPlansTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                       if (sessionsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           GroupsTableData,
                           $GroupsTableTable,
-                          SessionsTableData
+                          SessionsTableData,
+                          $SessionsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$GroupsTableTableReferences
@@ -15025,10 +14990,8 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).sessionsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.groupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
                           typedResults: items,
                         ),
                     ];
@@ -15102,9 +15065,7 @@ final class $$StudentsTableTableReferences
   );
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.studentsTable.groupId, db.groupsTable.id),
-      );
+      db.groupsTable.createAlias('students_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager get groupId {
     final $_column = $_itemColumn<int>('group_id')!;
@@ -15123,10 +15084,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$AttachmentsTableTable, List<Attachment>>
   _attachmentsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.attachmentsTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.attachmentsTable.studentId,
-    ),
+    aliasName: 'students_table__id__attachments_table__student_id',
   );
 
   $$AttachmentsTableTableProcessedTableManager get attachmentsTableRefs {
@@ -15150,10 +15108,7 @@ final class $$StudentsTableTableReferences
   _attendanceLogsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.attendanceLogsTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.attendanceLogsTable.studentId,
-        ),
+        aliasName: 'students_table__id__attendance_logs_table__student_id',
       );
 
   $$AttendanceLogsTableTableProcessedTableManager get attendanceLogsTableRefs {
@@ -15174,10 +15129,7 @@ final class $$StudentsTableTableReferences
   _examParticipantsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.examParticipantsTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.examParticipantsTable.studentId,
-        ),
+        aliasName: 'students_table__id__exam_participants_table__student_id',
       );
 
   $$ExamParticipantsTableTableProcessedTableManager
@@ -15198,10 +15150,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$ExamScoresTableTable, List<ExamScore>>
   _examScoresTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.examScoresTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.examScoresTable.studentId,
-    ),
+    aliasName: 'students_table__id__exam_scores_table__student_id',
   );
 
   $$ExamScoresTableTableProcessedTableManager get examScoresTableRefs {
@@ -15221,10 +15170,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$StudentRelationsTableTable, List<StudentRelation>>
   _relationsAsStudentATable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.studentRelationsTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.studentRelationsTable.studentAId,
-    ),
+    aliasName: 'students_table__id__student_relations_table__student_a_id',
   );
 
   $$StudentRelationsTableTableProcessedTableManager get relationsAsStudentA {
@@ -15244,10 +15190,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$StudentRelationsTableTable, List<StudentRelation>>
   _relationsAsStudentBTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.studentRelationsTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.studentRelationsTable.studentBId,
-    ),
+    aliasName: 'students_table__id__student_relations_table__student_b_id',
   );
 
   $$StudentRelationsTableTableProcessedTableManager get relationsAsStudentB {
@@ -15271,10 +15214,7 @@ final class $$StudentsTableTableReferences
   _gradeEntriesTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.gradeEntriesTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.gradeEntriesTable.studentId,
-        ),
+        aliasName: 'students_table__id__grade_entries_table__student_id',
       );
 
   $$GradeEntriesTableTableProcessedTableManager get gradeEntriesTableRefs {
@@ -15298,10 +15238,7 @@ final class $$StudentsTableTableReferences
   _materialLogsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.materialLogsTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.materialLogsTable.studentId,
-        ),
+        aliasName: 'students_table__id__material_logs_table__student_id',
       );
 
   $$MaterialLogsTableTableProcessedTableManager get materialLogsTableRefs {
@@ -15325,10 +15262,7 @@ final class $$StudentsTableTableReferences
   _homeworkLogsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.homeworkLogsTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.homeworkLogsTable.studentId,
-        ),
+        aliasName: 'students_table__id__homework_logs_table__student_id',
       );
 
   $$HomeworkLogsTableTableProcessedTableManager get homeworkLogsTableRefs {
@@ -15348,10 +15282,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$ListItemsTableTable, List<ChecklistItem>>
   _listItemsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.listItemsTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.listItemsTable.studentId,
-    ),
+    aliasName: 'students_table__id__list_items_table__student_id',
   );
 
   $$ListItemsTableTableProcessedTableManager get listItemsTableRefs {
@@ -15369,10 +15300,7 @@ final class $$StudentsTableTableReferences
   static MultiTypedResultKey<$NotesTableTable, List<TeacherNote>>
   _notesTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.notesTable,
-    aliasName: $_aliasNameGenerator(
-      db.studentsTable.id,
-      db.notesTable.studentId,
-    ),
+    aliasName: 'students_table__id__notes_table__student_id',
   );
 
   $$NotesTableTableProcessedTableManager get notesTableRefs {
@@ -15394,10 +15322,8 @@ final class $$StudentsTableTableReferences
   _seatingPlanPositionsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.seatingPlanPositionsTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.seatingPlanPositionsTable.studentId,
-        ),
+        aliasName:
+            'students_table__id__seating_plan_positions_table__student_id',
       );
 
   $$SeatingPlanPositionsTableTableProcessedTableManager
@@ -15422,10 +15348,7 @@ final class $$StudentsTableTableReferences
   _timeframeGradesTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.timeframeGradesTable,
-        aliasName: $_aliasNameGenerator(
-          db.studentsTable.id,
-          db.timeframeGradesTable.studentId,
-        ),
+        aliasName: 'students_table__id__timeframe_grades_table__student_id',
       );
 
   $$TimeframeGradesTableTableProcessedTableManager
@@ -16440,7 +16363,7 @@ class $$StudentsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StudentsTableTable, StudentsTableData>(table),
                   $$StudentsTableTableReferences(db, table, e),
                 ),
               )
@@ -16497,19 +16420,15 @@ class $$StudentsTableTableTableManager
                         >
                       >(state) {
                         if (groupId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.groupId,
-                                    referencedTable:
-                                        $$StudentsTableTableReferences
-                                            ._groupIdTable(db),
-                                    referencedColumn:
-                                        $$StudentsTableTableReferences
-                                            ._groupIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$StudentsTableTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn: $$StudentsTableTableReferences
+                                ._groupIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -16517,10 +16436,11 @@ class $$StudentsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (attachmentsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          Attachment
+                          Attachment,
+                          $AttachmentsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16531,17 +16451,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).attachmentsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (attendanceLogsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          AttendanceLogsTableData
+                          AttendanceLogsTableData,
+                          $AttendanceLogsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16552,17 +16471,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).attendanceLogsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (examParticipantsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          ExamParticipant
+                          ExamParticipant,
+                          $ExamParticipantsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16573,17 +16491,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).examParticipantsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (examScoresTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          ExamScore
+                          ExamScore,
+                          $ExamScoresTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16594,17 +16511,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).examScoresTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (relationsAsStudentA)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          StudentRelation
+                          StudentRelation,
+                          $StudentRelationsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16615,17 +16531,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).relationsAsStudentA,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentAId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_a_id',
                           typedResults: items,
                         ),
                       if (relationsAsStudentB)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          StudentRelation
+                          StudentRelation,
+                          $StudentRelationsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16636,17 +16551,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).relationsAsStudentB,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentBId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_b_id',
                           typedResults: items,
                         ),
                       if (gradeEntriesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          GradeEntriesTableData
+                          GradeEntriesTableData,
+                          $GradeEntriesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16657,17 +16571,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).gradeEntriesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (materialLogsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          MaterialLogsTableData
+                          MaterialLogsTableData,
+                          $MaterialLogsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16678,17 +16591,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).materialLogsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (homeworkLogsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          HomeworkLogsTableData
+                          HomeworkLogsTableData,
+                          $HomeworkLogsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16699,17 +16611,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).homeworkLogsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (listItemsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          ChecklistItem
+                          ChecklistItem,
+                          $ListItemsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16720,17 +16631,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).listItemsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (notesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          TeacherNote
+                          TeacherNote,
+                          $NotesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16741,17 +16651,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).notesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (seatingPlanPositionsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          SeatingPlanPosition
+                          SeatingPlanPosition,
+                          $SeatingPlanPositionsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16762,17 +16671,16 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).seatingPlanPositionsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                       if (timeframeGradesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StudentsTableData,
                           $StudentsTableTable,
-                          TimeframeGradesTableData
+                          TimeframeGradesTableData,
+                          $TimeframeGradesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$StudentsTableTableReferences
@@ -16783,10 +16691,8 @@ class $$StudentsTableTableTableManager
                                 table,
                                 p0,
                               ).timeframeGradesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.studentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'student_id',
                           typedResults: items,
                         ),
                     ];
@@ -16869,10 +16775,8 @@ final class $$AttachmentsTableTableReferences
     super.$_typedResult,
   );
 
-  static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.attachmentsTable.groupId, db.groupsTable.id),
-      );
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) => db.groupsTable
+      .createAlias('attachments_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager? get groupId {
     final $_column = $_itemColumn<int>('group_id');
@@ -16888,13 +16792,9 @@ final class $$AttachmentsTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.attachmentsTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('attachments_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager? get studentId {
     final $_column = $_itemColumn<int>('student_id');
@@ -17336,7 +17236,7 @@ class $$AttachmentsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$AttachmentsTableTable, Attachment>(table),
                   $$AttachmentsTableTableReferences(db, table, e),
                 ),
               )
@@ -17362,34 +17262,26 @@ class $$AttachmentsTableTableTableManager
                     >
                   >(state) {
                     if (groupId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.groupId,
-                                referencedTable:
-                                    $$AttachmentsTableTableReferences
-                                        ._groupIdTable(db),
-                                referencedColumn:
-                                    $$AttachmentsTableTableReferences
-                                        ._groupIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$AttachmentsTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$AttachmentsTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$AttachmentsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$AttachmentsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$AttachmentsTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$AttachmentsTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -17459,13 +17351,9 @@ final class $$AttendanceLogsTableTableReferences
     super.$_typedResult,
   );
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.attendanceLogsTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('attendance_logs_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -17804,7 +17692,10 @@ class $$AttendanceLogsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $AttendanceLogsTableTable,
+                    AttendanceLogsTableData
+                  >(table),
                   $$AttendanceLogsTableTableReferences(db, table, e),
                 ),
               )
@@ -17830,19 +17721,15 @@ class $$AttendanceLogsTableTableTableManager
                     >
                   >(state) {
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$AttendanceLogsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$AttendanceLogsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$AttendanceLogsTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$AttendanceLogsTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -17870,61 +17757,57 @@ typedef $$AttendanceLogsTableTableProcessedTableManager =
       AttendanceLogsTableData,
       PrefetchHooks Function({bool studentId})
     >;
-typedef $$ExamsTableTableCreateCompanionBuilder =
-    ExamsTableCompanion Function({
-      Value<int> id,
-      Value<int?> parentExamId,
-      Value<String?> variantName,
-      required int groupId,
-      required String title,
-      required DateTime date,
-      required String categoryId,
-      required String categoryName,
-      Value<String> source,
-      required String gradeSchemeJson,
-      Value<String> structureJson,
-      Value<String?> gradeLabelMappingJson,
-      Value<String?> manifestSha256,
-      Value<int?> assessioFormat,
-      Value<DateTime?> lastImportedAt,
-      Value<String?> taskSheetSha256,
-      Value<String?> rubricSha256,
-      Value<String?> solutionSha256,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-    });
-typedef $$ExamsTableTableUpdateCompanionBuilder =
-    ExamsTableCompanion Function({
-      Value<int> id,
-      Value<int?> parentExamId,
-      Value<String?> variantName,
-      Value<int> groupId,
-      Value<String> title,
-      Value<DateTime> date,
-      Value<String> categoryId,
-      Value<String> categoryName,
-      Value<String> source,
-      Value<String> gradeSchemeJson,
-      Value<String> structureJson,
-      Value<String?> gradeLabelMappingJson,
-      Value<String?> manifestSha256,
-      Value<int?> assessioFormat,
-      Value<DateTime?> lastImportedAt,
-      Value<String?> taskSheetSha256,
-      Value<String?> rubricSha256,
-      Value<String?> solutionSha256,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-    });
+typedef $$ExamsTableTableCreateCompanionBuilder = ExamsTableCompanion Function({
+  Value<int> id,
+  Value<int?> parentExamId,
+  Value<String?> variantName,
+  required int groupId,
+  required String title,
+  required DateTime date,
+  required String categoryId,
+  required String categoryName,
+  Value<String> source,
+  required String gradeSchemeJson,
+  Value<String> structureJson,
+  Value<String?> gradeLabelMappingJson,
+  Value<String?> manifestSha256,
+  Value<int?> assessioFormat,
+  Value<DateTime?> lastImportedAt,
+  Value<String?> taskSheetSha256,
+  Value<String?> rubricSha256,
+  Value<String?> solutionSha256,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+});
+typedef $$ExamsTableTableUpdateCompanionBuilder = ExamsTableCompanion Function({
+  Value<int> id,
+  Value<int?> parentExamId,
+  Value<String?> variantName,
+  Value<int> groupId,
+  Value<String> title,
+  Value<DateTime> date,
+  Value<String> categoryId,
+  Value<String> categoryName,
+  Value<String> source,
+  Value<String> gradeSchemeJson,
+  Value<String> structureJson,
+  Value<String?> gradeLabelMappingJson,
+  Value<String?> manifestSha256,
+  Value<int?> assessioFormat,
+  Value<DateTime?> lastImportedAt,
+  Value<String?> taskSheetSha256,
+  Value<String?> rubricSha256,
+  Value<String?> solutionSha256,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+});
 
 final class $$ExamsTableTableReferences
     extends BaseReferences<_$AppDatabase, $ExamsTableTable, Exam> {
   $$ExamsTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ExamsTableTable _parentExamIdTable(_$AppDatabase db) =>
-      db.examsTable.createAlias(
-        $_aliasNameGenerator(db.examsTable.parentExamId, db.examsTable.id),
-      );
+      db.examsTable.createAlias('exams_table__parent_exam_id__exams_table__id');
 
   $$ExamsTableTableProcessedTableManager? get parentExamId {
     final $_column = $_itemColumn<int>('parent_exam_id');
@@ -17941,9 +17824,7 @@ final class $$ExamsTableTableReferences
   }
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.examsTable.groupId, db.groupsTable.id),
-      );
+      db.groupsTable.createAlias('exams_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager get groupId {
     final $_column = $_itemColumn<int>('group_id')!;
@@ -17963,10 +17844,7 @@ final class $$ExamsTableTableReferences
   _examExpectationsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.examExpectationsTable,
-        aliasName: $_aliasNameGenerator(
-          db.examsTable.id,
-          db.examExpectationsTable.examId,
-        ),
+        aliasName: 'exams_table__id__exam_expectations_table__exam_id',
       );
 
   $$ExamExpectationsTableTableProcessedTableManager
@@ -17988,10 +17866,7 @@ final class $$ExamsTableTableReferences
   _examParticipantsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.examParticipantsTable,
-        aliasName: $_aliasNameGenerator(
-          db.examsTable.id,
-          db.examParticipantsTable.examId,
-        ),
+        aliasName: 'exams_table__id__exam_participants_table__exam_id',
       );
 
   $$ExamParticipantsTableTableProcessedTableManager
@@ -18012,10 +17887,7 @@ final class $$ExamsTableTableReferences
   static MultiTypedResultKey<$ExamParticipantsTableTable, List<ExamParticipant>>
   _assignedParticipantsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.examParticipantsTable,
-    aliasName: $_aliasNameGenerator(
-      db.examsTable.id,
-      db.examParticipantsTable.assignedVariantId,
-    ),
+    aliasName: 'exams_table__id__exam_participants_table__assigned_variant_id',
   );
 
   $$ExamParticipantsTableTableProcessedTableManager get assignedParticipants {
@@ -18035,10 +17907,7 @@ final class $$ExamsTableTableReferences
   static MultiTypedResultKey<$ExamScoresTableTable, List<ExamScore>>
   _examScoresTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.examScoresTable,
-    aliasName: $_aliasNameGenerator(
-      db.examsTable.id,
-      db.examScoresTable.examId,
-    ),
+    aliasName: 'exams_table__id__exam_scores_table__exam_id',
   );
 
   $$ExamScoresTableTableProcessedTableManager get examScoresTableRefs {
@@ -18062,10 +17931,7 @@ final class $$ExamsTableTableReferences
   _gradeEntriesTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.gradeEntriesTable,
-        aliasName: $_aliasNameGenerator(
-          db.examsTable.id,
-          db.gradeEntriesTable.examId,
-        ),
+        aliasName: 'exams_table__id__grade_entries_table__exam_id',
       );
 
   $$GradeEntriesTableTableProcessedTableManager get gradeEntriesTableRefs {
@@ -18891,7 +18757,7 @@ class $$ExamsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ExamsTableTable, Exam>(table),
                   $$ExamsTableTableReferences(db, table, e),
                 ),
               )
@@ -18932,32 +18798,26 @@ class $$ExamsTableTableTableManager
                         >
                       >(state) {
                         if (parentExamId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.parentExamId,
-                                    referencedTable: $$ExamsTableTableReferences
-                                        ._parentExamIdTable(db),
-                                    referencedColumn:
-                                        $$ExamsTableTableReferences
-                                            ._parentExamIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.parentExamId,
+                            referencedTable: $$ExamsTableTableReferences
+                                ._parentExamIdTable(db),
+                            referencedColumn: $$ExamsTableTableReferences
+                                ._parentExamIdTable(db)
+                                .id,
+                          ) as T;
                         }
                         if (groupId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.groupId,
-                                    referencedTable: $$ExamsTableTableReferences
-                                        ._groupIdTable(db),
-                                    referencedColumn:
-                                        $$ExamsTableTableReferences
-                                            ._groupIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$ExamsTableTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn: $$ExamsTableTableReferences
+                                ._groupIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -18965,10 +18825,11 @@ class $$ExamsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (examExpectationsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Exam,
                           $ExamsTableTable,
-                          ExamExpectation
+                          ExamExpectation,
+                          $ExamExpectationsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExamsTableTableReferences
@@ -18979,17 +18840,16 @@ class $$ExamsTableTableTableManager
                                 table,
                                 p0,
                               ).examExpectationsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.examId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'exam_id',
                           typedResults: items,
                         ),
                       if (examParticipantsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Exam,
                           $ExamsTableTable,
-                          ExamParticipant
+                          ExamParticipant,
+                          $ExamParticipantsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExamsTableTableReferences
@@ -19000,17 +18860,16 @@ class $$ExamsTableTableTableManager
                                 table,
                                 p0,
                               ).examParticipantsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.examId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'exam_id',
                           typedResults: items,
                         ),
                       if (assignedParticipants)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Exam,
                           $ExamsTableTable,
-                          ExamParticipant
+                          ExamParticipant,
+                          $ExamParticipantsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExamsTableTableReferences
@@ -19021,17 +18880,16 @@ class $$ExamsTableTableTableManager
                                 table,
                                 p0,
                               ).assignedParticipants,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.assignedVariantId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'assigned_variant_id',
                           typedResults: items,
                         ),
                       if (examScoresTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Exam,
                           $ExamsTableTable,
-                          ExamScore
+                          ExamScore,
+                          $ExamScoresTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExamsTableTableReferences
@@ -19042,17 +18900,16 @@ class $$ExamsTableTableTableManager
                                 table,
                                 p0,
                               ).examScoresTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.examId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'exam_id',
                           typedResults: items,
                         ),
                       if (gradeEntriesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Exam,
                           $ExamsTableTable,
-                          GradeEntriesTableData
+                          GradeEntriesTableData,
+                          $GradeEntriesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExamsTableTableReferences
@@ -19063,10 +18920,8 @@ class $$ExamsTableTableTableManager
                                 table,
                                 p0,
                               ).gradeEntriesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.examId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'exam_id',
                           typedResults: items,
                         ),
                     ];
@@ -19147,10 +19002,8 @@ final class $$ExamExpectationsTableTableReferences
     super.$_typedResult,
   );
 
-  static $ExamsTableTable _examIdTable(_$AppDatabase db) =>
-      db.examsTable.createAlias(
-        $_aliasNameGenerator(db.examExpectationsTable.examId, db.examsTable.id),
-      );
+  static $ExamsTableTable _examIdTable(_$AppDatabase db) => db.examsTable
+      .createAlias('exam_expectations_table__exam_id__exams_table__id');
 
   $$ExamsTableTableProcessedTableManager get examId {
     final $_column = $_itemColumn<int>('exam_id')!;
@@ -19169,10 +19022,7 @@ final class $$ExamExpectationsTableTableReferences
   static MultiTypedResultKey<$ExamScoresTableTable, List<ExamScore>>
   _examScoresTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.examScoresTable,
-    aliasName: $_aliasNameGenerator(
-      db.examExpectationsTable.id,
-      db.examScoresTable.expectationId,
-    ),
+    aliasName: 'exam_expectations_table__id__exam_scores_table__expectation_id',
   );
 
   $$ExamScoresTableTableProcessedTableManager get examScoresTableRefs {
@@ -19614,7 +19464,9 @@ class $$ExamExpectationsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ExamExpectationsTableTable, ExamExpectation>(
+                    table,
+                  ),
                   $$ExamExpectationsTableTableReferences(db, table, e),
                 ),
               )
@@ -19643,19 +19495,17 @@ class $$ExamExpectationsTableTableTableManager
                         >
                       >(state) {
                         if (examId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.examId,
-                                    referencedTable:
-                                        $$ExamExpectationsTableTableReferences
-                                            ._examIdTable(db),
-                                    referencedColumn:
-                                        $$ExamExpectationsTableTableReferences
-                                            ._examIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.examId,
+                            referencedTable:
+                                $$ExamExpectationsTableTableReferences
+                                    ._examIdTable(db),
+                            referencedColumn:
+                                $$ExamExpectationsTableTableReferences
+                                    ._examIdTable(db)
+                                    .id,
+                          ) as T;
                         }
 
                         return state;
@@ -19663,10 +19513,11 @@ class $$ExamExpectationsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (examScoresTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ExamExpectation,
                           $ExamExpectationsTableTable,
-                          ExamScore
+                          ExamScore,
+                          $ExamScoresTableTable
                         >(
                           currentTable: table,
                           referencedTable:
@@ -19678,10 +19529,8 @@ class $$ExamExpectationsTableTableTableManager
                                 table,
                                 p0,
                               ).examScoresTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.expectationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'expectation_id',
                           typedResults: items,
                         ),
                     ];
@@ -19748,10 +19597,8 @@ final class $$ExamParticipantsTableTableReferences
     super.$_typedResult,
   );
 
-  static $ExamsTableTable _examIdTable(_$AppDatabase db) =>
-      db.examsTable.createAlias(
-        $_aliasNameGenerator(db.examParticipantsTable.examId, db.examsTable.id),
-      );
+  static $ExamsTableTable _examIdTable(_$AppDatabase db) => db.examsTable
+      .createAlias('exam_participants_table__exam_id__exams_table__id');
 
   $$ExamsTableTableProcessedTableManager get examId {
     final $_column = $_itemColumn<int>('exam_id')!;
@@ -19767,13 +19614,9 @@ final class $$ExamParticipantsTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.examParticipantsTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('exam_participants_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -19791,10 +19634,7 @@ final class $$ExamParticipantsTableTableReferences
 
   static $ExamsTableTable _assignedVariantIdTable(_$AppDatabase db) =>
       db.examsTable.createAlias(
-        $_aliasNameGenerator(
-          db.examParticipantsTable.assignedVariantId,
-          db.examsTable.id,
-        ),
+        'exam_participants_table__assigned_variant_id__exams_table__id',
       );
 
   $$ExamsTableTableProcessedTableManager? get assignedVariantId {
@@ -20255,7 +20095,9 @@ class $$ExamParticipantsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ExamParticipantsTableTable, ExamParticipant>(
+                    table,
+                  ),
                   $$ExamParticipantsTableTableReferences(db, table, e),
                 ),
               )
@@ -20282,49 +20124,43 @@ class $$ExamParticipantsTableTableTableManager
                         >
                       >(state) {
                         if (examId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.examId,
-                                    referencedTable:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._examIdTable(db),
-                                    referencedColumn:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._examIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.examId,
+                            referencedTable:
+                                $$ExamParticipantsTableTableReferences
+                                    ._examIdTable(db),
+                            referencedColumn:
+                                $$ExamParticipantsTableTableReferences
+                                    ._examIdTable(db)
+                                    .id,
+                          ) as T;
                         }
                         if (studentId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.studentId,
-                                    referencedTable:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._studentIdTable(db),
-                                    referencedColumn:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._studentIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.studentId,
+                            referencedTable:
+                                $$ExamParticipantsTableTableReferences
+                                    ._studentIdTable(db),
+                            referencedColumn:
+                                $$ExamParticipantsTableTableReferences
+                                    ._studentIdTable(db)
+                                    .id,
+                          ) as T;
                         }
                         if (assignedVariantId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.assignedVariantId,
-                                    referencedTable:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._assignedVariantIdTable(db),
-                                    referencedColumn:
-                                        $$ExamParticipantsTableTableReferences
-                                            ._assignedVariantIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.assignedVariantId,
+                            referencedTable:
+                                $$ExamParticipantsTableTableReferences
+                                    ._assignedVariantIdTable(db),
+                            referencedColumn:
+                                $$ExamParticipantsTableTableReferences
+                                    ._assignedVariantIdTable(db)
+                                    .id,
+                          ) as T;
                         }
 
                         return state;
@@ -20386,9 +20222,7 @@ final class $$ExamScoresTableTableReferences
   );
 
   static $ExamsTableTable _examIdTable(_$AppDatabase db) =>
-      db.examsTable.createAlias(
-        $_aliasNameGenerator(db.examScoresTable.examId, db.examsTable.id),
-      );
+      db.examsTable.createAlias('exam_scores_table__exam_id__exams_table__id');
 
   $$ExamsTableTableProcessedTableManager get examId {
     final $_column = $_itemColumn<int>('exam_id')!;
@@ -20406,10 +20240,7 @@ final class $$ExamScoresTableTableReferences
 
   static $ExamExpectationsTableTable _expectationIdTable(_$AppDatabase db) =>
       db.examExpectationsTable.createAlias(
-        $_aliasNameGenerator(
-          db.examScoresTable.expectationId,
-          db.examExpectationsTable.id,
-        ),
+        'exam_scores_table__expectation_id__exam_expectations_table__id',
       );
 
   $$ExamExpectationsTableTableProcessedTableManager get expectationId {
@@ -20426,10 +20257,9 @@ final class $$ExamScoresTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(db.examScoresTable.studentId, db.studentsTable.id),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('exam_scores_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -20809,7 +20639,7 @@ class $$ExamScoresTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ExamScoresTableTable, ExamScore>(table),
                   $$ExamScoresTableTableReferences(db, table, e),
                 ),
               )
@@ -20836,49 +20666,37 @@ class $$ExamScoresTableTableTableManager
                         >
                       >(state) {
                         if (examId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.examId,
-                                    referencedTable:
-                                        $$ExamScoresTableTableReferences
-                                            ._examIdTable(db),
-                                    referencedColumn:
-                                        $$ExamScoresTableTableReferences
-                                            ._examIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.examId,
+                            referencedTable: $$ExamScoresTableTableReferences
+                                ._examIdTable(db),
+                            referencedColumn: $$ExamScoresTableTableReferences
+                                ._examIdTable(db)
+                                .id,
+                          ) as T;
                         }
                         if (expectationId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.expectationId,
-                                    referencedTable:
-                                        $$ExamScoresTableTableReferences
-                                            ._expectationIdTable(db),
-                                    referencedColumn:
-                                        $$ExamScoresTableTableReferences
-                                            ._expectationIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.expectationId,
+                            referencedTable: $$ExamScoresTableTableReferences
+                                ._expectationIdTable(db),
+                            referencedColumn: $$ExamScoresTableTableReferences
+                                ._expectationIdTable(db)
+                                .id,
+                          ) as T;
                         }
                         if (studentId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.studentId,
-                                    referencedTable:
-                                        $$ExamScoresTableTableReferences
-                                            ._studentIdTable(db),
-                                    referencedColumn:
-                                        $$ExamScoresTableTableReferences
-                                            ._studentIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.studentId,
+                            referencedTable: $$ExamScoresTableTableReferences
+                                ._studentIdTable(db),
+                            referencedColumn: $$ExamScoresTableTableReferences
+                                ._studentIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -20940,13 +20758,9 @@ final class $$StudentRelationsTableTableReferences
     super.$_typedResult,
   );
 
-  static $StudentsTableTable _studentAIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.studentRelationsTable.studentAId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentAIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('student_relations_table__student_a_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentAId {
     final $_column = $_itemColumn<int>('student_a_id')!;
@@ -20962,13 +20776,9 @@ final class $$StudentRelationsTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentBIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.studentRelationsTable.studentBId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentBIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('student_relations_table__student_b_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentBId {
     final $_column = $_itemColumn<int>('student_b_id')!;
@@ -21296,7 +21106,9 @@ class $$StudentRelationsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StudentRelationsTableTable, StudentRelation>(
+                    table,
+                  ),
                   $$StudentRelationsTableTableReferences(db, table, e),
                 ),
               )
@@ -21322,34 +21134,26 @@ class $$StudentRelationsTableTableTableManager
                     >
                   >(state) {
                     if (studentAId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentAId,
-                                referencedTable:
-                                    $$StudentRelationsTableTableReferences
-                                        ._studentAIdTable(db),
-                                referencedColumn:
-                                    $$StudentRelationsTableTableReferences
-                                        ._studentAIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentAId,
+                        referencedTable: $$StudentRelationsTableTableReferences
+                            ._studentAIdTable(db),
+                        referencedColumn: $$StudentRelationsTableTableReferences
+                            ._studentAIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (studentBId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentBId,
-                                referencedTable:
-                                    $$StudentRelationsTableTableReferences
-                                        ._studentBIdTable(db),
-                                referencedColumn:
-                                    $$StudentRelationsTableTableReferences
-                                        ._studentBIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentBId,
+                        referencedTable: $$StudentRelationsTableTableReferences
+                            ._studentBIdTable(db),
+                        referencedColumn: $$StudentRelationsTableTableReferences
+                            ._studentBIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -21417,13 +21221,9 @@ final class $$GradeEntriesTableTableReferences
     super.$_typedResult,
   );
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.gradeEntriesTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('grade_entries_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -21439,10 +21239,8 @@ final class $$GradeEntriesTableTableReferences
     );
   }
 
-  static $ExamsTableTable _examIdTable(_$AppDatabase db) =>
-      db.examsTable.createAlias(
-        $_aliasNameGenerator(db.gradeEntriesTable.examId, db.examsTable.id),
-      );
+  static $ExamsTableTable _examIdTable(_$AppDatabase db) => db.examsTable
+      .createAlias('grade_entries_table__exam_id__exams_table__id');
 
   $$ExamsTableTableProcessedTableManager? get examId {
     final $_column = $_itemColumn<int>('exam_id');
@@ -21819,7 +21617,9 @@ class $$GradeEntriesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$GradeEntriesTableTable, GradeEntriesTableData>(
+                    table,
+                  ),
                   $$GradeEntriesTableTableReferences(db, table, e),
                 ),
               )
@@ -21845,34 +21645,26 @@ class $$GradeEntriesTableTableTableManager
                     >
                   >(state) {
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$GradeEntriesTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$GradeEntriesTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$GradeEntriesTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$GradeEntriesTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (examId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.examId,
-                                referencedTable:
-                                    $$GradeEntriesTableTableReferences
-                                        ._examIdTable(db),
-                                referencedColumn:
-                                    $$GradeEntriesTableTableReferences
-                                        ._examIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.examId,
+                        referencedTable: $$GradeEntriesTableTableReferences
+                            ._examIdTable(db),
+                        referencedColumn: $$GradeEntriesTableTableReferences
+                            ._examIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -21934,13 +21726,9 @@ final class $$MaterialLogsTableTableReferences
     super.$_typedResult,
   );
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.materialLogsTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('material_logs_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -22208,7 +21996,9 @@ class $$MaterialLogsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MaterialLogsTableTable, MaterialLogsTableData>(
+                    table,
+                  ),
                   $$MaterialLogsTableTableReferences(db, table, e),
                 ),
               )
@@ -22234,19 +22024,15 @@ class $$MaterialLogsTableTableTableManager
                     >
                   >(state) {
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$MaterialLogsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$MaterialLogsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$MaterialLogsTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$MaterialLogsTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -22308,13 +22094,9 @@ final class $$HomeworkLogsTableTableReferences
     super.$_typedResult,
   );
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.homeworkLogsTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('homework_logs_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -22582,7 +22364,9 @@ class $$HomeworkLogsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$HomeworkLogsTableTable, HomeworkLogsTableData>(
+                    table,
+                  ),
                   $$HomeworkLogsTableTableReferences(db, table, e),
                 ),
               )
@@ -22608,19 +22392,15 @@ class $$HomeworkLogsTableTableTableManager
                     >
                   >(state) {
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$HomeworkLogsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$HomeworkLogsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$HomeworkLogsTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$HomeworkLogsTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -22684,10 +22464,8 @@ final class $$LessonSlotsTableTableReferences
     super.$_typedResult,
   );
 
-  static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.lessonSlotsTable.groupId, db.groupsTable.id),
-      );
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) => db.groupsTable
+      .createAlias('lesson_slots_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager get groupId {
     final $_column = $_itemColumn<int>('group_id')!;
@@ -22969,7 +22747,9 @@ class $$LessonSlotsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$LessonSlotsTableTable, LessonSlotsTableData>(
+                    table,
+                  ),
                   $$LessonSlotsTableTableReferences(db, table, e),
                 ),
               )
@@ -22995,19 +22775,15 @@ class $$LessonSlotsTableTableTableManager
                     >
                   >(state) {
                     if (groupId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.groupId,
-                                referencedTable:
-                                    $$LessonSlotsTableTableReferences
-                                        ._groupIdTable(db),
-                                referencedColumn:
-                                    $$LessonSlotsTableTableReferences
-                                        ._groupIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$LessonSlotsTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$LessonSlotsTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -23035,35 +22811,31 @@ typedef $$LessonSlotsTableTableProcessedTableManager =
       LessonSlotsTableData,
       PrefetchHooks Function({bool groupId})
     >;
-typedef $$ListsTableTableCreateCompanionBuilder =
-    ListsTableCompanion Function({
-      Value<int> id,
-      Value<int?> groupId,
-      required String name,
-      Value<DateTime> createdAt,
-      Value<DateTime?> archivedAt,
-      Value<DateTime?> touchedAt,
-      Value<DateTime> updatedAt,
-    });
-typedef $$ListsTableTableUpdateCompanionBuilder =
-    ListsTableCompanion Function({
-      Value<int> id,
-      Value<int?> groupId,
-      Value<String> name,
-      Value<DateTime> createdAt,
-      Value<DateTime?> archivedAt,
-      Value<DateTime?> touchedAt,
-      Value<DateTime> updatedAt,
-    });
+typedef $$ListsTableTableCreateCompanionBuilder = ListsTableCompanion Function({
+  Value<int> id,
+  Value<int?> groupId,
+  required String name,
+  Value<DateTime> createdAt,
+  Value<DateTime?> archivedAt,
+  Value<DateTime?> touchedAt,
+  Value<DateTime> updatedAt,
+});
+typedef $$ListsTableTableUpdateCompanionBuilder = ListsTableCompanion Function({
+  Value<int> id,
+  Value<int?> groupId,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<DateTime?> archivedAt,
+  Value<DateTime?> touchedAt,
+  Value<DateTime> updatedAt,
+});
 
 final class $$ListsTableTableReferences
     extends BaseReferences<_$AppDatabase, $ListsTableTable, Checklist> {
   $$ListsTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.listsTable.groupId, db.groupsTable.id),
-      );
+      db.groupsTable.createAlias('lists_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager? get groupId {
     final $_column = $_itemColumn<int>('group_id');
@@ -23082,7 +22854,7 @@ final class $$ListsTableTableReferences
   static MultiTypedResultKey<$ListItemsTableTable, List<ChecklistItem>>
   _listItemsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.listItemsTable,
-    aliasName: $_aliasNameGenerator(db.listsTable.id, db.listItemsTable.listId),
+    aliasName: 'lists_table__id__list_items_table__list_id',
   );
 
   $$ListItemsTableTableProcessedTableManager get listItemsTableRefs {
@@ -23392,7 +23164,7 @@ class $$ListsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ListsTableTable, Checklist>(table),
                   $$ListsTableTableReferences(db, table, e),
                 ),
               )
@@ -23421,18 +23193,15 @@ class $$ListsTableTableTableManager
                         >
                       >(state) {
                         if (groupId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.groupId,
-                                    referencedTable: $$ListsTableTableReferences
-                                        ._groupIdTable(db),
-                                    referencedColumn:
-                                        $$ListsTableTableReferences
-                                            ._groupIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$ListsTableTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn: $$ListsTableTableReferences
+                                ._groupIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -23440,10 +23209,11 @@ class $$ListsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (listItemsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Checklist,
                           $ListsTableTable,
-                          ChecklistItem
+                          ChecklistItem,
+                          $ListItemsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$ListsTableTableReferences
@@ -23454,10 +23224,8 @@ class $$ListsTableTableTableManager
                                 table,
                                 p0,
                               ).listItemsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.listId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'list_id',
                           typedResults: items,
                         ),
                     ];
@@ -23514,9 +23282,7 @@ final class $$ListItemsTableTableReferences
   );
 
   static $ListsTableTable _listIdTable(_$AppDatabase db) =>
-      db.listsTable.createAlias(
-        $_aliasNameGenerator(db.listItemsTable.listId, db.listsTable.id),
-      );
+      db.listsTable.createAlias('list_items_table__list_id__lists_table__id');
 
   $$ListsTableTableProcessedTableManager get listId {
     final $_column = $_itemColumn<int>('list_id')!;
@@ -23532,10 +23298,9 @@ final class $$ListItemsTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(db.listItemsTable.studentId, db.studentsTable.id),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('list_items_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager? get studentId {
     final $_column = $_itemColumn<int>('student_id');
@@ -23871,7 +23636,7 @@ class $$ListItemsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ListItemsTableTable, ChecklistItem>(table),
                   $$ListItemsTableTableReferences(db, table, e),
                 ),
               )
@@ -23897,32 +23662,26 @@ class $$ListItemsTableTableTableManager
                     >
                   >(state) {
                     if (listId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.listId,
-                                referencedTable: $$ListItemsTableTableReferences
-                                    ._listIdTable(db),
-                                referencedColumn:
-                                    $$ListItemsTableTableReferences
-                                        ._listIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.listId,
+                        referencedTable: $$ListItemsTableTableReferences
+                            ._listIdTable(db),
+                        referencedColumn: $$ListItemsTableTableReferences
+                            ._listIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable: $$ListItemsTableTableReferences
-                                    ._studentIdTable(db),
-                                referencedColumn:
-                                    $$ListItemsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$ListItemsTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$ListItemsTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -23950,43 +23709,39 @@ typedef $$ListItemsTableTableProcessedTableManager =
       ChecklistItem,
       PrefetchHooks Function({bool listId, bool studentId})
     >;
-typedef $$NotesTableTableCreateCompanionBuilder =
-    NotesTableCompanion Function({
-      Value<int> id,
-      required String body,
-      Value<int?> groupId,
-      Value<int?> studentId,
-      Value<String?> studentIdsJson,
-      Value<bool> isTodo,
-      Value<bool> todoDone,
-      Value<DateTime?> todoDoneAt,
-      Value<DateTime> createdAt,
-      Value<DateTime?> archivedAt,
-      Value<DateTime> updatedAt,
-    });
-typedef $$NotesTableTableUpdateCompanionBuilder =
-    NotesTableCompanion Function({
-      Value<int> id,
-      Value<String> body,
-      Value<int?> groupId,
-      Value<int?> studentId,
-      Value<String?> studentIdsJson,
-      Value<bool> isTodo,
-      Value<bool> todoDone,
-      Value<DateTime?> todoDoneAt,
-      Value<DateTime> createdAt,
-      Value<DateTime?> archivedAt,
-      Value<DateTime> updatedAt,
-    });
+typedef $$NotesTableTableCreateCompanionBuilder = NotesTableCompanion Function({
+  Value<int> id,
+  required String body,
+  Value<int?> groupId,
+  Value<int?> studentId,
+  Value<String?> studentIdsJson,
+  Value<bool> isTodo,
+  Value<bool> todoDone,
+  Value<DateTime?> todoDoneAt,
+  Value<DateTime> createdAt,
+  Value<DateTime?> archivedAt,
+  Value<DateTime> updatedAt,
+});
+typedef $$NotesTableTableUpdateCompanionBuilder = NotesTableCompanion Function({
+  Value<int> id,
+  Value<String> body,
+  Value<int?> groupId,
+  Value<int?> studentId,
+  Value<String?> studentIdsJson,
+  Value<bool> isTodo,
+  Value<bool> todoDone,
+  Value<DateTime?> todoDoneAt,
+  Value<DateTime> createdAt,
+  Value<DateTime?> archivedAt,
+  Value<DateTime> updatedAt,
+});
 
 final class $$NotesTableTableReferences
     extends BaseReferences<_$AppDatabase, $NotesTableTable, TeacherNote> {
   $$NotesTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.notesTable.groupId, db.groupsTable.id),
-      );
+      db.groupsTable.createAlias('notes_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager? get groupId {
     final $_column = $_itemColumn<int>('group_id');
@@ -24002,10 +23757,9 @@ final class $$NotesTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(db.notesTable.studentId, db.studentsTable.id),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('notes_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager? get studentId {
     final $_column = $_itemColumn<int>('student_id');
@@ -24394,7 +24148,7 @@ class $$NotesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$NotesTableTable, TeacherNote>(table),
                   $$NotesTableTableReferences(db, table, e),
                 ),
               )
@@ -24420,30 +24174,26 @@ class $$NotesTableTableTableManager
                     >
                   >(state) {
                     if (groupId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.groupId,
-                                referencedTable: $$NotesTableTableReferences
-                                    ._groupIdTable(db),
-                                referencedColumn: $$NotesTableTableReferences
-                                    ._groupIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$NotesTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$NotesTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable: $$NotesTableTableReferences
-                                    ._studentIdTable(db),
-                                referencedColumn: $$NotesTableTableReferences
-                                    ._studentIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$NotesTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$NotesTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -24501,10 +24251,8 @@ final class $$SeatingPlansTableTableReferences
     super.$_typedResult,
   );
 
-  static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.seatingPlansTable.groupId, db.groupsTable.id),
-      );
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) => db.groupsTable
+      .createAlias('seating_plans_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager get groupId {
     final $_column = $_itemColumn<int>('group_id')!;
@@ -24527,10 +24275,7 @@ final class $$SeatingPlansTableTableReferences
   _seatingPlanPositionsTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.seatingPlanPositionsTable,
-        aliasName: $_aliasNameGenerator(
-          db.seatingPlansTable.id,
-          db.seatingPlanPositionsTable.seatingPlanId,
-        ),
+        aliasName: 'seating_plans_table__id__seating_plan_positions_table__seating_plan_id',
       );
 
   $$SeatingPlanPositionsTableTableProcessedTableManager
@@ -24853,7 +24598,7 @@ class $$SeatingPlansTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SeatingPlansTableTable, SeatingPlan>(table),
                   $$SeatingPlansTableTableReferences(db, table, e),
                 ),
               )
@@ -24883,19 +24628,15 @@ class $$SeatingPlansTableTableTableManager
                         >
                       >(state) {
                         if (groupId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.groupId,
-                                    referencedTable:
-                                        $$SeatingPlansTableTableReferences
-                                            ._groupIdTable(db),
-                                    referencedColumn:
-                                        $$SeatingPlansTableTableReferences
-                                            ._groupIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$SeatingPlansTableTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn: $$SeatingPlansTableTableReferences
+                                ._groupIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -24903,10 +24644,11 @@ class $$SeatingPlansTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (seatingPlanPositionsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SeatingPlan,
                           $SeatingPlansTableTable,
-                          SeatingPlanPosition
+                          SeatingPlanPosition,
+                          $SeatingPlanPositionsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$SeatingPlansTableTableReferences
@@ -24917,10 +24659,8 @@ class $$SeatingPlansTableTableTableManager
                                 table,
                                 p0,
                               ).seatingPlanPositionsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.seatingPlanId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'seating_plan_id',
                           typedResults: items,
                         ),
                     ];
@@ -24977,13 +24717,11 @@ final class $$SeatingPlanPositionsTableTableReferences
     super.$_typedResult,
   );
 
-  static $SeatingPlansTableTable _seatingPlanIdTable(_$AppDatabase db) =>
-      db.seatingPlansTable.createAlias(
-        $_aliasNameGenerator(
-          db.seatingPlanPositionsTable.seatingPlanId,
-          db.seatingPlansTable.id,
-        ),
-      );
+  static $SeatingPlansTableTable _seatingPlanIdTable(
+    _$AppDatabase db,
+  ) => db.seatingPlansTable.createAlias(
+    'seating_plan_positions_table__seating_plan_id__seating_plans_table__id',
+  );
 
   $$SeatingPlansTableTableProcessedTableManager get seatingPlanId {
     final $_column = $_itemColumn<int>('seating_plan_id')!;
@@ -25001,10 +24739,7 @@ final class $$SeatingPlanPositionsTableTableReferences
 
   static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
       db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.seatingPlanPositionsTable.studentId,
-          db.studentsTable.id,
-        ),
+        'seating_plan_positions_table__student_id__students_table__id',
       );
 
   $$StudentsTableTableProcessedTableManager get studentId {
@@ -25315,7 +25050,10 @@ class $$SeatingPlanPositionsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $SeatingPlanPositionsTableTable,
+                    SeatingPlanPosition
+                  >(table),
                   $$SeatingPlanPositionsTableTableReferences(db, table, e),
                 ),
               )
@@ -25341,34 +25079,30 @@ class $$SeatingPlanPositionsTableTableTableManager
                     >
                   >(state) {
                     if (seatingPlanId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.seatingPlanId,
-                                referencedTable:
-                                    $$SeatingPlanPositionsTableTableReferences
-                                        ._seatingPlanIdTable(db),
-                                referencedColumn:
-                                    $$SeatingPlanPositionsTableTableReferences
-                                        ._seatingPlanIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.seatingPlanId,
+                        referencedTable:
+                            $$SeatingPlanPositionsTableTableReferences
+                                ._seatingPlanIdTable(db),
+                        referencedColumn:
+                            $$SeatingPlanPositionsTableTableReferences
+                                ._seatingPlanIdTable(db)
+                                .id,
+                      ) as T;
                     }
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$SeatingPlanPositionsTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$SeatingPlanPositionsTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable:
+                            $$SeatingPlanPositionsTableTableReferences
+                                ._studentIdTable(db),
+                        referencedColumn:
+                            $$SeatingPlanPositionsTableTableReferences
+                                ._studentIdTable(db)
+                                .id,
+                      ) as T;
                     }
 
                     return state;
@@ -25435,9 +25169,7 @@ final class $$SessionsTableTableReferences
   );
 
   static $GroupsTableTable _groupIdTable(_$AppDatabase db) =>
-      db.groupsTable.createAlias(
-        $_aliasNameGenerator(db.sessionsTable.groupId, db.groupsTable.id),
-      );
+      db.groupsTable.createAlias('sessions_table__group_id__groups_table__id');
 
   $$GroupsTableTableProcessedTableManager get groupId {
     final $_column = $_itemColumn<int>('group_id')!;
@@ -25772,7 +25504,7 @@ class $$SessionsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SessionsTableTable, SessionsTableData>(table),
                   $$SessionsTableTableReferences(db, table, e),
                 ),
               )
@@ -25798,17 +25530,15 @@ class $$SessionsTableTableTableManager
                     >
                   >(state) {
                     if (groupId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.groupId,
-                                referencedTable: $$SessionsTableTableReferences
-                                    ._groupIdTable(db),
-                                referencedColumn: $$SessionsTableTableReferences
-                                    ._groupIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$SessionsTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$SessionsTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -25870,13 +25600,9 @@ final class $$TimeframesTableTableReferences
     super.$_typedResult,
   );
 
-  static $SchoolYearsTableTable _schoolYearIdTable(_$AppDatabase db) =>
-      db.schoolYearsTable.createAlias(
-        $_aliasNameGenerator(
-          db.timeframesTable.schoolYearId,
-          db.schoolYearsTable.id,
-        ),
-      );
+  static $SchoolYearsTableTable _schoolYearIdTable(_$AppDatabase db) => db
+      .schoolYearsTable
+      .createAlias('timeframes_table__school_year_id__school_years_table__id');
 
   $$SchoolYearsTableTableProcessedTableManager get schoolYearId {
     final $_column = $_itemColumn<int>('school_year_id')!;
@@ -25899,10 +25625,7 @@ final class $$TimeframesTableTableReferences
   _timeframeGradesTableRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.timeframeGradesTable,
-        aliasName: $_aliasNameGenerator(
-          db.timeframesTable.id,
-          db.timeframeGradesTable.timeframeId,
-        ),
+        aliasName: 'timeframes_table__id__timeframe_grades_table__timeframe_id',
       );
 
   $$TimeframeGradesTableTableProcessedTableManager
@@ -26219,7 +25942,9 @@ class $$TimeframesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TimeframesTableTable, TimeframesTableData>(
+                    table,
+                  ),
                   $$TimeframesTableTableReferences(db, table, e),
                 ),
               )
@@ -26248,19 +25973,15 @@ class $$TimeframesTableTableTableManager
                         >
                       >(state) {
                         if (schoolYearId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.schoolYearId,
-                                    referencedTable:
-                                        $$TimeframesTableTableReferences
-                                            ._schoolYearIdTable(db),
-                                    referencedColumn:
-                                        $$TimeframesTableTableReferences
-                                            ._schoolYearIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.schoolYearId,
+                            referencedTable: $$TimeframesTableTableReferences
+                                ._schoolYearIdTable(db),
+                            referencedColumn: $$TimeframesTableTableReferences
+                                ._schoolYearIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -26268,10 +25989,11 @@ class $$TimeframesTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (timeframeGradesTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           TimeframesTableData,
                           $TimeframesTableTable,
-                          TimeframeGradesTableData
+                          TimeframeGradesTableData,
+                          $TimeframeGradesTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$TimeframesTableTableReferences
@@ -26282,10 +26004,8 @@ class $$TimeframesTableTableTableManager
                                 table,
                                 p0,
                               ).timeframeGradesTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.timeframeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'timeframe_id',
                           typedResults: items,
                         ),
                     ];
@@ -26342,10 +26062,7 @@ final class $$TimeframeGradesTableTableReferences
 
   static $TimeframesTableTable _timeframeIdTable(_$AppDatabase db) =>
       db.timeframesTable.createAlias(
-        $_aliasNameGenerator(
-          db.timeframeGradesTable.timeframeId,
-          db.timeframesTable.id,
-        ),
+        'timeframe_grades_table__timeframe_id__timeframes_table__id',
       );
 
   $$TimeframesTableTableProcessedTableManager get timeframeId {
@@ -26362,13 +26079,9 @@ final class $$TimeframeGradesTableTableReferences
     );
   }
 
-  static $StudentsTableTable _studentIdTable(_$AppDatabase db) =>
-      db.studentsTable.createAlias(
-        $_aliasNameGenerator(
-          db.timeframeGradesTable.studentId,
-          db.studentsTable.id,
-        ),
-      );
+  static $StudentsTableTable _studentIdTable(_$AppDatabase db) => db
+      .studentsTable
+      .createAlias('timeframe_grades_table__student_id__students_table__id');
 
   $$StudentsTableTableProcessedTableManager get studentId {
     final $_column = $_itemColumn<int>('student_id')!;
@@ -26657,7 +26370,10 @@ class $$TimeframeGradesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $TimeframeGradesTableTable,
+                    TimeframeGradesTableData
+                  >(table),
                   $$TimeframeGradesTableTableReferences(db, table, e),
                 ),
               )
@@ -26683,34 +26399,26 @@ class $$TimeframeGradesTableTableTableManager
                     >
                   >(state) {
                     if (timeframeId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.timeframeId,
-                                referencedTable:
-                                    $$TimeframeGradesTableTableReferences
-                                        ._timeframeIdTable(db),
-                                referencedColumn:
-                                    $$TimeframeGradesTableTableReferences
-                                        ._timeframeIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.timeframeId,
+                        referencedTable: $$TimeframeGradesTableTableReferences
+                            ._timeframeIdTable(db),
+                        referencedColumn: $$TimeframeGradesTableTableReferences
+                            ._timeframeIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (studentId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.studentId,
-                                referencedTable:
-                                    $$TimeframeGradesTableTableReferences
-                                        ._studentIdTable(db),
-                                referencedColumn:
-                                    $$TimeframeGradesTableTableReferences
-                                        ._studentIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studentId,
+                        referencedTable: $$TimeframeGradesTableTableReferences
+                            ._studentIdTable(db),
+                        referencedColumn: $$TimeframeGradesTableTableReferences
+                            ._studentIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
