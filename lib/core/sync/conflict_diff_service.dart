@@ -77,7 +77,7 @@ class ConflictDiffTableSummary {
 /// user sees on the conflict screen.
 class ConflictDiffService {
   ConflictDiffService({KeyService? keyService})
-      : _keyService = keyService ?? KeyService();
+    : _keyService = keyService ?? KeyService();
 
   final KeyService _keyService;
 
@@ -166,7 +166,10 @@ class ConflictDiffService {
     final dbFile = File('${directory.path}/data.db');
     return openLibraryDatabaseFile(
       dbFile.path,
-      databaseKey: await _databaseKeyFor(dbFile: dbFile, passphrase: passphrase),
+      databaseKey: await _databaseKeyFor(
+        dbFile: dbFile,
+        passphrase: passphrase,
+      ),
     );
   }
 
@@ -214,10 +217,7 @@ class ConflictDiffService {
       var sOnly = 0;
       var both = 0;
 
-      final allIds = <int>{
-        ...thisRows.keys,
-        ...serverRows.keys,
-      };
+      final allIds = <int>{...thisRows.keys, ...serverRows.keys};
 
       for (final id in allIds) {
         final thisRow = thisRows[id];
@@ -242,13 +242,15 @@ class ConflictDiffService {
       }
 
       if (tOnly > 0 || sOnly > 0 || both > 0) {
-        tableSummaries.add(ConflictDiffTableSummary(
-          tableName: tableName,
-          displayNameKey: displayNameKey,
-          onlyOnThisDevice: tOnly,
-          onlyOnServer: sOnly,
-          changedOnBoth: both,
-        ));
+        tableSummaries.add(
+          ConflictDiffTableSummary(
+            tableName: tableName,
+            displayNameKey: displayNameKey,
+            onlyOnThisDevice: tOnly,
+            onlyOnServer: sOnly,
+            changedOnBoth: both,
+          ),
+        );
       }
     }
 
@@ -284,10 +286,7 @@ class ConflictDiffService {
 
   List<String> _columnsFor(sqlite3.Database db, String tableName) {
     final result = db.select("PRAGMA table_info('$tableName')");
-    return [
-      for (final row in result)
-        row['name'] as String,
-    ];
+    return [for (final row in result) row['name'] as String];
   }
 
   Map<int, Map<String, dynamic>> _loadRows(

@@ -66,7 +66,13 @@ void main() {
         period(id: 2, start: DateTime(2026, 9, 1, 9), klasseIds: [12]),
       ];
 
-      expect(selectRosterPeriods(periods, link: const WebUntisGroupLink.klasse(11)).map((p) => p.id), [1]);
+      expect(
+        selectRosterPeriods(
+          periods,
+          link: const WebUntisGroupLink.klasse(11),
+        ).map((p) => p.id),
+        [1],
+      );
     });
 
     test('prefers lessons held for this class alone', () {
@@ -77,7 +83,13 @@ void main() {
         period(id: 2, start: DateTime(2026, 9, 1, 8), klasseIds: [11]),
       ];
 
-      expect(selectRosterPeriods(periods, link: const WebUntisGroupLink.klasse(11)).map((p) => p.id), [2]);
+      expect(
+        selectRosterPeriods(
+          periods,
+          link: const WebUntisGroupLink.klasse(11),
+        ).map((p) => p.id),
+        [2],
+      );
     });
 
     test('falls back to shared lessons when there are no exclusive ones', () {
@@ -85,7 +97,13 @@ void main() {
         period(id: 1, start: DateTime(2026, 9, 3, 8), klasseIds: [11, 12]),
       ];
 
-      expect(selectRosterPeriods(periods, link: const WebUntisGroupLink.klasse(11)).map((p) => p.id), [1]);
+      expect(
+        selectRosterPeriods(
+          periods,
+          link: const WebUntisGroupLink.klasse(11),
+        ).map((p) => p.id),
+        [1],
+      );
     });
 
     test('takes the most recent lessons up to the limit', () {
@@ -95,13 +113,20 @@ void main() {
       ];
 
       expect(
-        selectRosterPeriods(periods, link: const WebUntisGroupLink.klasse(11), limit: 3).map((p) => p.id),
+        selectRosterPeriods(
+          periods,
+          link: const WebUntisGroupLink.klasse(11),
+          limit: 3,
+        ).map((p) => p.id),
         [5, 4, 3],
       );
     });
 
     test('returns nothing when the class has no lessons', () {
-      expect(selectRosterPeriods(const [], link: const WebUntisGroupLink.klasse(11)), isEmpty);
+      expect(
+        selectRosterPeriods(const [], link: const WebUntisGroupLink.klasse(11)),
+        isEmpty,
+      );
     });
   });
 

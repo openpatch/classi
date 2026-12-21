@@ -218,9 +218,9 @@ class WebUntisApi {
     if (timetable is! Map) {
       return const [];
     }
-    return readList(
-      Map<String, dynamic>.from(timetable)['periods'],
-    ).map(WebUntisPeriod.fromJson).toList(growable: false);
+    return readList(Map<String, dynamic>.from(timetable)['periods'])
+        .map(WebUntisPeriod.fromJson)
+        .toList(growable: false);
   }
 
   /// Class register data for the given lessons: who is enrolled and who was

@@ -108,35 +108,32 @@ void main() {
     expect(csv, contains('1,3,elective,,4,task,0,0,0,,\r\n'));
     expect(csv, contains('2,1,regular,,10,task,1,7,10,70.0000,30.0000\r\n'));
   });
-  test(
-    'response numbers link items while blank, zero and provisional scores remain distinct',
-    () {
-      final csv = ExamCsv(
-        papers,
-        roster,
-        paperId: 9100,
-      ).encode(ExamCsvFormat.responses);
-      final rows = csv
-          .trim()
-          .split('\r\n')
-          .skip(1)
-          .map((line) => line.split(','))
-          .toList();
-      expect(rows, hasLength(8));
-      expect(rows.map((r) => r[5]).toSet(), {'1', '2'});
-      final complete = rows.where((r) => r.last == '1').toList();
-      expect(complete.map((r) => r[6]), ['0', '1.5', '3', '']);
-      expect(complete.map((r) => r[5]).toSet(), hasLength(1));
-      expect(complete.every((r) => r[7] == '4.5' && r[8] == '9'), isTrue);
-      final partial = rows.where((r) => r.last == '0');
-      expect(partial.map((r) => r[6]), ['2', '', '', '']);
-      expect(partial.every((r) => r[7].isEmpty), isTrue);
-      expect(
-        ExamCsv(papers, roster, paperId: 9101).encode(ExamCsvFormat.responses),
-        endsWith('2,1,regular,1,10,1,7,7,10,1\r\n'),
-      );
-    },
-  );
+  test('response numbers link items while blank, zero and provisional scores remain distinct', () {
+    final csv = ExamCsv(
+      papers,
+      roster,
+      paperId: 9100,
+    ).encode(ExamCsvFormat.responses);
+    final rows = csv
+        .trim()
+        .split('\r\n')
+        .skip(1)
+        .map((line) => line.split(','))
+        .toList();
+    expect(rows, hasLength(8));
+    expect(rows.map((r) => r[5]).toSet(), {'1', '2'});
+    final complete = rows.where((r) => r.last == '1').toList();
+    expect(complete.map((r) => r[6]), ['0', '1.5', '3', '']);
+    expect(complete.map((r) => r[5]).toSet(), hasLength(1));
+    expect(complete.every((r) => r[7] == '4.5' && r[8] == '9'), isTrue);
+    final partial = rows.where((r) => r.last == '0');
+    expect(partial.map((r) => r[6]), ['2', '', '', '']);
+    expect(partial.every((r) => r[7].isEmpty), isTrue);
+    expect(
+      ExamCsv(papers, roster, paperId: 9101).encode(ExamCsvFormat.responses),
+      endsWith('2,1,regular,1,10,1,7,7,10,1\r\n'),
+    );
+  });
   test(
     'no database IDs, arbitrary text, grades, notes or unscored alternatives',
     () {
@@ -156,22 +153,19 @@ void main() {
     },
   );
 
-  test(
-    'raw scores retain partial marks, missing items and separate variant columns',
-    () {
-      final lines = ExamCsv(
-        papers,
-        roster,
-      ).encode(ExamCsvFormat.raw).trim().split('\r\n');
-      expect(lines.first, 'paper,P1_I1,P1_I2,P1_I3,P1_I4,P2_I1');
-      expect(
-        lines.skip(1),
-        unorderedEquals(['1,0,1.5,3,,', '1,2,,,,', '2,,,,,7']),
-      );
-      expect(
-        ExamCsv(papers, roster, paperId: 9101).encode(ExamCsvFormat.raw),
-        'paper,P2_I1\r\n2,7\r\n',
-      );
-    },
-  );
+  test('raw scores retain partial marks, missing items and separate variant columns', () {
+    final lines = ExamCsv(
+      papers,
+      roster,
+    ).encode(ExamCsvFormat.raw).trim().split('\r\n');
+    expect(lines.first, 'paper,P1_I1,P1_I2,P1_I3,P1_I4,P2_I1');
+    expect(
+      lines.skip(1),
+      unorderedEquals(['1,0,1.5,3,,', '1,2,,,,', '2,,,,,7']),
+    );
+    expect(
+      ExamCsv(papers, roster, paperId: 9101).encode(ExamCsvFormat.raw),
+      'paper,P2_I1\r\n2,7\r\n',
+    );
+  });
 }

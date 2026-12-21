@@ -139,23 +139,20 @@ void main() {
       expect(timetable.lessons.last.planned, isTrue);
     });
 
-    test(
-      'shows dated lessons without a recurring schedule and ignores other weeks',
-      () {
-        final timetable = buildWeeklyTimetable(
-          weekStart: _weekMonday,
-          groups: [_group(slots: [])],
-          sessions: [
-            _session(date: _weekMonday, periodStart: 3, periodEnd: 4),
-            _session(date: DateTime(2026, 8, 31), periodStart: 1),
-          ],
-        );
-        expect(timetable.lessons, hasLength(1));
-        expect(timetable.lessons.single.planned, isTrue);
-        expect(timetable.lessons.single.periodStart, 3);
-        expect(timetable.lessons.single.periodEnd, 4);
-      },
-    );
+    test('shows dated lessons without a recurring schedule and ignores other weeks', () {
+      final timetable = buildWeeklyTimetable(
+        weekStart: _weekMonday,
+        groups: [_group(slots: [])],
+        sessions: [
+          _session(date: _weekMonday, periodStart: 3, periodEnd: 4),
+          _session(date: DateTime(2026, 8, 31), periodStart: 1),
+        ],
+      );
+      expect(timetable.lessons, hasLength(1));
+      expect(timetable.lessons.single.planned, isTrue);
+      expect(timetable.lessons.single.periodStart, 3);
+      expect(timetable.lessons.single.periodEnd, 4);
+    });
 
     test('uses actual dated periods when a session overlaps a weekly slot', () {
       final timetable = buildWeeklyTimetable(

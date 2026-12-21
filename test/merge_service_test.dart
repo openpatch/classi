@@ -46,10 +46,12 @@ String _dbToFile(sqlite3.Database db, String path) {
   for (final table in ['groups_table', 'students_table']) {
     final cols = db.select("PRAGMA table_info('$table')");
     final colNames = cols.map((r) => r['name'] as String).toList();
-    final createSql = db.select(
-      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
-      [table],
-    ).first['sql'] as String;
+    final createSql =
+        db.select(
+              "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+              [table],
+            ).first['sql']
+            as String;
     fileDb.execute(createSql);
     final rows = db.select('SELECT * FROM $table');
     for (final row in rows) {
@@ -65,8 +67,7 @@ String _dbToFile(sqlite3.Database db, String path) {
 }
 
 /// Creates a temporary file path for a database.
-String _tempDbPath(Directory dir, String name) =>
-    '${dir.path}/$name.db';
+String _tempDbPath(Directory dir, String name) => '${dir.path}/$name.db';
 
 void main() {
   late Directory tempDir;
@@ -270,9 +271,7 @@ void main() {
     expect(result.rowsUpdated, 1);
 
     final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select(
-      'SELECT * FROM students_table ORDER BY id',
-    );
+    final students = merged.select('SELECT * FROM students_table ORDER BY id');
     expect(students[0]['first_name'], 'Annie');
     expect(students[1]['first_name'], 'Benjamin');
     merged.close();

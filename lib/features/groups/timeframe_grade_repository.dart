@@ -14,7 +14,9 @@ class TimeframeGradeRepository {
     required int studentId,
     required String grade,
   }) async {
-    await _database.into(_database.timeframeGradesTable).insert(
+    await _database
+        .into(_database.timeframeGradesTable)
+        .insert(
           TimeframeGradesTableCompanion.insert(
             timeframeId: timeframeId,
             studentId: studentId,
@@ -34,7 +36,7 @@ class TimeframeGradeRepository {
         _database.timeframeGradesTable,
         (t) => t.timeframeId.equals(timeframeId),
       );
-      
+
       // Insert new grades
       for (final entry in studentIdToGrade.entries) {
         batch.insert(
@@ -77,15 +79,15 @@ class TimeframeGradeRepository {
   }
 
   Future<void> deleteGradesForTimeframe(int timeframeId) async {
-    await (_database.delete(_database.timeframeGradesTable)
-          ..where((t) => t.timeframeId.equals(timeframeId)))
-        .go();
+    await (_database.delete(
+      _database.timeframeGradesTable,
+    )..where((t) => t.timeframeId.equals(timeframeId))).go();
   }
 
   Future<void> deleteGrade(int id) async {
-    await (_database.delete(_database.timeframeGradesTable)
-          ..where((t) => t.id.equals(id)))
-        .go();
+    await (_database.delete(
+      _database.timeframeGradesTable,
+    )..where((t) => t.id.equals(id))).go();
   }
 
   Future<TimeframeGrade?> getGrade(int timeframeId, int studentId) async {
@@ -93,7 +95,11 @@ class TimeframeGradeRepository {
     // merge can carry one across — and `getSingleOrNull` would throw on it,
     // so take the oldest deterministically instead.
     return (_database.select(_database.timeframeGradesTable)
-          ..where((t) => t.timeframeId.equals(timeframeId) & t.studentId.equals(studentId))
+          ..where(
+            (t) =>
+                t.timeframeId.equals(timeframeId) &
+                t.studentId.equals(studentId),
+          )
           ..orderBy([(t) => OrderingTerm.asc(t.id)])
           ..limit(1))
         .getSingleOrNull();

@@ -239,10 +239,7 @@ void main() {
     // The two trade seats, which is what a suggestion hands back.
     await repository.applyPositions(
       planId: planId,
-      positions: {
-        adaId: (col: 1, row: 0),
-        graceId: (col: 0, row: 0),
-      },
+      positions: {adaId: (col: 1, row: 0), graceId: (col: 0, row: 0)},
     );
 
     expect(await repository.watchPositionsForPlan(planId).first, {

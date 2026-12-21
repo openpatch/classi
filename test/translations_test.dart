@@ -20,9 +20,8 @@ Set<String> _literalKeysUsedIn(Directory directory) {
 
 Map<String, dynamic> _translations(String locale) {
   return json.decode(
-        File('assets/translations/$locale.json').readAsStringSync(),
-      )
-      as Map<String, dynamic>;
+    File('assets/translations/$locale.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
 }
 
 void main() {

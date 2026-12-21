@@ -158,7 +158,9 @@ final lessonsOnDateProvider = FutureProvider.autoDispose
     .family<List<LessonPeriods>, (int, DateTime)>((ref, args) async {
       final (groupId, date) = args;
       final day = normalizeLessonDate(date);
-      final slots = await ref.watch(lessonSlotRepositoryProvider).slots(groupId);
+      final slots = await ref
+          .watch(lessonSlotRepositoryProvider)
+          .slots(groupId);
       final sessions = await ref
           .watch(sessionRepositoryProvider)
           .watchSessionsOnDate(groupId: groupId, date: day)

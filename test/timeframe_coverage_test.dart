@@ -50,9 +50,7 @@ void main() {
   test('starting after the school year starts is a gap', () {
     final coverage = TimeframeCoverage.of(
       schoolYear: _year(),
-      timeframes: [
-        _timeframe(1, DateTime(2025, 9, 1), DateTime(2026, 7, 31)),
-      ],
+      timeframes: [_timeframe(1, DateTime(2025, 9, 1), DateTime(2026, 7, 31))],
     );
 
     expect(coverage.hasGap, isTrue);
@@ -61,9 +59,7 @@ void main() {
   test('ending before the school year ends is a gap', () {
     final coverage = TimeframeCoverage.of(
       schoolYear: _year(),
-      timeframes: [
-        _timeframe(1, DateTime(2025, 8, 1), DateTime(2026, 6, 30)),
-      ],
+      timeframes: [_timeframe(1, DateTime(2025, 8, 1), DateTime(2026, 6, 30))],
     );
 
     expect(coverage.hasGap, isTrue);
@@ -72,9 +68,7 @@ void main() {
   test('a timeframe running past the year is reported separately', () {
     final coverage = TimeframeCoverage.of(
       schoolYear: _year(),
-      timeframes: [
-        _timeframe(1, DateTime(2025, 8, 1), DateTime(2026, 8, 15)),
-      ],
+      timeframes: [_timeframe(1, DateTime(2025, 8, 1), DateTime(2026, 8, 15))],
     );
 
     expect(coverage.reachesOutsideYear, isTrue);

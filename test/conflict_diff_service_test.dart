@@ -15,7 +15,9 @@ Uint8List _buildBackup(sqlite3.Database db) {
     '${Directory.systemTemp.path}/diff-test-${DateTime.now().microsecondsSinceEpoch}.db',
   )..writeAsBytesSync(_dbToBytes(db));
   final archive = Archive();
-  archive.addFile(ArchiveFile('data.db', dbBytes.lengthSync(), dbBytes.readAsBytesSync()));
+  archive.addFile(
+    ArchiveFile('data.db', dbBytes.lengthSync(), dbBytes.readAsBytesSync()),
+  );
   // Add a minimal manifest.
   archive.addFile(ArchiveFile.string('backup.json', '{"formatVersion":1}'));
   final encoded = Uint8List.fromList(ZipEncoder().encode(archive));
@@ -26,7 +28,8 @@ Uint8List _buildBackup(sqlite3.Database db) {
 /// Serializes an in-memory SQLite database to bytes.
 Uint8List _dbToBytes(sqlite3.Database db) {
   // Serialize the in-memory database to a file, then read the bytes.
-  final tempPath = '${Directory.systemTemp.path}/serial-${DateTime.now().microsecondsSinceEpoch}.db';
+  final tempPath =
+      '${Directory.systemTemp.path}/serial-${DateTime.now().microsecondsSinceEpoch}.db';
   db.execute('VACUUM INTO ?', [tempPath]);
   final bytes = File(tempPath).readAsBytesSync();
   File(tempPath).deleteSync();
@@ -214,42 +217,43 @@ void main() {
     expect(summary.canAutoMerge, isFalse);
   });
 
-  test('compares SQLCipher-encrypted backups, as shipped libraries are',
-      () async {
-    // Libraries on disk are encrypted, and the archive carries the raw file.
-    // Opening one without applying its key fails on the very first query,
-    // which is what a plaintext fixture can never catch.
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final tempDir = await Directory.systemTemp.createTemp('classi-diff-enc');
-    addTearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
-    });
+  test(
+    'compares SQLCipher-encrypted backups, as shipped libraries are',
+    () async {
+      // Libraries on disk are encrypted, and the archive carries the raw file.
+      // Opening one without applying its key fails on the very first query,
+      // which is what a plaintext fixture can never catch.
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final tempDir = await Directory.systemTemp.createTemp('classi-diff-enc');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
 
-    const passphrase = 'correct horse battery staple';
-    final keyService = KeyService();
+      const passphrase = 'correct horse battery staple';
+      final keyService = KeyService();
 
-    /// Builds an encrypted library plus its security sidecar, and returns
-    /// the archive bytes.
-    Future<Uint8List> buildEncryptedBackup(
-      String name,
-      List<String> statements,
-    ) async {
-      final dir = Directory('${tempDir.path}/$name')..createSync();
-      final dbFile = File('${dir.path}/data.db');
-      // A low iteration count keeps the test fast; the derivation path is
-      // identical either way.
-      await keyService.bootstrapSecurity(
-        dbFile: dbFile,
-        passphrase: passphrase,
-        iterations: 1000,
-      );
-      final key = await keyService.deriveDatabaseKey(
-        dbFile: dbFile,
-        passphrase: passphrase,
-      );
+      /// Builds an encrypted library plus its security sidecar, and returns
+      /// the archive bytes.
+      Future<Uint8List> buildEncryptedBackup(
+        String name,
+        List<String> statements,
+      ) async {
+        final dir = Directory('${tempDir.path}/$name')..createSync();
+        final dbFile = File('${dir.path}/data.db');
+        // A low iteration count keeps the test fast; the derivation path is
+        // identical either way.
+        await keyService.bootstrapSecurity(
+          dbFile: dbFile,
+          passphrase: passphrase,
+          iterations: 1000,
+        );
+        final key = await keyService.deriveDatabaseKey(
+          dbFile: dbFile,
+          passphrase: passphrase,
+        );
 
-      final db = openLibraryDatabaseFile(dbFile.path, databaseKey: key);
-      db.execute('''
+        final db = openLibraryDatabaseFile(dbFile.path, databaseKey: key);
+        db.execute('''
         CREATE TABLE students_table (
           id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
           first_name TEXT NOT NULL,
@@ -259,43 +263,46 @@ void main() {
           updated_at INTEGER NOT NULL DEFAULT 0
         )
       ''');
-      for (final statement in statements) {
-        db.execute(statement);
-      }
-      db.close();
+        for (final statement in statements) {
+          db.execute(statement);
+        }
+        db.close();
 
-      final archive = Archive();
-      for (final file in dir.listSync().whereType<File>()) {
-        final bytes = file.readAsBytesSync();
+        final archive = Archive();
+        for (final file in dir.listSync().whereType<File>()) {
+          final bytes = file.readAsBytesSync();
+          archive.addFile(
+            ArchiveFile(file.uri.pathSegments.last, bytes.length, bytes),
+          );
+        }
         archive.addFile(
-          ArchiveFile(file.uri.pathSegments.last, bytes.length, bytes),
+          ArchiveFile.string('backup.json', '{"formatVersion":1}'),
         );
+        return Uint8List.fromList(ZipEncoder().encode(archive));
       }
-      archive.addFile(ArchiveFile.string('backup.json', '{"formatVersion":1}'));
-      return Uint8List.fromList(ZipEncoder().encode(archive));
-    }
 
-    final thisDevice = await buildEncryptedBackup('this-device', [
-      "INSERT INTO students_table (id, first_name, last_name, group_id) "
-          "VALUES (1, 'Anna', 'Schmidt', 1)",
-      "INSERT INTO students_table (id, first_name, last_name, group_id) "
-          "VALUES (2, 'Ben', 'Klein', 1)",
-    ]);
-    final server = await buildEncryptedBackup('server', [
-      "INSERT INTO students_table (id, first_name, last_name, group_id) "
-          "VALUES (1, 'Anna', 'Schmidt', 1)",
-    ]);
+      final thisDevice = await buildEncryptedBackup('this-device', [
+        "INSERT INTO students_table (id, first_name, last_name, group_id) "
+            "VALUES (1, 'Anna', 'Schmidt', 1)",
+        "INSERT INTO students_table (id, first_name, last_name, group_id) "
+            "VALUES (2, 'Ben', 'Klein', 1)",
+      ]);
+      final server = await buildEncryptedBackup('server', [
+        "INSERT INTO students_table (id, first_name, last_name, group_id) "
+            "VALUES (1, 'Anna', 'Schmidt', 1)",
+      ]);
 
-    final summary = await ConflictDiffService(keyService: keyService).compare(
-      thisDeviceBytes: thisDevice,
-      serverBytes: server,
-      passphrase: passphrase,
-    );
+      final summary = await ConflictDiffService(keyService: keyService).compare(
+        thisDeviceBytes: thisDevice,
+        serverBytes: server,
+        passphrase: passphrase,
+      );
 
-    expect(summary.rowsOnlyOnThisDevice, 1);
-    expect(summary.rowsOnlyOnServer, 0);
-    expect(summary.tableSummaries.single.displayNameKey, 'students');
-  });
+      expect(summary.rowsOnlyOnThisDevice, 1);
+      expect(summary.rowsOnlyOnServer, 0);
+      expect(summary.tableSummaries.single.displayNameKey, 'students');
+    },
+  );
 
   test('runs in a background isolate with no Flutter bindings', () async {
     // The conflict screen offloads this work so the frame pump keeps

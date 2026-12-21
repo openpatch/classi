@@ -109,9 +109,8 @@ void main() {
         bytes: bytes,
         destinationDatabasePath: restored,
       );
-      final read = await AttachmentStore(
-        restored,
-      ).read(hash: stored.sha256, key: stored.key);
+      final read = await AttachmentStore(restored)
+          .read(hash: stored.sha256, key: stored.key);
       expect(utf8.decode(read!), 'scan');
     });
   });
@@ -131,9 +130,8 @@ void main() {
         ),
       );
       repository = AttachmentRepository(database);
-      groupId = await GroupRepository(
-        database,
-      ).createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
+      groupId = await GroupRepository(database)
+          .createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
       studentId = await database
           .into(database.studentsTable)
           .insert(
@@ -234,9 +232,8 @@ void main() {
     () async {
       final path = '${temp.path}/v36.db';
       final database = AppDatabase.test(NativeDatabase(File(path)));
-      await GroupRepository(
-        database,
-      ).createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
+      await GroupRepository(database)
+          .createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
       await database.close();
 
       final raw = sqlite3.sqlite3.open(path);

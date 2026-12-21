@@ -87,9 +87,8 @@ void main() {
       await File(p.join(assessio, name)).copy(p.join(project.path, name));
     }
     await Directory(p.join(project.path, 'examples')).create();
-    final main = await File(
-      p.join(assessio, 'examples', 'basic.typ'),
-    ).copy(p.join(project.path, 'examples', 'basic.typ'));
+    final main = await File(p.join(assessio, 'examples', 'basic.typ'))
+        .copy(p.join(project.path, 'examples', 'basic.typ'));
 
     final link = TypstLink(mainFile: main.path, root: project.path);
     final workflow = ExamTypstWorkflow(TypstService());
@@ -147,9 +146,8 @@ void main() {
       await File(p.join(assessio, name)).copy(p.join(project.path, name));
     }
     // A school template (like magistera's klausur) that passes assessio on.
-    await File(
-      p.join(project.path, 'template.typ'),
-    ).writeAsString('#import "lib.typ": *\n#let school = "Test"\n');
+    await File(p.join(project.path, 'template.typ'))
+        .writeAsString('#import "lib.typ": *\n#let school = "Test"\n');
     final main = File(p.join(project.path, 'exam.typ'));
     await main.writeAsString('''
 #import "template.typ": *
@@ -195,9 +193,8 @@ void main() {
     final main = File(p.join(project.path, 'exam.typ'));
     await main.writeAsString('= Just a document\n');
     await expectLater(
-      ExamTypstWorkflow(
-        TypstService(),
-      ).read(TypstLink(mainFile: main.path, root: project.path)),
+      ExamTypstWorkflow(TypstService())
+          .read(TypstLink(mainFile: main.path, root: project.path)),
       throwsA(isA<TypstFailureException>()),
     );
   });
@@ -214,9 +211,8 @@ void main() {
       await File(p.join(assessio, name)).copy(p.join(project.path, name));
     }
     await Directory(p.join(project.path, 'examples')).create();
-    final main = await File(
-      p.join(assessio, 'examples', 'basic.typ'),
-    ).copy(p.join(project.path, 'examples', 'basic.typ'));
+    final main = await File(p.join(assessio, 'examples', 'basic.typ'))
+        .copy(p.join(project.path, 'examples', 'basic.typ'));
     final link = TypstLink(mainFile: main.path, root: project.path);
     final workflow = ExamTypstWorkflow(TypstService());
     final exam = await workflow.readManifest(link);
@@ -236,9 +232,9 @@ void main() {
     );
     expect(await output.exists(), isTrue);
     expect(
-      Directory(
-        p.join(project.path, 'examples'),
-      ).listSync().where((e) => p.basename(e.path).startsWith('.classi-')),
+      Directory(p.join(project.path, 'examples'))
+          .listSync()
+          .where((e) => p.basename(e.path).startsWith('.classi-')),
       isEmpty,
     );
   });

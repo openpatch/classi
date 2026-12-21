@@ -57,88 +57,82 @@ Future<String> _buildLegacyLibrary(
 }
 
 void main() {
-  test(
-    'a fresh library has updated_at on every table',
-    () async {
-      // A fresh library is created at the current schema version, so it
-      // should have updated_at on every table and the triggers from the
-      // start.
-      final database = AppDatabase.test(NativeDatabase.memory());
-      addTearDown(database.close);
+  test('a fresh library has updated_at on every table', () async {
+    // A fresh library is created at the current schema version, so it
+    // should have updated_at on every table and the triggers from the
+    // start.
+    final database = AppDatabase.test(NativeDatabase.memory());
+    addTearDown(database.close);
 
-      await database.customSelect('SELECT 1').getSingle();
+    await database.customSelect('SELECT 1').getSingle();
 
-      for (final tableName in [
-        'school_years_table',
-        'groups_table',
-        'students_table',
-        'attendance_logs_table',
-        'grade_entries_table',
-        'homework_logs_table',
-        'material_logs_table',
-        'sessions_table',
-        'timeframes_table',
-        'timeframe_grades_table',
-        'lesson_slots_table',
-        'lists_table',
-        'list_items_table',
-        'notes_table',
-        'seating_plans_table',
-        'seating_plan_positions_table',
-        'student_relations_table',
-      ]) {
-        final cols = await database.customSelect(
-          "PRAGMA table_info('$tableName')",
-        ).get();
-        final names = {for (final r in cols) r.data['name'] as String};
-        expect(
-          names,
-          contains('updated_at'),
-          reason: '$tableName should have updated_at',
-        );
-      }
-    },
-  );
-
-  test(
-    'updated_at is set automatically on UPDATE via trigger',
-    () async {
-      final database = AppDatabase.test(NativeDatabase.memory());
-      addTearDown(database.close);
-
-      await database.customSelect('SELECT 1').getSingle();
-
-      await database.customStatement(
-        "INSERT INTO groups_table (name, school_year_id) VALUES ('Test', 1)",
-      );
-      await database.customStatement(
-        "INSERT INTO students_table (first_name, last_name, group_id) "
-        "VALUES ('Anna', 'Schmidt', 1)",
-      );
-
-      final before = await database.customSelect(
-        'SELECT updated_at FROM students_table WHERE id = 1',
-      ).get();
-      final beforeTs = before.first.read<int>('updated_at');
-
-      await Future<void>.delayed(const Duration(seconds: 1));
-
-      await database.customStatement(
-        "UPDATE students_table SET first_name = 'Marie' WHERE id = 1",
-      );
-
-      final after = await database.customSelect(
-        'SELECT updated_at FROM students_table WHERE id = 1',
-      ).get();
-      final afterTs = after.first.read<int>('updated_at');
-
+    for (final tableName in [
+      'school_years_table',
+      'groups_table',
+      'students_table',
+      'attendance_logs_table',
+      'grade_entries_table',
+      'homework_logs_table',
+      'material_logs_table',
+      'sessions_table',
+      'timeframes_table',
+      'timeframe_grades_table',
+      'lesson_slots_table',
+      'lists_table',
+      'list_items_table',
+      'notes_table',
+      'seating_plans_table',
+      'seating_plan_positions_table',
+      'student_relations_table',
+    ]) {
+      final cols = await database
+          .customSelect("PRAGMA table_info('$tableName')")
+          .get();
+      final names = {for (final r in cols) r.data['name'] as String};
       expect(
-        afterTs,
-        greaterThan(beforeTs),
-        reason: 'updated_at should advance on UPDATE',
+        names,
+        contains('updated_at'),
+        reason: '$tableName should have updated_at',
       );
-    },
-  );
+    }
+  });
+
+  test('updated_at is set automatically on UPDATE via trigger', () async {
+    final database = AppDatabase.test(NativeDatabase.memory());
+    addTearDown(database.close);
+
+    await database.customSelect('SELECT 1').getSingle();
+
+    await database.customStatement(
+      "INSERT INTO groups_table (name, school_year_id) VALUES ('Test', 1)",
+    );
+    await database.customStatement(
+      "INSERT INTO students_table (first_name, last_name, group_id) "
+      "VALUES ('Anna', 'Schmidt', 1)",
+    );
+
+    final before = await database
+        .customSelect('SELECT updated_at FROM students_table WHERE id = 1')
+        .get();
+    final beforeTs = before.first.read<int>('updated_at');
+
+    await Future<void>.delayed(const Duration(seconds: 1));
+
+    await database.customStatement(
+      "UPDATE students_table SET first_name = 'Marie' WHERE id = 1",
+    );
+
+    final after = await database
+        .customSelect('SELECT updated_at FROM students_table WHERE id = 1')
+        .get();
+    final afterTs = after.first.read<int>('updated_at');
+
+    expect(
+      afterTs,
+      greaterThan(beforeTs),
+      reason: 'updated_at should advance on UPDATE',
+    );
+  });
 
   test('updated_at trigger exists for every table', () async {
     final database = AppDatabase.test(NativeDatabase.memory());
@@ -146,13 +140,13 @@ void main() {
 
     await database.customSelect('SELECT 1').getSingle();
 
-    final triggers = await database.customSelect(
-      "SELECT name FROM sqlite_master WHERE type = 'trigger' "
-      "AND name LIKE '%_updated_at_trigger'",
-    ).get();
-    final triggerNames = {
-      for (final r in triggers) r.data['name'] as String,
-    };
+    final triggers = await database
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'trigger' "
+          "AND name LIKE '%_updated_at_trigger'",
+        )
+        .get();
+    final triggerNames = {for (final r in triggers) r.data['name'] as String};
 
     for (final tableName in [
       'school_years_table',
@@ -200,9 +194,9 @@ void main() {
       await database.customSelect('SELECT 1').getSingle();
 
       for (final table in _updatedAtTables) {
-        final cols = await database.customSelect(
-          "PRAGMA table_info('$table')",
-        ).get();
+        final cols = await database
+            .customSelect("PRAGMA table_info('$table')")
+            .get();
         final names = {for (final r in cols) r.data['name'] as String};
         expect(
           names,
@@ -226,9 +220,9 @@ void main() {
       final database = AppDatabase.test(NativeDatabase(File(path)));
       addTearDown(database.close);
 
-      final row = await database.customSelect(
-        'SELECT created_at, updated_at FROM groups_table',
-      ).getSingle();
+      final row = await database
+          .customSelect('SELECT created_at, updated_at FROM groups_table')
+          .getSingle();
       expect(row.read<int>('updated_at'), row.read<int>('created_at'));
       expect(row.read<int>('updated_at'), 1234);
     });
@@ -239,10 +233,12 @@ void main() {
       final database = AppDatabase.test(NativeDatabase(File(path)));
       addTearDown(database.close);
 
-      final triggers = await database.customSelect(
-        "SELECT name FROM sqlite_master WHERE type = 'trigger' "
-        "AND name LIKE '%_updated_at_trigger'",
-      ).get();
+      final triggers = await database
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'trigger' "
+            "AND name LIKE '%_updated_at_trigger'",
+          )
+          .get();
       final names = {for (final r in triggers) r.data['name'] as String};
       for (final table in _updatedAtTables) {
         expect(names, contains('${table}_updated_at_trigger'));
@@ -270,9 +266,9 @@ void main() {
       "WHERE id = 1",
     );
 
-    final row = await database.customSelect(
-      'SELECT updated_at FROM students_table WHERE id = 1',
-    ).getSingle();
+    final row = await database
+        .customSelect('SELECT updated_at FROM students_table WHERE id = 1')
+        .getSingle();
     expect(row.read<int>('updated_at'), 4242);
   });
 }

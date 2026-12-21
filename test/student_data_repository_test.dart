@@ -360,12 +360,14 @@ void main() {
       // disables the material and homework cells for an absent student, so the
       // values only need to be held, not erased.
       expect(
-        (await materialRepository.watchStudentLogs(studentId).first).single
+        (await materialRepository.watchStudentLogs(studentId).first)
+            .single
             .hadMaterial,
         isTrue,
       );
       expect(
-        (await homeworkRepository.watchStudentLogs(studentId).first).single
+        (await homeworkRepository.watchStudentLogs(studentId).first)
+            .single
             .hadHomework,
         isFalse,
       );

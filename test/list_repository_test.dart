@@ -166,11 +166,10 @@ void main() {
 
   test('newest first puts the list made last on top', () async {
     final first = await repository.createListWithOptions(name: 'Ausflug');
-    await database
-        .customStatement('UPDATE lists_table SET created_at = ? WHERE id = ?', [
-          DateTime(2026, 1, 1).millisecondsSinceEpoch ~/ 1000,
-          first,
-        ]);
+    await database.customStatement(
+      'UPDATE lists_table SET created_at = ? WHERE id = ?',
+      [DateTime(2026, 1, 1).millisecondsSinceEpoch ~/ 1000, first],
+    );
     await repository.createListWithOptions(name: 'Zoo trip');
 
     final lists = await repository

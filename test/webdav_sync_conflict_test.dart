@@ -128,9 +128,8 @@ void main() {
       'data.db.security.json': 'security',
       'data.db.integrity.json': 'integrity',
     }.entries) {
-      await File(
-        '${libraryDirectory.path}/${entry.key}',
-      ).writeAsString(entry.value);
+      await File('${libraryDirectory.path}/${entry.key}')
+          .writeAsString(entry.value);
     }
     service = LibraryBackupService();
     client = _InMemoryWebDavClient();

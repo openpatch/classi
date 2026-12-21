@@ -111,10 +111,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => AppScaffold(child: child),
         routes: [
-          GoRoute(
-            path: '/today',
-            redirect: (context, state) => '/timetable',
-          ),
+          GoRoute(path: '/today', redirect: (context, state) => '/timetable'),
           GoRoute(
             path: '/timetable',
             builder: (context, state) => const WeeklyTimetableScreen(),

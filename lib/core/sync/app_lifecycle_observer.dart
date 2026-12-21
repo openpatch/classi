@@ -1,10 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class AppLifecycleObserver extends WidgetsBindingObserver {
-  AppLifecycleObserver({
-    required this.onResumed,
-    required this.onBackgrounded,
-  });
+  AppLifecycleObserver({required this.onResumed, required this.onBackgrounded});
 
   final Future<void> Function() onResumed;
   final Future<void> Function() onBackgrounded;

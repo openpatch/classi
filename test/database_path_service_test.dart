@@ -41,26 +41,32 @@ void main() {
     ]);
   });
 
-  test('listLibraryPackages returns only .classi directories, sorted', () async {
-    final tempDir = await Directory.systemTemp.createTemp('classi_libraries');
-    addTearDown(() => tempDir.delete(recursive: true));
+  test(
+    'listLibraryPackages returns only .classi directories, sorted',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('classi_libraries');
+      addTearDown(() => tempDir.delete(recursive: true));
 
-    await Directory(p.join(tempDir.path, 'beta.classi')).create();
-    await Directory(p.join(tempDir.path, 'alpha.classi')).create();
-    await Directory(p.join(tempDir.path, 'not-a-library')).create();
-    await File(p.join(tempDir.path, 'stray.classi')).create();
+      await Directory(p.join(tempDir.path, 'beta.classi')).create();
+      await Directory(p.join(tempDir.path, 'alpha.classi')).create();
+      await Directory(p.join(tempDir.path, 'not-a-library')).create();
+      await File(p.join(tempDir.path, 'stray.classi')).create();
 
-    final service = _FixedLibrariesDirectoryService(tempDir.path);
+      final service = _FixedLibrariesDirectoryService(tempDir.path);
 
-    expect(await service.listLibraryPackages(), [
-      p.join(tempDir.path, 'alpha.classi'),
-      p.join(tempDir.path, 'beta.classi'),
-    ]);
-  });
+      expect(await service.listLibraryPackages(), [
+        p.join(tempDir.path, 'alpha.classi'),
+        p.join(tempDir.path, 'beta.classi'),
+      ]);
+    },
+  );
 
   test('listLibraryPackages returns empty when directory is missing', () async {
     final service = _FixedLibrariesDirectoryService(
-      p.join(Directory.systemTemp.path, 'classi_does_not_exist_${DateTime.now().microsecondsSinceEpoch}'),
+      p.join(
+        Directory.systemTemp.path,
+        'classi_does_not_exist_${DateTime.now().microsecondsSinceEpoch}',
+      ),
     );
     expect(await service.listLibraryPackages(), isEmpty);
   });

@@ -54,7 +54,9 @@ void main() {
 
   test('saving homework over a merged duplicate keeps one row', () async {
     for (var i = 0; i < 2; i++) {
-      await database.into(database.homeworkLogsTable).insert(
+      await database
+          .into(database.homeworkLogsTable)
+          .insert(
             HomeworkLogsTableCompanion.insert(
               studentId: studentId,
               date: date,
@@ -76,7 +78,9 @@ void main() {
 
   test('saving material over a merged duplicate keeps one row', () async {
     for (var i = 0; i < 2; i++) {
-      await database.into(database.materialLogsTable).insert(
+      await database
+          .into(database.materialLogsTable)
+          .insert(
             MaterialLogsTableCompanion.insert(
               studentId: studentId,
               date: date,
@@ -98,7 +102,9 @@ void main() {
 
   test('marking absent over a merged duplicate keeps one row', () async {
     for (var i = 0; i < 2; i++) {
-      await database.into(database.attendanceLogsTable).insert(
+      await database
+          .into(database.attendanceLogsTable)
+          .insert(
             AttendanceLogsTableCompanion.insert(
               studentId: studentId,
               date: date,
@@ -116,7 +122,9 @@ void main() {
 
   test('saving a grade over a merged duplicate keeps one entry', () async {
     for (var i = 0; i < 2; i++) {
-      await database.into(database.gradeEntriesTable).insert(
+      await database
+          .into(database.gradeEntriesTable)
+          .insert(
             GradeEntriesTableCompanion.insert(
               studentId: studentId,
               date: date,

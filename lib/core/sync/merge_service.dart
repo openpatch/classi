@@ -253,12 +253,15 @@ class MergeService {
             localRow['annotations_json'] != remoteRow['annotations_json'] &&
             (baseRow == null ||
                 (localRow['annotations_json'] != baseRow['annotations_json'] &&
-                    remoteRow['annotations_json'] != baseRow['annotations_json']))) {
-          result.conflicts.add(MergeConflict(
-            tableName: tableName,
-            rowId: id,
-            description: 'Annotations changed on both devices',
-          ));
+                    remoteRow['annotations_json'] !=
+                        baseRow['annotations_json']))) {
+          result.conflicts.add(
+            MergeConflict(
+              tableName: tableName,
+              rowId: id,
+              description: 'Annotations changed on both devices',
+            ),
+          );
           continue;
         }
         if (baseRow == null) {
@@ -272,12 +275,15 @@ class MergeService {
           final localTs = _updatedAtOf(localRow);
           final remoteTs = _updatedAtOf(remoteRow);
           if (localTs == remoteTs) {
-            result.conflicts.add(MergeConflict(
-              tableName: tableName,
-              rowId: id,
-              description: 'Row created on both sides with the same ID and '
-                  'timestamp but different content',
-            ));
+            result.conflicts.add(
+              MergeConflict(
+                tableName: tableName,
+                rowId: id,
+                description:
+                    'Row created on both sides with the same ID and '
+                    'timestamp but different content',
+              ),
+            );
             continue;
           }
           // Take the newer one.
@@ -292,8 +298,10 @@ class MergeService {
           final localTs = _updatedAtOf(localRow);
           final remoteTs = _updatedAtOf(remoteRow);
 
-          final localChanged = localTs != baseTs || !_rowsEqual(baseRow, localRow, columns);
-          final remoteChanged = remoteTs != baseTs || !_rowsEqual(baseRow, remoteRow, columns);
+          final localChanged =
+              localTs != baseTs || !_rowsEqual(baseRow, localRow, columns);
+          final remoteChanged =
+              remoteTs != baseTs || !_rowsEqual(baseRow, remoteRow, columns);
 
           if (localChanged && remoteChanged) {
             // Changed on both sides — last-write-wins.
@@ -302,12 +310,15 @@ class MergeService {
               if (_rowsEqual(localRow, remoteRow, columns)) {
                 continue; // Same content, no conflict.
               }
-              result.conflicts.add(MergeConflict(
-                tableName: tableName,
-                rowId: id,
-                description: 'Row modified on both sides with the same '
-                    'timestamp but different content',
-              ));
+              result.conflicts.add(
+                MergeConflict(
+                  tableName: tableName,
+                  rowId: id,
+                  description:
+                      'Row modified on both sides with the same '
+                      'timestamp but different content',
+                ),
+              );
               continue;
             }
             if (remoteTs > localTs) {
@@ -330,11 +341,13 @@ class MergeService {
           final remoteTs = _updatedAtOf(remoteRow);
           if (remoteTs != baseTs || !_rowsEqual(baseRow, remoteRow, columns)) {
             // Deleted on local, modified on remote — conflict.
-            result.conflicts.add(MergeConflict(
-              tableName: tableName,
-              rowId: id,
-              description: 'Row deleted locally but modified remotely',
-            ));
+            result.conflicts.add(
+              MergeConflict(
+                tableName: tableName,
+                rowId: id,
+                description: 'Row deleted locally but modified remotely',
+              ),
+            );
             continue;
           }
           // Deleted on local, unchanged on remote — the deletion wins.
@@ -454,10 +467,7 @@ class MergeService {
     final setClause = columns.map((c) => '$c = ?').join(', ');
     final values = columns.map((c) => row[c]).toList();
     values.add(id);
-    db.execute(
-      'UPDATE $tableName SET $setClause WHERE id = ?',
-      values,
-    );
+    db.execute('UPDATE $tableName SET $setClause WHERE id = ?', values);
   }
 
   void _deleteRow(sqlite3.Database db, String tableName, int id) {

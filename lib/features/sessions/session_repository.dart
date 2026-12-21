@@ -170,42 +170,31 @@ class SessionRepository {
 
       void emit() {
         if (!hasGroup || !hasSessions) return;
-        controller.add(
-          _buildSummaries(sessionRows, gradeRows, gradeScale),
-        );
+        controller.add(_buildSummaries(sessionRows, gradeRows, gradeScale));
       }
 
       final groupSub =
           (_database.select(_database.groupsTable)
                 ..where((t) => t.id.equals(groupId)))
               .watchSingleOrNull()
-              .listen(
-                (group) {
-                  hasGroup = true;
-                  if (group != null) {
-                    gradeScale = parseGradeScaleEntries(group.gradeScaleJson);
-                  }
-                  emit();
-                },
-                onError: controller.addError,
-              );
+              .listen((group) {
+                hasGroup = true;
+                if (group != null) {
+                  gradeScale = parseGradeScaleEntries(group.gradeScaleJson);
+                }
+                emit();
+              }, onError: controller.addError);
 
-      final sessionSub = _sessionStatsQuery(groupId).watch().listen(
-        (rows) {
-          hasSessions = true;
-          sessionRows = rows;
-          emit();
-        },
-        onError: controller.addError,
-      );
+      final sessionSub = _sessionStatsQuery(groupId).watch().listen((rows) {
+        hasSessions = true;
+        sessionRows = rows;
+        emit();
+      }, onError: controller.addError);
 
-      final gradeSub = _gradeEntriesQuery(groupId).watch().listen(
-        (rows) {
-          gradeRows = rows;
-          emit();
-        },
-        onError: controller.addError,
-      );
+      final gradeSub = _gradeEntriesQuery(groupId).watch().listen((rows) {
+        gradeRows = rows;
+        emit();
+      }, onError: controller.addError);
 
       controller.onCancel = () async {
         await groupSub.cancel();
@@ -243,15 +232,15 @@ class SessionRepository {
       periodStart: normalizedStart,
     );
     if (existing != null) {
-      await (_database.update(_database.sessionsTable)
-            ..where((t) => t.id.equals(existing.id)))
-          .write(
-            SessionsTableCompanion(
-              label: Value(label),
-              categoryName: Value(categoryName),
-              periodEnd: Value(normalizedEnd),
-            ),
-          );
+      await (_database.update(
+        _database.sessionsTable,
+      )..where((t) => t.id.equals(existing.id))).write(
+        SessionsTableCompanion(
+          label: Value(label),
+          categoryName: Value(categoryName),
+          periodEnd: Value(normalizedEnd),
+        ),
+      );
       return existing.copyWith(
         label: label,
         categoryName: categoryName,
@@ -259,22 +248,24 @@ class SessionRepository {
       );
     }
 
-    final id = await _database.into(_database.sessionsTable).insert(
-      SessionsTableCompanion.insert(
-        groupId: groupId,
-        date: normalizedDate,
-        label: label,
-        categoryId: Value(categoryId),
-        categoryName: Value(categoryName),
-        description: Value(description),
-        periodStart: Value(normalizedStart),
-        periodEnd: Value(normalizedEnd),
-      ),
-    );
+    final id = await _database
+        .into(_database.sessionsTable)
+        .insert(
+          SessionsTableCompanion.insert(
+            groupId: groupId,
+            date: normalizedDate,
+            label: label,
+            categoryId: Value(categoryId),
+            categoryName: Value(categoryName),
+            description: Value(description),
+            periodStart: Value(normalizedStart),
+            periodEnd: Value(normalizedEnd),
+          ),
+        );
 
-    return (_database.select(_database.sessionsTable)
-          ..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (_database.select(
+      _database.sessionsTable,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   /// Records the lesson held on [date], attaching to the one already planned
@@ -321,20 +312,20 @@ class SessionRepository {
               ? normalizedStart
               : periodEnd ?? normalizedStart);
 
-    return (_database.update(_database.sessionsTable)
-          ..where((t) => t.id.equals(id)))
-        .write(
-          SessionsTableCompanion(
-            label: Value(label),
-            description: Value(description),
-            periodStart: periodStart == null
-                ? const Value.absent()
-                : Value(normalizedStart),
-            periodEnd: periodStart == null
-                ? const Value.absent()
-                : Value(normalizedEnd),
-          ),
-        );
+    return (_database.update(
+      _database.sessionsTable,
+    )..where((t) => t.id.equals(id))).write(
+      SessionsTableCompanion(
+        label: Value(label),
+        description: Value(description),
+        periodStart: periodStart == null
+            ? const Value.absent()
+            : Value(normalizedStart),
+        periodEnd: periodStart == null
+            ? const Value.absent()
+            : Value(normalizedEnd),
+      ),
+    );
   }
 
   /// Creates every lesson in [lessons] that does not exist yet and returns how
@@ -411,9 +402,9 @@ class SessionRepository {
   }
 
   Future<void> deleteSession(int id) {
-    return (_database.delete(_database.sessionsTable)
-          ..where((t) => t.id.equals(id)))
-        .go();
+    return (_database.delete(
+      _database.sessionsTable,
+    )..where((t) => t.id.equals(id))).go();
   }
 
   // ---------------------------------------------------------------------------
@@ -520,8 +511,7 @@ class SessionRepository {
     }
 
     return [
-      for (final row in sessionRows)
-        _rowToSummary(row, gradeIndex, gradeScale),
+      for (final row in sessionRows) _rowToSummary(row, gradeIndex, gradeScale),
     ];
   }
 

@@ -107,11 +107,7 @@ class WebDavBackupEntry {
 /// produced it and its place in the revision chain (see
 /// [LibraryBackupService.exportBackupToWebDav]'s conflict detection).
 class WebDavBackupDeviceInfo {
-  const WebDavBackupDeviceInfo({
-    this.deviceId,
-    this.deviceName,
-    this.revision,
-  });
+  const WebDavBackupDeviceInfo({this.deviceId, this.deviceName, this.revision});
 
   final String? deviceId;
   final String? deviceName;
@@ -153,7 +149,8 @@ class LibraryBackupService {
         jsonEncode({
           'formatVersion': _backupFormatVersion,
           'libraryName': _libraryNameForPath(normalizedSourcePath),
-          'exportedAt': (exportedAt ?? DateTime.now().toUtc()).toIso8601String(),
+          'exportedAt': (exportedAt ?? DateTime.now().toUtc())
+              .toIso8601String(),
           'deviceId': ?deviceId,
           'deviceName': ?deviceName,
           'revision': ?revision,
@@ -502,19 +499,17 @@ class LibraryBackupService {
     try {
       final stem = p.basenameWithoutExtension(canonicalName);
       final files = await client.readDir(serverPath);
-      final archived = files
-          .where((f) {
-            final name = f.name ?? p.basename(f.path ?? '');
-            // Match on the archived-timestamp suffix, not on a `<stem>_`
-            // prefix: a second library called `MyClass_2026` shares that
-            // prefix and its canonical backup is not our history to delete.
-            // `_CONFLICT_` copies are excluded too — they are not superseded
-            // history, they hold changes no other backup has.
-            return isBackupFilePath(name) &&
-                isArchivedBackupFileName(name) &&
-                libraryNameForBackupFile(name) == stem;
-          })
-          .toList();
+      final archived = files.where((f) {
+        final name = f.name ?? p.basename(f.path ?? '');
+        // Match on the archived-timestamp suffix, not on a `<stem>_`
+        // prefix: a second library called `MyClass_2026` shares that
+        // prefix and its canonical backup is not our history to delete.
+        // `_CONFLICT_` copies are excluded too — they are not superseded
+        // history, they hold changes no other backup has.
+        return isBackupFilePath(name) &&
+            isArchivedBackupFileName(name) &&
+            libraryNameForBackupFile(name) == stem;
+      }).toList();
 
       // Sort oldest first (by mTime ascending).
       archived.sort((a, b) {
@@ -806,10 +801,7 @@ class LibraryBackupService {
 
   static String libraryNameForBackupFile(String backupFilePath) {
     final stem = _libraryNameForPath(backupFilePath);
-    final withoutConflictSuffix = stem.replaceFirst(
-      _conflictSuffixPattern,
-      '',
-    );
+    final withoutConflictSuffix = stem.replaceFirst(_conflictSuffixPattern, '');
     if (withoutConflictSuffix != stem) {
       return withoutConflictSuffix;
     }
@@ -987,9 +979,7 @@ class LibraryBackupService {
       final bytes = await client.read(lockPath);
       final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       final deviceId = json['deviceId'] as String?;
-      final acquiredAt = DateTime.tryParse(
-        json['acquiredAt'] as String? ?? '',
-      );
+      final acquiredAt = DateTime.tryParse(json['acquiredAt'] as String? ?? '');
       if (deviceId == null || acquiredAt == null) return null;
       return (deviceId: deviceId, acquiredAt: acquiredAt);
     } catch (_) {

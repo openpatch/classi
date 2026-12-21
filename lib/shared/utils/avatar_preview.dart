@@ -8,6 +8,7 @@ import 'package:avatar_maker/src/core/services/facial_hairs_service.dart';
 import 'package:avatar_maker/src/core/services/hair_service.dart';
 import 'package:avatar_maker/src/core/services/options_service.dart';
 import 'package:avatar_maker/src/core/services/outfit_service.dart';
+
 import '../avatar/avatar_maker_config.dart';
 
 final NonPersistentAvatarMakerController _avatarPreviewSeedController =

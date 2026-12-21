@@ -144,10 +144,11 @@ class StudentRepository {
       var added = 0;
       var updated = 0;
       for (final student in source) {
-        final match = existing[studentMatchKey(
-          firstName: student.firstName,
-          lastName: student.lastName,
-        )];
+        final match =
+            existing[studentMatchKey(
+              firstName: student.firstName,
+              lastName: student.lastName,
+            )];
 
         if (match == null) {
           await addStudent(
@@ -228,7 +229,10 @@ class StudentRepository {
       final byName = <String, Student>{};
       for (final student in existing) {
         byName.putIfAbsent(
-          studentMatchKey(firstName: student.firstName, lastName: student.lastName),
+          studentMatchKey(
+            firstName: student.firstName,
+            lastName: student.lastName,
+          ),
           () => student,
         );
       }
@@ -249,7 +253,8 @@ class StudentRepository {
           continue;
         }
 
-        final match = byName[studentMatchKey(firstName: firstName, lastName: lastName)];
+        final match =
+            byName[studentMatchKey(firstName: firstName, lastName: lastName)];
         if (match != null && match.webuntisStudentId == null) {
           await (_database.update(
             _database.studentsTable,

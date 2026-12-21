@@ -92,10 +92,9 @@ class SchoolYearRepository {
     final year = await getSchoolYear(schoolYearId);
     if (year == null) return;
 
-    final existing =
-        await (_database.select(_database.timeframesTable)
-              ..where((table) => table.schoolYearId.equals(schoolYearId)))
-            .get();
+    final existing = await (_database.select(
+      _database.timeframesTable,
+    )..where((table) => table.schoolYearId.equals(schoolYearId))).get();
     if (existing.isNotEmpty) return;
 
     // Adding a Duration to a local DateTime adds absolute time, so a span that

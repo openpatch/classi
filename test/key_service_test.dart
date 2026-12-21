@@ -24,31 +24,34 @@ void main() {
     }
   });
 
-  test('bootstrapSecurity stores metadata, passphrase, and recovery key', () async {
-    final bootstrapResult = await keyService.bootstrapSecurity(
-      dbFile: dbFile,
-      passphrase: 'correct horse battery staple',
-      iterations: 1000,
-    );
-
-    expect(await keyService.hasSecuritySetup(dbFile), isTrue);
-    expect(await keyService.hasRecoveryKey(dbFile), isTrue);
-    expect(bootstrapResult.recoveryKey, isNotNull);
-    expect(
-      await keyService.verifyPassphrase(
+  test(
+    'bootstrapSecurity stores metadata, passphrase, and recovery key',
+    () async {
+      final bootstrapResult = await keyService.bootstrapSecurity(
         dbFile: dbFile,
         passphrase: 'correct horse battery staple',
-      ),
-      isTrue,
-    );
-    expect(
-      await keyService.verifyRecoveryKey(
-        dbFile: dbFile,
-        recoveryKey: bootstrapResult.recoveryKey!,
-      ),
-      isTrue,
-    );
-  });
+        iterations: 1000,
+      );
+
+      expect(await keyService.hasSecuritySetup(dbFile), isTrue);
+      expect(await keyService.hasRecoveryKey(dbFile), isTrue);
+      expect(bootstrapResult.recoveryKey, isNotNull);
+      expect(
+        await keyService.verifyPassphrase(
+          dbFile: dbFile,
+          passphrase: 'correct horse battery staple',
+        ),
+        isTrue,
+      );
+      expect(
+        await keyService.verifyRecoveryKey(
+          dbFile: dbFile,
+          recoveryKey: bootstrapResult.recoveryKey!,
+        ),
+        isTrue,
+      );
+    },
+  );
 
   test('deriveDatabaseKey is stable for passphrase and recovery key', () async {
     final bootstrapResult = await keyService.bootstrapSecurity(
@@ -69,40 +72,43 @@ void main() {
     expect(fromPassphrase, equals(fromRecoveryKey));
   });
 
-  test('recoverPassphrase lets a new passphrase unlock the same database key', () async {
-    final bootstrapResult = await keyService.bootstrapSecurity(
-      dbFile: dbFile,
-      passphrase: 'old-passphrase',
-      iterations: 1000,
-    );
-
-    final previousDatabaseKey = await keyService.deriveDatabaseKey(
-      dbFile: dbFile,
-      passphrase: 'old-passphrase',
-    );
-
-    final recoveredDatabaseKey = await keyService.recoverPassphrase(
-      dbFile: dbFile,
-      recoveryKey: bootstrapResult.recoveryKey!,
-      newPassphrase: 'new-passphrase',
-    );
-
-    expect(recoveredDatabaseKey, equals(previousDatabaseKey));
-    expect(
-      await keyService.verifyPassphrase(
+  test(
+    'recoverPassphrase lets a new passphrase unlock the same database key',
+    () async {
+      final bootstrapResult = await keyService.bootstrapSecurity(
         dbFile: dbFile,
-        passphrase: 'new-passphrase',
-      ),
-      isTrue,
-    );
-    expect(
-      await keyService.deriveDatabaseKey(
+        passphrase: 'old-passphrase',
+        iterations: 1000,
+      );
+
+      final previousDatabaseKey = await keyService.deriveDatabaseKey(
         dbFile: dbFile,
-        passphrase: 'new-passphrase',
-      ),
-      equals(previousDatabaseKey),
-    );
-  });
+        passphrase: 'old-passphrase',
+      );
+
+      final recoveredDatabaseKey = await keyService.recoverPassphrase(
+        dbFile: dbFile,
+        recoveryKey: bootstrapResult.recoveryKey!,
+        newPassphrase: 'new-passphrase',
+      );
+
+      expect(recoveredDatabaseKey, equals(previousDatabaseKey));
+      expect(
+        await keyService.verifyPassphrase(
+          dbFile: dbFile,
+          passphrase: 'new-passphrase',
+        ),
+        isTrue,
+      );
+      expect(
+        await keyService.deriveDatabaseKey(
+          dbFile: dbFile,
+          passphrase: 'new-passphrase',
+        ),
+        equals(previousDatabaseKey),
+      );
+    },
+  );
 
   test('integrity manifest detects changed files', () async {
     await keyService.bootstrapSecurity(

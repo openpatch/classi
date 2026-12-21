@@ -44,10 +44,8 @@ class AnnotationData {
     final result = <int, int>{};
     final used = <int>{};
     for (final pair in (data['companions'] as List? ?? const [])) {
-      if (pair case [
-        int page,
-        int board,
-      ] when page > 0 && board > page && used.add(page) && used.add(board)) {
+      if (pair case [int page, int board]
+          when page > 0 && board > page && used.add(page) && used.add(board)) {
         result[page] = board;
       } else {
         throw const FormatException('Invalid board pairing');

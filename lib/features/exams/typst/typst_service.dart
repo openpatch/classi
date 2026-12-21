@@ -26,12 +26,11 @@ class TypstFailureException implements Exception {
   String toString() => details.isEmpty ? message : '$message\n$details';
 }
 
-typedef ProcessRunner =
-    Future<ProcessResult> Function(
-      String executable,
-      List<String> arguments, {
-      String? workingDirectory,
-    });
+typedef ProcessRunner = Future<ProcessResult> Function(
+  String executable,
+  List<String> arguments, {
+  String? workingDirectory,
+});
 
 Future<ProcessResult> _defaultRunner(
   String executable,

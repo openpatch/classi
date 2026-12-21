@@ -228,7 +228,8 @@ void main() {
     expect(
       controller.status,
       AppSessionStatus.ready,
-      reason: 'looking something up in another app is not putting the phone '
+      reason:
+          'looking something up in another app is not putting the phone '
           'down',
     );
 
@@ -405,18 +406,14 @@ void main() {
       );
       await sourceLibraryDirectory.create(recursive: true);
       await File('${sourceLibraryDirectory.path}/data.db').writeAsString('db');
-      await File(
-        '${sourceLibraryDirectory.path}/data.db-wal',
-      ).writeAsString('wal');
-      await File(
-        '${sourceLibraryDirectory.path}/data.db-shm',
-      ).writeAsString('shm');
-      await File(
-        '${sourceLibraryDirectory.path}/data.db.security.json',
-      ).writeAsString('security');
-      await File(
-        '${sourceLibraryDirectory.path}/data.db.integrity.json',
-      ).writeAsString('integrity');
+      await File('${sourceLibraryDirectory.path}/data.db-wal')
+          .writeAsString('wal');
+      await File('${sourceLibraryDirectory.path}/data.db-shm')
+          .writeAsString('shm');
+      await File('${sourceLibraryDirectory.path}/data.db.security.json')
+          .writeAsString('security');
+      await File('${sourceLibraryDirectory.path}/data.db.integrity.json')
+          .writeAsString('integrity');
 
       final archiveBytes = await LibraryBackupService().buildBackupArchive(
         sourceLibraryDirectory.path,
@@ -467,9 +464,8 @@ void main() {
       );
       await sourceLibraryDirectory.create(recursive: true);
       await File('${sourceLibraryDirectory.path}/data.db').writeAsString('db');
-      await File(
-        '${sourceLibraryDirectory.path}/data.db.security.json',
-      ).writeAsString('security');
+      await File('${sourceLibraryDirectory.path}/data.db.security.json')
+          .writeAsString('security');
 
       final archiveBytes = await LibraryBackupService().buildBackupArchive(
         sourceLibraryDirectory.path,
@@ -506,76 +502,70 @@ void main() {
     },
   );
 
-  test(
-    'restoring into the currently open library does not let a pre-restore '
-    'auto-export clobber the remote backup being restored',
-    () async {
-      final remoteLibraryDirectory = Directory(
-        '${tempDirectory.path}/remote-source.classi',
-      );
-      await remoteLibraryDirectory.create(recursive: true);
-      await File(
-        '${remoteLibraryDirectory.path}/data.db',
-      ).writeAsString('remote-db');
-      await File(
-        '${remoteLibraryDirectory.path}/data.db.security.json',
-      ).writeAsString('remote-security');
-      await File(
-        '${remoteLibraryDirectory.path}/data.db.integrity.json',
-      ).writeAsString('remote-integrity');
+  test('restoring into the currently open library does not let a pre-restore '
+      'auto-export clobber the remote backup being restored', () async {
+    final remoteLibraryDirectory = Directory(
+      '${tempDirectory.path}/remote-source.classi',
+    );
+    await remoteLibraryDirectory.create(recursive: true);
+    await File('${remoteLibraryDirectory.path}/data.db')
+        .writeAsString('remote-db');
+    await File('${remoteLibraryDirectory.path}/data.db.security.json')
+        .writeAsString('remote-security');
+    await File('${remoteLibraryDirectory.path}/data.db.integrity.json')
+        .writeAsString('remote-integrity');
 
-      final archiveBytes = await LibraryBackupService().buildBackupArchive(
-        remoteLibraryDirectory.path,
-      );
-      final restoreService = _RestoringSelfLibraryBackupService(archiveBytes);
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _RestoringAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: restoreService,
-        biometricService: BiometricService(),
-      );
+    final archiveBytes = await LibraryBackupService().buildBackupArchive(
+      remoteLibraryDirectory.path,
+    );
+    final restoreService = _RestoringSelfLibraryBackupService(archiveBytes);
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _RestoringAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: restoreService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      controller.clearPendingRecoveryKey();
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    controller.clearPendingRecoveryKey();
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      final currentPath = await controller.currentDatabasePath();
-      final errorCode = await controller.restoreWebDavBackup(
-        remotePath: '/backups/test.classi-backup',
-        destinationPath: currentPath,
-        createNew: false,
-      );
+    final currentPath = await controller.currentDatabasePath();
+    final errorCode = await controller.restoreWebDavBackup(
+      remotePath: '/backups/test.classi-backup',
+      destinationPath: currentPath,
+      createNew: false,
+    );
 
-      expect(errorCode, isNull);
-      expect(
-        restoreService.exportCalled,
-        isFalse,
-        reason:
-            'auto-export must not run before restoring into the currently '
-            'open library, or it uploads stale local state over the exact '
-            'remote backup being restored',
-      );
-      expect(
-        await File('$currentPath/data.db').readAsString(),
-        'remote-db',
-        reason:
-            'the restored data must be the remote backup, not a '
-            're-uploaded local copy',
-      );
-    },
-  );
+    expect(errorCode, isNull);
+    expect(
+      restoreService.exportCalled,
+      isFalse,
+      reason:
+          'auto-export must not run before restoring into the currently '
+          'open library, or it uploads stale local state over the exact '
+          'remote backup being restored',
+    );
+    expect(
+      await File('$currentPath/data.db').readAsString(),
+      'remote-db',
+      reason:
+          'the restored data must be the remote backup, not a '
+          're-uploaded local copy',
+    );
+  });
 
   test(
     'taking the server version archives the conflict copy in the same call',
@@ -584,15 +574,12 @@ void main() {
         '${tempDirectory.path}/remote-conflict.classi',
       );
       await remoteLibraryDirectory.create(recursive: true);
-      await File(
-        '${remoteLibraryDirectory.path}/data.db',
-      ).writeAsString('server-db');
-      await File(
-        '${remoteLibraryDirectory.path}/data.db.security.json',
-      ).writeAsString('server-security');
-      await File(
-        '${remoteLibraryDirectory.path}/data.db.integrity.json',
-      ).writeAsString('server-integrity');
+      await File('${remoteLibraryDirectory.path}/data.db')
+          .writeAsString('server-db');
+      await File('${remoteLibraryDirectory.path}/data.db.security.json')
+          .writeAsString('server-security');
+      await File('${remoteLibraryDirectory.path}/data.db.integrity.json')
+          .writeAsString('server-integrity');
 
       final archiveBytes = await LibraryBackupService().buildBackupArchive(
         remoteLibraryDirectory.path,
@@ -628,10 +615,7 @@ void main() {
       );
 
       expect(errorCode, isNull);
-      expect(
-        await File('$currentPath/data.db').readAsString(),
-        'server-db',
-      );
+      expect(await File('$currentPath/data.db').readAsString(), 'server-db');
       // Restoring the open library locks the session, which tears down the
       // conflict screen. If archiving the copy were left to the caller it
       // would never happen, and every device would keep reporting the
@@ -660,46 +644,40 @@ void main() {
     );
   });
 
-  test(
-    'auto-export via handleAppBackgrounded is skipped when WebDAV is not configured',
-    () async {
-      await controller.initialize();
-      await controller.createDatabase('test');
-      controller.clearPendingRecoveryKey();
+  test('auto-export via handleAppBackgrounded is skipped when WebDAV is not configured', () async {
+    await controller.initialize();
+    await controller.createDatabase('test');
+    controller.clearPendingRecoveryKey();
 
-      await controller.setLockOnBackground(true);
-      // Straight to the lock, so the export this test is about runs here
-      // rather than after a grace period.
-      await controller.setBackgroundLockGrace(Duration.zero);
-      await controller.handleAppBackgrounded();
+    await controller.setLockOnBackground(true);
+    // Straight to the lock, so the export this test is about runs here
+    // rather than after a grace period.
+    await controller.setBackgroundLockGrace(Duration.zero);
+    await controller.handleAppBackgrounded();
 
-      expect(controller.status, AppSessionStatus.locked);
-      expect(
-        controller.lastBackupMessageCode,
-        isNull,
-        reason: 'no backup message when WebDAV is not configured',
-      );
-    },
-  );
+    expect(controller.status, AppSessionStatus.locked);
+    expect(
+      controller.lastBackupMessageCode,
+      isNull,
+      reason: 'no backup message when WebDAV is not configured',
+    );
+  });
 
-  test(
-    'handleAppBackgrounded without lock flushes without error when WebDAV not configured',
-    () async {
-      await controller.initialize();
-      await controller.createDatabase('test');
-      controller.clearPendingRecoveryKey();
+  test('handleAppBackgrounded without lock flushes without error when WebDAV not configured', () async {
+    await controller.initialize();
+    await controller.createDatabase('test');
+    controller.clearPendingRecoveryKey();
 
-      await controller.setLockOnBackground(false);
-      await controller.handleAppBackgrounded();
+    await controller.setLockOnBackground(false);
+    await controller.handleAppBackgrounded();
 
-      expect(controller.status, AppSessionStatus.ready);
-      expect(
-        controller.lastBackupMessageCode,
-        isNull,
-        reason: 'no backup message when WebDAV is not configured',
-      );
-    },
-  );
+    expect(controller.status, AppSessionStatus.ready);
+    expect(
+      controller.lastBackupMessageCode,
+      isNull,
+      reason: 'no backup message when WebDAV is not configured',
+    );
+  });
 
   test(
     'manual export does not flag the same remote backup as newer on restart',
@@ -789,300 +767,283 @@ void main() {
     expect(exportService.lastDeviceName, isNotEmpty);
   });
 
-  test(
-    'a pending auto-import surfaces the uploading device\'s name',
-    () async {
-      final backupService = _PendingImportDeviceLibraryBackupService(
-        remoteModifiedAt: DateTime.now().toUtc().add(const Duration(days: 1)),
-        deviceName: 'Kitchen iPad',
-      );
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: backupService,
-        biometricService: BiometricService(),
-      );
+  test('a pending auto-import surfaces the uploading device\'s name', () async {
+    final backupService = _PendingImportDeviceLibraryBackupService(
+      remoteModifiedAt: DateTime.now().toUtc().add(const Duration(days: 1)),
+      deviceName: 'Kitchen iPad',
+    );
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: backupService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoImportEnabled(true);
 
-      expect(controller.hasPendingAutoImport, isTrue);
-      expect(controller.pendingImportDeviceName, 'Kitchen iPad');
-    },
-  );
+    expect(controller.hasPendingAutoImport, isTrue);
+    expect(controller.pendingImportDeviceName, 'Kitchen iPad');
+  });
 
-  test(
-    'a remote revision matching the device\'s last known revision reports '
-    'current even when the server mTime is newer',
-    () async {
-      // First, export to establish a lastKnownRevision on the device.
-      final exportService = _ExportingLibraryBackupService(
-        exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
-      );
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-      );
+  test('a remote revision matching the device\'s last known revision reports '
+      'current even when the server mTime is newer', () async {
+    // First, export to establish a lastKnownRevision on the device.
+    final exportService = _ExportingLibraryBackupService(
+      exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
+    );
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
+    await controller.setWebDavAutoImportEnabled(true);
 
-      expect(await controller.exportNow(), isNull);
-      // The export set lastKnownRevision to 'revision-1'. The fake also
-      // returns 'revision-1' for the remote, so the device is current.
-      expect(controller.hasPendingAutoImport, isFalse);
-      expect(controller.webDavSyncStatus, WebDavSyncStatus.current);
-    },
-  );
+    expect(await controller.exportNow(), isNull);
+    // The export set lastKnownRevision to 'revision-1'. The fake also
+    // returns 'revision-1' for the remote, so the device is current.
+    expect(controller.hasPendingAutoImport, isFalse);
+    expect(controller.webDavSyncStatus, WebDavSyncStatus.current);
+  });
 
-  test(
-    'a remote revision differing from the device\'s last known revision '
-    'reports behind',
-    () async {
-      // First, export to establish a lastKnownRevision of 'revision-1'.
-      final exportService = _ExportingLibraryBackupService(
-        exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
-      );
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-      );
+  test('a remote revision differing from the device\'s last known revision '
+      'reports behind', () async {
+    // First, export to establish a lastKnownRevision of 'revision-1'.
+    final exportService = _ExportingLibraryBackupService(
+      exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
+    );
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
+    await controller.setWebDavAutoImportEnabled(true);
 
-      expect(await controller.exportNow(), isNull);
-      expect(controller.lastKnownRevision, 'revision-1');
+    expect(await controller.exportNow(), isNull);
+    expect(controller.lastKnownRevision, 'revision-1');
 
-      // Now switch to a fake that returns a different remote revision.
-      final behindService = _RevisionBehindLibraryBackupService(
-        remoteRevision: 'revision-2',
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 9, 0),
-        deviceName: 'Classroom iPad',
-      );
-      controller.dispose();
-      final reloadPathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: reloadPathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          reloadPathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          reloadPathService,
-        ),
-        libraryBackupService: behindService,
-        biometricService: BiometricService(),
-      );
+    // Now switch to a fake that returns a different remote revision.
+    final behindService = _RevisionBehindLibraryBackupService(
+      remoteRevision: 'revision-2',
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 9, 0),
+      deviceName: 'Classroom iPad',
+    );
+    controller.dispose();
+    final reloadPathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: reloadPathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        reloadPathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        reloadPathService,
+      ),
+      libraryBackupService: behindService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
+    await controller.initialize();
 
-      expect(controller.hasPendingAutoImport, isTrue);
-      expect(controller.webDavSyncStatus, WebDavSyncStatus.behind);
-      expect(controller.pendingImportDeviceName, 'Classroom iPad');
-    },
-  );
+    expect(controller.hasPendingAutoImport, isTrue);
+    expect(controller.webDavSyncStatus, WebDavSyncStatus.behind);
+    expect(controller.pendingImportDeviceName, 'Classroom iPad');
+  });
 
-  test(
-    'dismissing a pending import suppresses the prompt until a newer '
-    'revision appears',
-    () async {
-      // First, export to establish a lastKnownRevision of 'revision-1'.
-      final exportService = _ExportingLibraryBackupService(
-        exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
-      );
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-      );
+  test('dismissing a pending import suppresses the prompt until a newer '
+      'revision appears', () async {
+    // First, export to establish a lastKnownRevision of 'revision-1'.
+    final exportService = _ExportingLibraryBackupService(
+      exportedAt: DateTime.utc(2026, 5, 7, 8, 0),
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 8, 0),
+    );
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
+    await controller.setWebDavAutoImportEnabled(true);
 
-      expect(await controller.exportNow(), isNull);
+    expect(await controller.exportNow(), isNull);
 
-      // Switch to a fake with a different remote revision.
-      final behindService = _RevisionBehindLibraryBackupService(
-        remoteRevision: 'revision-2',
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 9, 0),
-      );
-      controller.dispose();
-      final behindPathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: behindPathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          behindPathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          behindPathService,
-        ),
-        libraryBackupService: behindService,
-        biometricService: BiometricService(),
-      );
+    // Switch to a fake with a different remote revision.
+    final behindService = _RevisionBehindLibraryBackupService(
+      remoteRevision: 'revision-2',
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 9, 0),
+    );
+    controller.dispose();
+    final behindPathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: behindPathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        behindPathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        behindPathService,
+      ),
+      libraryBackupService: behindService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      expect(controller.hasPendingAutoImport, isTrue);
+    await controller.initialize();
+    expect(controller.hasPendingAutoImport, isTrue);
 
-      await controller.dismissPendingImport();
-      expect(controller.hasPendingAutoImport, isFalse);
+    await controller.dismissPendingImport();
+    expect(controller.hasPendingAutoImport, isFalse);
 
-      // Refresh: the same revision should stay dismissed.
-      await controller.refreshWebDavSyncStatus();
-      expect(
-        controller.hasPendingAutoImport,
-        isFalse,
-        reason: 'the dismissed revision should suppress the prompt',
-      );
-      expect(controller.webDavSyncStatus, WebDavSyncStatus.current);
+    // Refresh: the same revision should stay dismissed.
+    await controller.refreshWebDavSyncStatus();
+    expect(
+      controller.hasPendingAutoImport,
+      isFalse,
+      reason: 'the dismissed revision should suppress the prompt',
+    );
+    expect(controller.webDavSyncStatus, WebDavSyncStatus.current);
 
-      // Now switch to a newer revision — the prompt should reappear.
-      final newerService = _RevisionBehindLibraryBackupService(
-        remoteRevision: 'revision-3',
-        remoteModifiedAt: DateTime.utc(2026, 5, 7, 10, 0),
-      );
-      controller.dispose();
-      final newerPathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: newerPathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          newerPathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          newerPathService,
-        ),
-        libraryBackupService: newerService,
-        biometricService: BiometricService(),
-      );
+    // Now switch to a newer revision — the prompt should reappear.
+    final newerService = _RevisionBehindLibraryBackupService(
+      remoteRevision: 'revision-3',
+      remoteModifiedAt: DateTime.utc(2026, 5, 7, 10, 0),
+    );
+    controller.dispose();
+    final newerPathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: newerPathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        newerPathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        newerPathService,
+      ),
+      libraryBackupService: newerService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      expect(
-        controller.hasPendingAutoImport,
-        isTrue,
-        reason: 'a newer revision should clear the dismissal',
-      );
-    },
-  );
+    await controller.initialize();
+    expect(
+      controller.hasPendingAutoImport,
+      isTrue,
+      reason: 'a newer revision should clear the dismissal',
+    );
+  });
 
-  test(
-    'a transient export failure triggers a retry that succeeds',
-    () async {
-      final exportService = _RetryThenSucceedLibraryBackupService(
-        failCount: 1,
-      );
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-        periodicExportInterval: const Duration(minutes: 30),
-        syncRetryDelays: const [Duration(milliseconds: 50)],
-      );
+  test('a transient export failure triggers a retry that succeeds', () async {
+    final exportService = _RetryThenSucceedLibraryBackupService(failCount: 1);
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+      periodicExportInterval: const Duration(minutes: 30),
+      syncRetryDelays: const [Duration(milliseconds: 50)],
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      controller.clearPendingRecoveryKey();
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    controller.clearPendingRecoveryKey();
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      // The first export fails with a busy exception.
-      expect(await controller.exportNow(), isNull);
-      expect(exportService.exportCalls, 1);
-      expect(controller.lastBackupMessageCode, 'backup_export_busy');
-      expect(controller.lastBackupMessageIsError, isTrue);
+    // The first export fails with a busy exception.
+    expect(await controller.exportNow(), isNull);
+    expect(exportService.exportCalls, 1);
+    expect(controller.lastBackupMessageCode, 'backup_export_busy');
+    expect(controller.lastBackupMessageIsError, isTrue);
 
-      // Wait for the retry timer to fire and the retry to succeed.
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+    // Wait for the retry timer to fire and the retry to succeed.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      expect(
-        exportService.exportCalls,
-        2,
-        reason: 'the retry should have triggered a second export attempt',
-      );
-      expect(
-        controller.lastBackupMessageCode,
-        'backup_exported',
-        reason: 'the retry should have succeeded',
-      );
-    },
-  );
+    expect(
+      exportService.exportCalls,
+      2,
+      reason: 'the retry should have triggered a second export attempt',
+    );
+    expect(
+      controller.lastBackupMessageCode,
+      'backup_exported',
+      reason: 'the retry should have succeeded',
+    );
+  });
 
   test(
     'exhausting the retry ladder does not switch retries off for good',
@@ -1090,9 +1051,7 @@ void main() {
       // Four failures in a row used to leave the attempt counter pinned at
       // its ceiling, so every later failure — however long afterwards —
       // reported "exhausted" and scheduled nothing at all.
-      final exportService = _RetryThenSucceedLibraryBackupService(
-        failCount: 2,
-      );
+      final exportService = _RetryThenSucceedLibraryBackupService(failCount: 2);
       controller.dispose();
       final databasePathService = _TestDatabasePathService(
         '${tempDirectory.path}/test.classi',
@@ -1141,50 +1100,47 @@ void main() {
     },
   );
 
-  test(
-    'a periodic timer re-exports while the app stays open, independent of '
-    'backgrounding',
-    () async {
-      final exportService = _DeviceCapturingLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-        periodicExportInterval: const Duration(milliseconds: 20),
-      );
+  test('a periodic timer re-exports while the app stays open, independent of '
+      'backgrounding', () async {
+    final exportService = _DeviceCapturingLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+      periodicExportInterval: const Duration(milliseconds: 20),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      controller.clearPendingRecoveryKey();
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    controller.clearPendingRecoveryKey();
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      expect(exportService.exportCount, 0);
+    expect(exportService.exportCount, 0);
 
-      // Give the periodic timer a chance to fire at least once, without
-      // backgrounding or locking the app.
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+    // Give the periodic timer a chance to fire at least once, without
+    // backgrounding or locking the app.
+    await Future<void>.delayed(const Duration(milliseconds: 150));
 
-      expect(
-        exportService.exportCount,
-        greaterThan(0),
-        reason:
-            'the periodic timer should trigger an export on its own, not '
-            'just on background/lock',
-      );
-    },
-  );
+    expect(
+      exportService.exportCount,
+      greaterThan(0),
+      reason:
+          'the periodic timer should trigger an export on its own, not '
+          'just on background/lock',
+    );
+  });
 
   test(
     'the periodic export timer stops once auto-export is disabled',
@@ -1225,212 +1181,197 @@ void main() {
     },
   );
 
-  test(
-    'each export is based on the revision this device last saw',
-    () async {
-      final exportService = _DeviceCapturingLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: exportService,
-        biometricService: BiometricService(),
-      );
+  test('each export is based on the revision this device last saw', () async {
+    final exportService = _DeviceCapturingLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: exportService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      expect(await controller.exportNow(), isNull);
-      expect(
-        exportService.lastParentRevision,
-        isNull,
-        reason: 'first export for this device has nothing to build on',
-      );
+    expect(await controller.exportNow(), isNull);
+    expect(
+      exportService.lastParentRevision,
+      isNull,
+      reason: 'first export for this device has nothing to build on',
+    );
 
-      expect(await controller.exportNow(), isNull);
-      expect(
-        exportService.lastParentRevision,
-        'revision-1',
-        reason:
-            'the second export should be based on the revision recorded '
-            'after the first export succeeded',
-      );
-    },
-  );
+    expect(await controller.exportNow(), isNull);
+    expect(
+      exportService.lastParentRevision,
+      'revision-1',
+      reason:
+          'the second export should be based on the revision recorded '
+          'after the first export succeeded',
+    );
+  });
 
-  test(
-    'a sync conflict is surfaced distinctly and does not update the local '
-    'export bookkeeping',
-    () async {
-      final conflictService = _ConflictingLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: conflictService,
-        biometricService: BiometricService(),
-      );
+  test('a sync conflict is surfaced distinctly and does not update the local '
+      'export bookkeeping', () async {
+    final conflictService = _ConflictingLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: conflictService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      final errorCode = await controller.exportNow();
+    final errorCode = await controller.exportNow();
 
-      // exportNow() only returns non-null for a pre-flight check (e.g. not
-      // configured); a failure during the export itself surfaces through
-      // lastBackupMessageCode instead.
-      expect(errorCode, isNull);
-      expect(controller.lastBackupMessageCode, 'backup_export_conflict');
-      expect(controller.lastBackupMessageIsError, isTrue);
-      expect(controller.lastExportedAt, isNull);
-    },
-  );
+    // exportNow() only returns non-null for a pre-flight check (e.g. not
+    // configured); a failure during the export itself surfaces through
+    // lastBackupMessageCode instead.
+    expect(errorCode, isNull);
+    expect(controller.lastBackupMessageCode, 'backup_export_conflict');
+    expect(controller.lastBackupMessageIsError, isTrue);
+    expect(controller.lastExportedAt, isNull);
+  });
 
-  test(
-    'the device that raised a conflict keeps reporting it instead of only '
-    'flashing an error',
-    () async {
-      final conflictService = _ConflictingLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: conflictService,
-        biometricService: BiometricService(),
-      );
+  test('the device that raised a conflict keeps reporting it instead of only '
+      'flashing an error', () async {
+    final conflictService = _ConflictingLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: conflictService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-      await controller.exportNow();
+    await controller.exportNow();
 
-      // A conflict does not clear itself. Reporting it only through the
-      // transient backup message left the teacher with an error that looked
-      // like a failed upload, and nothing pointing at the resolution screen.
-      expect(controller.hasPendingSyncConflict, isTrue);
-      expect(controller.webDavSyncStatus, WebDavSyncStatus.conflict);
-      expect(controller.pendingConflictDeviceName, 'Other Device');
-    },
-  );
+    // A conflict does not clear itself. Reporting it only through the
+    // transient backup message left the teacher with an error that looked
+    // like a failed upload, and nothing pointing at the resolution screen.
+    expect(controller.hasPendingSyncConflict, isTrue);
+    expect(controller.webDavSyncStatus, WebDavSyncStatus.conflict);
+    expect(controller.pendingConflictDeviceName, 'Other Device');
+  });
 
-  test(
-    'the other device sees a conflict even though the canonical backup is '
-    'still its own',
-    () async {
-      final parkedService = _ParkedConflictLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: parkedService,
-        biometricService: BiometricService(),
-      );
+  test('the other device sees a conflict even though the canonical backup is '
+      'still its own', () async {
+    final parkedService = _ParkedConflictLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: parkedService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoImportEnabled(true);
 
-      await controller.refreshWebDavSyncStatus();
+    await controller.refreshWebDavSyncStatus();
 
-      // The canonical backup is old and unchanged, so every timestamp
-      // comparison says "up to date" — the newer work is in the conflict
-      // copy, which only this lookup can see.
-      expect(parkedService.conflictLookups, greaterThan(0));
-      expect(controller.webDavSyncStatus, WebDavSyncStatus.conflict);
-      expect(controller.hasPendingSyncConflict, isTrue);
-      expect(controller.pendingConflictDeviceName, 'Other Device');
-      expect(
-        controller.hasPendingAutoImport,
-        isFalse,
-        reason: 'a conflict needs resolving, not a blind import of one side',
-      );
-    },
-  );
+    // The canonical backup is old and unchanged, so every timestamp
+    // comparison says "up to date" — the newer work is in the conflict
+    // copy, which only this lookup can see.
+    expect(parkedService.conflictLookups, greaterThan(0));
+    expect(controller.webDavSyncStatus, WebDavSyncStatus.conflict);
+    expect(controller.hasPendingSyncConflict, isTrue);
+    expect(controller.pendingConflictDeviceName, 'Other Device');
+    expect(
+      controller.hasPendingAutoImport,
+      isFalse,
+      reason: 'a conflict needs resolving, not a blind import of one side',
+    );
+  });
 
-  test(
-    'a conflict copy with no canonical backup left does not light the '
-    'indicator',
-    () async {
-      // Reported symptom: the indicator shows a conflict, tapping it reports
-      // the conflict as resolved, and the indicator keeps showing it. The
-      // flag was raised on the conflict copy alone, while the resolution
-      // screen needs the pair — so the two never agreed.
-      final orphanService = _OrphanedConflictLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupService: orphanService,
-        biometricService: BiometricService(),
-      );
+  test('a conflict copy with no canonical backup left does not light the '
+      'indicator', () async {
+    // Reported symptom: the indicator shows a conflict, tapping it reports
+    // the conflict as resolved, and the indicator keeps showing it. The
+    // flag was raised on the conflict copy alone, while the resolution
+    // screen needs the pair — so the two never agreed.
+    final orphanService = _OrphanedConflictLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupPreferencesService: _libraryBackupPreferencesServiceFor(
+        databasePathService,
+      ),
+      libraryBackupService: orphanService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoImportEnabled(true);
+    await controller.initialize();
+    await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoImportEnabled(true);
 
-      await controller.refreshWebDavSyncStatus();
+    await controller.refreshWebDavSyncStatus();
 
-      expect(
-        controller.hasPendingSyncConflict,
-        isFalse,
-        reason: 'nothing here can be resolved, so nothing should be reported',
-      );
-      expect(controller.webDavSyncStatus, isNot(WebDavSyncStatus.conflict));
-    },
-  );
+    expect(
+      controller.hasPendingSyncConflict,
+      isFalse,
+      reason: 'nothing here can be resolved, so nothing should be reported',
+    );
+    expect(controller.webDavSyncStatus, isNot(WebDavSyncStatus.conflict));
+  });
 
   test(
     'looking up a conflict that is no longer there clears the indicator',
@@ -1480,112 +1421,110 @@ void main() {
     },
   );
 
-  test(
-    'a failed keep-this-device resolution reports the failure and does not '
-    'leave the remote revision adopted',
-    () async {
-      final conflictService = _ConflictingLibraryBackupService();
-      controller.dispose();
-      final databasePathService = _TestDatabasePathService(
-        '${tempDirectory.path}/test.classi',
-      );
-      final backupPreferences = _libraryBackupPreferencesServiceFor(
+  test('a failed keep-this-device resolution reports the failure and does not '
+      'leave the remote revision adopted', () async {
+    final conflictService = _ConflictingLibraryBackupService();
+    controller.dispose();
+    final databasePathService = _TestDatabasePathService(
+      '${tempDirectory.path}/test.classi',
+    );
+    final backupPreferences = _libraryBackupPreferencesServiceFor(
+      databasePathService,
+    );
+    controller = _WebDavAppSessionController(
+      keyService: keyService,
+      databasePathService: databasePathService,
+      securityPreferencesService: _securityPreferencesServiceFor(
         databasePathService,
-      );
-      controller = _WebDavAppSessionController(
-        keyService: keyService,
-        databasePathService: databasePathService,
-        securityPreferencesService: _securityPreferencesServiceFor(
-          databasePathService,
-        ),
-        libraryBackupPreferencesService: backupPreferences,
-        libraryBackupService: conflictService,
-        biometricService: BiometricService(),
-      );
+      ),
+      libraryBackupPreferencesService: backupPreferences,
+      libraryBackupService: conflictService,
+      biometricService: BiometricService(),
+    );
 
-      await controller.initialize();
-      await controller.createDatabase('test');
-      await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
-      await controller.setWebDavAutoExportEnabled(true);
-
-      final revisionBefore = controller.lastKnownRevision;
-
-      final errorCode = await controller.keepThisDeviceVersionAfterConflict(
-        canonicalRevision: 'server-revision',
-      );
-
-      // The upload never landed, so the caller has to hear about it —
-      // otherwise the conflict screen tells the teacher it was resolved.
-      expect(errorCode, isNotNull);
-      expect(controller.lastExportedAt, isNull);
-
-      // Adopting the server's revision is only licensed by a successful
-      // export. Left in place after a failure, the next auto-export would
-      // overwrite the server copy without ever prompting again.
-      expect(controller.lastKnownRevision, revisionBefore);
-      expect(await backupPreferences.lastKnownRevision(), revisionBefore);
-    },
-  );
-
-  test('a seating plan still updates after a resume reopened the library', () async {
     await controller.initialize();
     await controller.createDatabase('test');
+    await controller.setWebDavUrl('https://example.invalid/remote.php/dav');
+    await controller.setWebDavAutoExportEnabled(true);
 
-    // Not disposed here: the container owns the controller it is handed and
-    // would dispose it a second time under the shared tearDown.
-    final container = ProviderContainer(
-      overrides: [appSessionProvider.overrideWith((ref) => controller)],
+    final revisionBefore = controller.lastKnownRevision;
+
+    final errorCode = await controller.keepThisDeviceVersionAfterConflict(
+      canonicalRevision: 'server-revision',
     );
 
-    final groupId = await container
-        .read(groupRepositoryProvider)
-        .createGroup(name: '8A', gradeScale: defaultGradeScaleEntries);
-    final studentId = await container
-        .read(studentRepositoryProvider)
-        .addStudent(groupId: groupId, firstName: 'Ada', lastName: 'Lovelace');
-    final planId = await container
-        .read(seatingPlanRepositoryProvider)
-        .createPlan(groupId: groupId, name: 'Main');
-    await container
-        .read(seatingPlanRepositoryProvider)
-        .upsertPosition(planId: planId, studentId: studentId, col: 0, row: 0);
+    // The upload never landed, so the caller has to hear about it —
+    // otherwise the conflict screen tells the teacher it was resolved.
+    expect(errorCode, isNotNull);
+    expect(controller.lastExportedAt, isNull);
 
-    // Stands in for the seating plan screen: it watches the positions and
-    // redraws from whatever the stream hands it.
-    final seen = <Map<int, ({int col, int row})>>[];
-    final subscription = container.listen(
-      seatingPlanPositionsProvider(planId),
-      (_, next) {
-        final positions = next.value;
-        if (positions != null) seen.add(positions);
-      },
-      fireImmediately: true,
-    );
-    addTearDown(subscription.close);
-    await pumpEventQueue();
-    expect(seen.last, {studentId: (col: 0, row: 0)});
-
-    // Coming back to the app reopens the library, because the app's own edits
-    // moved its timestamp.
-    final file = File(controller.database!.databasePath);
-    await file.setLastModified(
-      (await file.lastModified()).add(const Duration(seconds: 5)),
-    );
-    await controller.handleAppResumed();
-    await pumpEventQueue();
-
-    // Moving a student, the way the grid does it.
-    await container
-        .read(seatingPlanRepositoryProvider)
-        .moveStudent(planId: planId, studentId: studentId, col: 2, row: 1);
-    await pumpEventQueue();
-
-    expect(
-      seen.last,
-      {studentId: (col: 2, row: 1)},
-      reason: 'the plan stopped following the library after the resume',
-    );
+    // Adopting the server's revision is only licensed by a successful
+    // export. Left in place after a failure, the next auto-export would
+    // overwrite the server copy without ever prompting again.
+    expect(controller.lastKnownRevision, revisionBefore);
+    expect(await backupPreferences.lastKnownRevision(), revisionBefore);
   });
+
+  test(
+    'a seating plan still updates after a resume reopened the library',
+    () async {
+      await controller.initialize();
+      await controller.createDatabase('test');
+
+      // Not disposed here: the container owns the controller it is handed and
+      // would dispose it a second time under the shared tearDown.
+      final container = ProviderContainer(
+        overrides: [appSessionProvider.overrideWith((ref) => controller)],
+      );
+
+      final groupId = await container
+          .read(groupRepositoryProvider)
+          .createGroup(name: '8A', gradeScale: defaultGradeScaleEntries);
+      final studentId = await container
+          .read(studentRepositoryProvider)
+          .addStudent(groupId: groupId, firstName: 'Ada', lastName: 'Lovelace');
+      final planId = await container
+          .read(seatingPlanRepositoryProvider)
+          .createPlan(groupId: groupId, name: 'Main');
+      await container
+          .read(seatingPlanRepositoryProvider)
+          .upsertPosition(planId: planId, studentId: studentId, col: 0, row: 0);
+
+      // Stands in for the seating plan screen: it watches the positions and
+      // redraws from whatever the stream hands it.
+      final seen = <Map<int, ({int col, int row})>>[];
+      final subscription = container.listen(
+        seatingPlanPositionsProvider(planId),
+        (_, next) {
+          final positions = next.value;
+          if (positions != null) seen.add(positions);
+        },
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+      await pumpEventQueue();
+      expect(seen.last, {studentId: (col: 0, row: 0)});
+
+      // Coming back to the app reopens the library, because the app's own edits
+      // moved its timestamp.
+      final file = File(controller.database!.databasePath);
+      await file.setLastModified(
+        (await file.lastModified()).add(const Duration(seconds: 5)),
+      );
+      await controller.handleAppResumed();
+      await pumpEventQueue();
+
+      // Moving a student, the way the grid does it.
+      await container
+          .read(seatingPlanRepositoryProvider)
+          .moveStudent(planId: planId, studentId: studentId, col: 2, row: 1);
+      await pumpEventQueue();
+
+      expect(seen.last, {
+        studentId: (col: 2, row: 1),
+      }, reason: 'the plan stopped following the library after the resume');
+    },
+  );
 
   test('a resume re-runs the queries the screens are watching', () async {
     await controller.initialize();

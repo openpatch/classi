@@ -80,7 +80,8 @@ Map<int, ({int col, int row})> suggestSeating({
     var total = 0.0;
     for (final pair in pairs) {
       total +=
-          pair.sign * distanceWeights[seatOfStudent[pair.a]][seatOfStudent[pair.b]];
+          pair.sign *
+          distanceWeights[seatOfStudent[pair.a]][seatOfStudent[pair.b]];
     }
     for (var student = 0; student < seatOfStudent.length; student++) {
       if (seatOfStudent[student] == student) total += _stayBonus;

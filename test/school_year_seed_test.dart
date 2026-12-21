@@ -40,10 +40,7 @@ void main() {
     expect(seeded.first.startDate, year.startDate);
     expect(seeded.last.endDate, year.endDate);
     // No gap: the second half starts the day after the first ends.
-    expect(
-      seeded.last.startDate.difference(seeded.first.endDate).inDays,
-      1,
-    );
+    expect(seeded.last.startDate.difference(seeded.first.endDate).inDays, 1);
   });
 
   test('seeding leaves an already-structured year alone', () async {
@@ -61,10 +58,9 @@ void main() {
       secondLabel: 'Second',
     );
 
-    expect(
-      (await timeframes.getTimeframes(year.id)).map((t) => t.label),
-      ['Trimester 1'],
-    );
+    expect((await timeframes.getTimeframes(year.id)).map((t) => t.label), [
+      'Trimester 1',
+    ]);
   });
 
   test('seeding twice does not double the timeframes', () async {

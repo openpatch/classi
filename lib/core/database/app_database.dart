@@ -530,12 +530,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _migrateUpdatedAtColumns(Migrator migrator) async {
     for (final tableName in _allUpdatedAtTables) {
       if (!await _hasTable(tableName)) continue;
-      final cols = await customSelect(
-        "PRAGMA table_info('$tableName')",
-      ).get();
-      final existing = {
-        for (final r in cols) r.data['name'] as String,
-      };
+      final cols = await customSelect("PRAGMA table_info('$tableName')").get();
+      final existing = {for (final r in cols) r.data['name'] as String};
       if (existing.contains('updated_at')) continue;
 
       try {
@@ -560,7 +556,7 @@ class AppDatabase extends _$AppDatabase {
       final backfillSql = _tablesWithCreatedAt.contains(tableName)
           ? "UPDATE $tableName SET updated_at = created_at"
           : "UPDATE $tableName SET updated_at = "
-              "CAST(strftime('%s', 'now') AS INTEGER)";
+                "CAST(strftime('%s', 'now') AS INTEGER)";
       try {
         await customStatement(backfillSql);
       } on Object catch (error) {
@@ -588,7 +584,8 @@ class AppDatabase extends _$AppDatabase {
     for (final tableName in _allUpdatedAtTables) {
       if (!await _hasTable(tableName)) continue;
       final triggerName = '${tableName}_updated_at_trigger';
-      final sql = '''
+      final sql =
+          '''
         CREATE TRIGGER $triggerName
         AFTER UPDATE ON $tableName
         FOR EACH ROW

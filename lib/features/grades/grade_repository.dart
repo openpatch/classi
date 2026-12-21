@@ -53,13 +53,13 @@ class GradeRepository {
                 emit();
               }, onError: controller.addError);
 
-      final rowsSubscription = _groupAverageRows(groupId).watch().listen((
-        value,
-      ) {
-        hasRows = true;
-        rows = value;
-        emit();
-      }, onError: controller.addError);
+      final rowsSubscription = _groupAverageRows(groupId)
+          .watch()
+          .listen((value) {
+            hasRows = true;
+            rows = value;
+            emit();
+          }, onError: controller.addError);
 
       controller.onCancel = () async {
         await groupSubscription.cancel();
@@ -444,10 +444,10 @@ class GradeRepository {
 
       final studentId = row.read<int>('student_id');
       final categoryId = row.read<String>('category_id');
-      perStudent.putIfAbsent(studentId, () => {}).putIfAbsent(
-        categoryId,
-        () => [],
-      ).add(numericValue);
+      perStudent
+          .putIfAbsent(studentId, () => {})
+          .putIfAbsent(categoryId, () => [])
+          .add(numericValue);
     }
 
     final averages = <int, double>{};
@@ -509,13 +509,27 @@ class GradeRepository {
     DateTime startDate,
     DateTime endDate,
   ) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
-    
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
+
     return (_database.select(_database.gradeEntriesTable)
           ..where((table) => table.studentId.equals(studentId))
-          ..where((table) => table.date.isBiggerOrEqualValue(normalizedStart) & 
-                     table.date.isSmallerOrEqualValue(normalizedEnd))
+          ..where(
+            (table) =>
+                table.date.isBiggerOrEqualValue(normalizedStart) &
+                table.date.isSmallerOrEqualValue(normalizedEnd),
+          )
           ..orderBy([(table) => OrderingTerm.asc(table.date)]))
         .watch();
   }
@@ -529,8 +543,19 @@ class GradeRepository {
     required DateTime startDate,
     required DateTime endDate,
   }) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
 
     return Stream.multi((controller) {
       var gradeScale = defaultGradeScaleEntries;
@@ -558,25 +583,28 @@ class GradeRepository {
                 emit();
               }, onError: controller.addError);
 
-      final rowsSubscription = _database.customSelect(
-        '''
+      final rowsSubscription = _database
+          .customSelect(
+            '''
         SELECT g.student_id, g.category_id, g.value
         FROM grade_entries_table g
         JOIN students_table s ON s.id = g.student_id
         WHERE s.group_id = ? AND g.date >= ? AND g.date <= ?
         ORDER BY g.student_id, g.category_id
         ''',
-        variables: [
-          Variable.withInt(groupId),
-          Variable.withDateTime(normalizedStart),
-          Variable.withDateTime(normalizedEnd),
-        ],
-        readsFrom: {_database.gradeEntriesTable, _database.studentsTable},
-      ).watch().listen((value) {
-        hasRows = true;
-        rows = value;
-        emit();
-      }, onError: controller.addError);
+            variables: [
+              Variable.withInt(groupId),
+              Variable.withDateTime(normalizedStart),
+              Variable.withDateTime(normalizedEnd),
+            ],
+            readsFrom: {_database.gradeEntriesTable, _database.studentsTable},
+          )
+          .watch()
+          .listen((value) {
+            hasRows = true;
+            rows = value;
+            emit();
+          }, onError: controller.addError);
 
       controller.onCancel = () async {
         await groupSubscription.cancel();

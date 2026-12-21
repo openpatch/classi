@@ -207,9 +207,8 @@ void main() {
         periodEnd: 2,
       );
 
-      final session = (await sessionRepository.sessionsForGroup(
-        groupId,
-      )).single;
+      final session = (await sessionRepository.sessionsForGroup(groupId))
+          .single;
       expect(session.periodStart, 4);
       expect(session.periodEnd, 4);
     });

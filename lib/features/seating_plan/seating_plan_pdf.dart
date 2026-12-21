@@ -47,7 +47,9 @@ Future<Uint8List> buildSeatingPlanPdf({
               style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),
             ),
           pw.SizedBox(height: 14),
-          pw.Expanded(child: _seats(placed: placed, nameById: nameById)),
+          pw.Expanded(
+            child: _seats(placed: placed, nameById: nameById),
+          ),
           if (unplaced.isNotEmpty) ...[
             pw.SizedBox(height: 12),
             if (unplacedLabel != null && unplacedLabel.isNotEmpty)
@@ -58,7 +60,10 @@ Future<Uint8List> buildSeatingPlanPdf({
                   color: PdfColors.grey700,
                 ),
               ),
-            pw.Text(unplaced.join(' · '), style: const pw.TextStyle(fontSize: 10)),
+            pw.Text(
+              unplaced.join(' · '),
+              style: const pw.TextStyle(fontSize: 10),
+            ),
           ],
         ],
       ),

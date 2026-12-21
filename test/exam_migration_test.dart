@@ -14,9 +14,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 Future<String> _buildV35Library(Directory directory) async {
   final path = '${directory.path}/v35.db';
   final database = AppDatabase.test(NativeDatabase(File(path)));
-  final groupId = await GroupRepository(
-    database,
-  ).createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
+  final groupId = await GroupRepository(database)
+      .createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
   await database
       .into(database.gradeEntriesTable)
       .insert(

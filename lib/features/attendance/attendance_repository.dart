@@ -183,13 +183,12 @@ class AttendanceRepository {
 
     if (studentIds.isEmpty) return;
 
-    await (_database.delete(_database.attendanceLogsTable)
-          ..where(
-            (table) =>
-                table.studentId.isIn(studentIds) &
-                table.date.equals(normalizedDate) &
-                table.periodStart.equals(periodStart),
-          ))
+    await (_database.delete(_database.attendanceLogsTable)..where(
+          (table) =>
+              table.studentId.isIn(studentIds) &
+              table.date.equals(normalizedDate) &
+              table.periodStart.equals(periodStart),
+        ))
         .go();
   }
 
@@ -227,19 +226,19 @@ class AttendanceRepository {
             );
       } else {
         if (!existing.isAbsent || existing.isLate) {
-          await (_database.update(_database.attendanceLogsTable)
-                ..where((t) => t.id.equals(existing.id)))
-              .write(
-                const AttendanceLogsTableCompanion(
-                  isAbsent: Value(true),
-                  isLate: Value(false),
-                ),
-              );
+          await (_database.update(
+            _database.attendanceLogsTable,
+          )..where((t) => t.id.equals(existing.id))).write(
+            const AttendanceLogsTableCompanion(
+              isAbsent: Value(true),
+              isLate: Value(false),
+            ),
+          );
         }
         for (final duplicate in existingLogs.skip(1)) {
-          await (_database.delete(_database.attendanceLogsTable)
-                ..where((t) => t.id.equals(duplicate.id)))
-              .go();
+          await (_database.delete(
+            _database.attendanceLogsTable,
+          )..where((t) => t.id.equals(duplicate.id))).go();
         }
       }
 
@@ -331,8 +330,9 @@ class AttendanceRepository {
             .map((row) => row.studentId)
             .get();
 
-    final missingIds =
-        studentIds.where((id) => !existingStudentIds.contains(id)).toList();
+    final missingIds = studentIds
+        .where((id) => !existingStudentIds.contains(id))
+        .toList();
 
     if (missingIds.isEmpty) return;
 
@@ -506,29 +506,44 @@ class AttendanceRepository {
     DateTime startDate,
     DateTime endDate,
   ) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
-    
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
+
     return (_database.select(_database.attendanceLogsTable)
           ..where((table) => table.studentId.equals(studentId))
-          ..where((table) => table.date.isBiggerOrEqualValue(normalizedStart) & 
-                     table.date.isSmallerOrEqualValue(normalizedEnd))
+          ..where(
+            (table) =>
+                table.date.isBiggerOrEqualValue(normalizedStart) &
+                table.date.isSmallerOrEqualValue(normalizedEnd),
+          )
           ..orderBy([(table) => OrderingTerm.asc(table.date)]))
         .watch();
   }
 
   /// Every attendance entry of the students in [groupId], oldest first.
   Stream<List<AttendanceLog>> watchAttendanceForGroup(int groupId) {
-    final query = _database.select(_database.attendanceLogsTable).join([
-      innerJoin(
-        _database.studentsTable,
-        _database.studentsTable.id.equalsExp(
-          _database.attendanceLogsTable.studentId,
-        ),
-      ),
-    ])
-      ..where(_database.studentsTable.groupId.equals(groupId))
-      ..orderBy([OrderingTerm.asc(_database.attendanceLogsTable.date)]);
+    final query =
+        _database.select(_database.attendanceLogsTable).join([
+            innerJoin(
+              _database.studentsTable,
+              _database.studentsTable.id.equalsExp(
+                _database.attendanceLogsTable.studentId,
+              ),
+            ),
+          ])
+          ..where(_database.studentsTable.groupId.equals(groupId))
+          ..orderBy([OrderingTerm.asc(_database.attendanceLogsTable.date)]);
 
     return query.watch().map(
       (rows) => [
@@ -542,19 +557,44 @@ class AttendanceRepository {
     DateTime startDate,
     DateTime endDate,
   ) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
 
-    final query = _database.select(_database.attendanceLogsTable).join([
-      innerJoin(
-        _database.studentsTable,
-        _database.studentsTable.id.equalsExp(_database.attendanceLogsTable.studentId),
-      ),
-    ])
-      ..where(_database.studentsTable.groupId.equals(groupId))
-      ..where(_database.attendanceLogsTable.date.isBiggerOrEqualValue(normalizedStart))
-      ..where(_database.attendanceLogsTable.date.isSmallerOrEqualValue(normalizedEnd))
-      ..orderBy([OrderingTerm.asc(_database.attendanceLogsTable.studentId), OrderingTerm.asc(_database.attendanceLogsTable.date)]);
+    final query =
+        _database.select(_database.attendanceLogsTable).join([
+            innerJoin(
+              _database.studentsTable,
+              _database.studentsTable.id.equalsExp(
+                _database.attendanceLogsTable.studentId,
+              ),
+            ),
+          ])
+          ..where(_database.studentsTable.groupId.equals(groupId))
+          ..where(
+            _database.attendanceLogsTable.date.isBiggerOrEqualValue(
+              normalizedStart,
+            ),
+          )
+          ..where(
+            _database.attendanceLogsTable.date.isSmallerOrEqualValue(
+              normalizedEnd,
+            ),
+          )
+          ..orderBy([
+            OrderingTerm.asc(_database.attendanceLogsTable.studentId),
+            OrderingTerm.asc(_database.attendanceLogsTable.date),
+          ]);
 
     return query.watch().map((rows) {
       final result = <int, List<AttendanceLog>>{};

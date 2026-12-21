@@ -27,27 +27,24 @@ void main() {
     expect(reloaded, id);
   });
 
-  test(
-    'deviceName falls back to a generic platform label until set',
-    () async {
-      final service = DeviceIdentityService();
+  test('deviceName falls back to a generic platform label until set', () async {
+    final service = DeviceIdentityService();
 
-      expect(await service.storedDeviceName(), isNull);
-      expect(
-        await service.deviceName(),
-        DeviceIdentityService.defaultDeviceName(),
-      );
+    expect(await service.storedDeviceName(), isNull);
+    expect(
+      await service.deviceName(),
+      DeviceIdentityService.defaultDeviceName(),
+    );
 
-      await service.setDeviceName('Kitchen iPad');
-      expect(await service.storedDeviceName(), 'Kitchen iPad');
-      expect(await service.deviceName(), 'Kitchen iPad');
+    await service.setDeviceName('Kitchen iPad');
+    expect(await service.storedDeviceName(), 'Kitchen iPad');
+    expect(await service.deviceName(), 'Kitchen iPad');
 
-      await service.setDeviceName('   ');
-      expect(
-        await service.storedDeviceName(),
-        isNull,
-        reason: 'a blank name clears the stored label',
-      );
-    },
-  );
+    await service.setDeviceName('   ');
+    expect(
+      await service.storedDeviceName(),
+      isNull,
+      reason: 'a blank name clears the stored label',
+    );
+  });
 }

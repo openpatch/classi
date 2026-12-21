@@ -9,11 +9,8 @@ import 'groups_table.dart';
 class SeatingPlansTable extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get groupId => integer().references(
-    GroupsTable,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get groupId =>
+      integer().references(GroupsTable, #id, onDelete: KeyAction.cascade)();
 
   TextColumn get name => text().withLength(min: 1, max: 120)();
 
@@ -29,6 +26,5 @@ class SeatingPlansTable extends Table {
 
   /// When this row was last modified. Used by the three-way sync merge to
   /// resolve concurrent edits to the same row (last-write-wins per row).
-  DateTimeColumn get updatedAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }

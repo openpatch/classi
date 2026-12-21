@@ -16,11 +16,8 @@ class SeatingPlanPositionsTable extends Table {
     onDelete: KeyAction.cascade,
   )();
 
-  IntColumn get studentId => integer().references(
-    StudentsTable,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get studentId =>
+      integer().references(StudentsTable, #id, onDelete: KeyAction.cascade)();
 
   /// Zero-based column index within the seating grid.
   IntColumn get colIndex => integer().withDefault(const Constant(0))();
@@ -30,8 +27,7 @@ class SeatingPlanPositionsTable extends Table {
 
   /// When this row was last modified. Used by the three-way sync merge to
   /// resolve concurrent edits to the same row (last-write-wins per row).
-  DateTimeColumn get updatedAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   List<Set<Column>> get uniqueKeys => [

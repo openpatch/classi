@@ -20,18 +20,14 @@ void main() {
     service = LibraryBackupService();
 
     await File('${sourceLibraryDirectory.path}/data.db').writeAsString('db');
-    await File(
-      '${sourceLibraryDirectory.path}/data.db-wal',
-    ).writeAsString('wal');
-    await File(
-      '${sourceLibraryDirectory.path}/data.db-shm',
-    ).writeAsString('shm');
-    await File(
-      '${sourceLibraryDirectory.path}/data.db.security.json',
-    ).writeAsString('security');
-    await File(
-      '${sourceLibraryDirectory.path}/data.db.integrity.json',
-    ).writeAsString('integrity');
+    await File('${sourceLibraryDirectory.path}/data.db-wal')
+        .writeAsString('wal');
+    await File('${sourceLibraryDirectory.path}/data.db-shm')
+        .writeAsString('shm');
+    await File('${sourceLibraryDirectory.path}/data.db.security.json')
+        .writeAsString('security');
+    await File('${sourceLibraryDirectory.path}/data.db.integrity.json')
+        .writeAsString('integrity');
   });
 
   tearDown(() async {
@@ -48,22 +44,25 @@ void main() {
     expect(archiveBytes, isNotEmpty);
   });
 
-  test('buildBackupArchive embeds device attribution in the manifest', () async {
-    final archiveBytes = await service.buildBackupArchive(
-      sourceLibraryDirectory.path,
-      deviceId: 'device-123',
-      deviceName: 'Kitchen iPad',
-    );
+  test(
+    'buildBackupArchive embeds device attribution in the manifest',
+    () async {
+      final archiveBytes = await service.buildBackupArchive(
+        sourceLibraryDirectory.path,
+        deviceId: 'device-123',
+        deviceName: 'Kitchen iPad',
+      );
 
-    final archive = ZipDecoder().decodeBytes(archiveBytes);
-    final manifestFile = archive.findFile('backup.json')!;
-    final manifestJson =
-        jsonDecode(utf8.decode(manifestFile.content as List<int>))
-            as Map<String, dynamic>;
+      final archive = ZipDecoder().decodeBytes(archiveBytes);
+      final manifestFile = archive.findFile('backup.json')!;
+      final manifestJson = jsonDecode(
+        utf8.decode(manifestFile.content as List<int>),
+      ) as Map<String, dynamic>;
 
-    expect(manifestJson['deviceId'], 'device-123');
-    expect(manifestJson['deviceName'], 'Kitchen iPad');
-  });
+      expect(manifestJson['deviceId'], 'device-123');
+      expect(manifestJson['deviceName'], 'Kitchen iPad');
+    },
+  );
 
   test(
     'buildBackupArchive omits device attribution when not provided',
@@ -74,41 +73,38 @@ void main() {
 
       final archive = ZipDecoder().decodeBytes(archiveBytes);
       final manifestFile = archive.findFile('backup.json')!;
-      final manifestJson =
-          jsonDecode(utf8.decode(manifestFile.content as List<int>))
-              as Map<String, dynamic>;
+      final manifestJson = jsonDecode(
+        utf8.decode(manifestFile.content as List<int>),
+      ) as Map<String, dynamic>;
 
       expect(manifestJson.containsKey('deviceId'), isFalse);
       expect(manifestJson.containsKey('deviceName'), isFalse);
     },
   );
 
-  test(
-    'buildBackupArchive embeds revision and parentRevision in the manifest, '
-    'and restoreBackupFromBytes returns the restored revision',
-    () async {
-      final archiveBytes = await service.buildBackupArchive(
-        sourceLibraryDirectory.path,
-        revision: 'revision-2',
-        parentRevision: 'revision-1',
-      );
+  test('buildBackupArchive embeds revision and parentRevision in the manifest, '
+      'and restoreBackupFromBytes returns the restored revision', () async {
+    final archiveBytes = await service.buildBackupArchive(
+      sourceLibraryDirectory.path,
+      revision: 'revision-2',
+      parentRevision: 'revision-1',
+    );
 
-      final archive = ZipDecoder().decodeBytes(archiveBytes);
-      final manifestFile = archive.findFile('backup.json')!;
-      final manifestJson =
-          jsonDecode(utf8.decode(manifestFile.content as List<int>))
-              as Map<String, dynamic>;
+    final archive = ZipDecoder().decodeBytes(archiveBytes);
+    final manifestFile = archive.findFile('backup.json')!;
+    final manifestJson = jsonDecode(
+      utf8.decode(manifestFile.content as List<int>),
+    ) as Map<String, dynamic>;
 
-      expect(manifestJson['revision'], 'revision-2');
-      expect(manifestJson['parentRevision'], 'revision-1');
+    expect(manifestJson['revision'], 'revision-2');
+    expect(manifestJson['parentRevision'], 'revision-1');
 
-      final restoredRevision = await service.restoreBackupFromBytes(
-        bytes: archiveBytes,
-        destinationDatabasePath: '${tempDirectory.path}/revision-check.classi',
-      );
-      expect(restoredRevision, 'revision-2');
-    },
-  );
+    final restoredRevision = await service.restoreBackupFromBytes(
+      bytes: archiveBytes,
+      destinationDatabasePath: '${tempDirectory.path}/revision-check.classi',
+    );
+    expect(restoredRevision, 'revision-2');
+  });
 
   test(
     'restoreBackupFromBytes restores database artifacts into a package folder',
@@ -186,19 +182,16 @@ void main() {
     );
   });
 
-  test(
-    'a second library sharing the prefix is not history of the first',
-    () {
-      // Pruning used to match on a bare `<stem>_` prefix, which made
-      // `MyClass_2026`'s own backup look like a superseded copy of
-      // `MyClass` and deleted it off the server.
-      const sibling = 'MyClass_2026.classi-backup';
+  test('a second library sharing the prefix is not history of the first', () {
+    // Pruning used to match on a bare `<stem>_` prefix, which made
+    // `MyClass_2026`'s own backup look like a superseded copy of
+    // `MyClass` and deleted it off the server.
+    const sibling = 'MyClass_2026.classi-backup';
 
-      expect(LibraryBackupService.isArchivedBackupFileName(sibling), isFalse);
-      expect(
-        LibraryBackupService.libraryNameForBackupFile(sibling),
-        'MyClass_2026',
-      );
-    },
-  );
+    expect(LibraryBackupService.isArchivedBackupFileName(sibling), isFalse);
+    expect(
+      LibraryBackupService.libraryNameForBackupFile(sibling),
+      'MyClass_2026',
+    );
+  });
 }

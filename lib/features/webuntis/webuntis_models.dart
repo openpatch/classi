@@ -259,9 +259,9 @@ class WebUntisPeriod {
       lessonId: readInt(json['lessonId']) ?? 0,
       startDateTime: readDateTime(json['startDateTime']) ?? DateTime(1970),
       endDateTime: readDateTime(json['endDateTime']) ?? DateTime(1970),
-      elements: readList(
-        json['elements'],
-      ).map(WebUntisPeriodElement.fromJson).toList(growable: false),
+      elements: readList(json['elements'])
+          .map(WebUntisPeriodElement.fromJson)
+          .toList(growable: false),
       // `is` holds the period's states: REGULAR, IRREGULAR, CANCELLED, …
       cancelled: (json['is'] as List<dynamic>? ?? const []).contains(
         'CANCELLED',
@@ -390,9 +390,9 @@ class WebUntisPeriodData {
         for (final id in (json['studentIds'] as List<dynamic>? ?? const []))
           ?readInt(id),
       ],
-      absences: readList(
-        json['absences'],
-      ).map(WebUntisAbsence.fromJson).toList(growable: false),
+      absences: readList(json['absences'])
+          .map(WebUntisAbsence.fromJson)
+          .toList(growable: false),
       topic: readWebUntisTopic(json),
       removedStudentIds: {
         for (final assignment in readList(json['studentAssignments']))
@@ -644,9 +644,9 @@ class WebUntisPeriodDataResult {
 
     return WebUntisPeriodDataResult(
       dataByTtId: byId,
-      referencedStudents: readList(
-        json['referencedStudents'],
-      ).map(WebUntisPerson.fromJson).toList(growable: false),
+      referencedStudents: readList(json['referencedStudents'])
+          .map(WebUntisPerson.fromJson)
+          .toList(growable: false),
     );
   }
 
@@ -695,15 +695,15 @@ class WebUntisUserData {
           if (right is String) right,
       ],
       masterDataTimestamp: readInt(master['timeStamp']) ?? 0,
-      klassen: readList(
-        master['klassen'],
-      ).map(WebUntisKlasse.fromJson).toList(growable: false),
-      schoolYears: readList(
-        master['schoolyears'],
-      ).map(WebUntisSchoolYear.fromJson).toList(growable: false),
-      subjects: readList(
-        master['subjects'],
-      ).map(WebUntisSubject.fromJson).toList(growable: false),
+      klassen: readList(master['klassen'])
+          .map(WebUntisKlasse.fromJson)
+          .toList(growable: false),
+      schoolYears: readList(master['schoolyears'])
+          .map(WebUntisSchoolYear.fromJson)
+          .toList(growable: false),
+      subjects: readList(master['subjects'])
+          .map(WebUntisSubject.fromJson)
+          .toList(growable: false),
       timeGrid: WebUntisTimeGrid.fromJson(master['timeGrid']),
     );
   }

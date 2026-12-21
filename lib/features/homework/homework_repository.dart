@@ -19,13 +19,27 @@ class HomeworkRepository {
     DateTime startDate,
     DateTime endDate,
   ) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
-    
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
+
     return (_database.select(_database.homeworkLogsTable)
           ..where((table) => table.studentId.equals(studentId))
-          ..where((table) => table.date.isBiggerOrEqualValue(normalizedStart) & 
-                     table.date.isSmallerOrEqualValue(normalizedEnd))
+          ..where(
+            (table) =>
+                table.date.isBiggerOrEqualValue(normalizedStart) &
+                table.date.isSmallerOrEqualValue(normalizedEnd),
+          )
           ..orderBy([(table) => OrderingTerm.asc(table.date)]))
         .watch();
   }
@@ -35,19 +49,44 @@ class HomeworkRepository {
     DateTime startDate,
     DateTime endDate,
   ) {
-    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
-    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+      23,
+      59,
+      59,
+    );
 
-    final query = _database.select(_database.homeworkLogsTable).join([
-      innerJoin(
-        _database.studentsTable,
-        _database.studentsTable.id.equalsExp(_database.homeworkLogsTable.studentId),
-      ),
-    ])
-      ..where(_database.studentsTable.groupId.equals(groupId))
-      ..where(_database.homeworkLogsTable.date.isBiggerOrEqualValue(normalizedStart))
-      ..where(_database.homeworkLogsTable.date.isSmallerOrEqualValue(normalizedEnd))
-      ..orderBy([OrderingTerm.asc(_database.homeworkLogsTable.studentId), OrderingTerm.asc(_database.homeworkLogsTable.date)]);
+    final query =
+        _database.select(_database.homeworkLogsTable).join([
+            innerJoin(
+              _database.studentsTable,
+              _database.studentsTable.id.equalsExp(
+                _database.homeworkLogsTable.studentId,
+              ),
+            ),
+          ])
+          ..where(_database.studentsTable.groupId.equals(groupId))
+          ..where(
+            _database.homeworkLogsTable.date.isBiggerOrEqualValue(
+              normalizedStart,
+            ),
+          )
+          ..where(
+            _database.homeworkLogsTable.date.isSmallerOrEqualValue(
+              normalizedEnd,
+            ),
+          )
+          ..orderBy([
+            OrderingTerm.asc(_database.homeworkLogsTable.studentId),
+            OrderingTerm.asc(_database.homeworkLogsTable.date),
+          ]);
 
     return query.watch().map((rows) {
       final result = <int, List<HomeworkLog>>{};
@@ -141,10 +180,9 @@ class HomeworkRepository {
     required bool hadHomework,
   }) async {
     final normalizedDate = DateTime(date.year, date.month, date.day);
-    final current =
-        await (_database.select(_database.homeworkLogsTable)
-              ..where((table) => table.id.equals(id)))
-            .getSingleOrNull();
+    final current = await (_database.select(
+      _database.homeworkLogsTable,
+    )..where((table) => table.id.equals(id))).getSingleOrNull();
     final periodStart = current?.periodStart ?? 0;
     final matches =
         await (_database.select(_database.homeworkLogsTable)

@@ -239,9 +239,8 @@ class KeyService {
         keyBytes: _defaultKeyBytes,
         saltBytes: _saltBytes,
       );
-      await _metadataFile(
-        dbFile,
-      ).writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
+      await _metadataFile(dbFile)
+          .writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
       return base64Encode(
         await _deriveKeyBytes(
           secret: newPassphrase,
@@ -260,9 +259,8 @@ class KeyService {
       newPassphrase: newPassphrase,
       databaseKey: databaseKey,
     );
-    await _metadataFile(
-      dbFile,
-    ).writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
+    await _metadataFile(dbFile)
+        .writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
     return base64Encode(databaseKey);
   }
 
@@ -284,9 +282,8 @@ class KeyService {
       newPassphrase: newPassphrase,
       databaseKey: databaseKey,
     );
-    await _metadataFile(
-      dbFile,
-    ).writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
+    await _metadataFile(dbFile)
+        .writeAsString(jsonEncode(nextMetadata.toJson()), flush: true);
     return base64Encode(databaseKey);
   }
 
@@ -331,9 +328,8 @@ class KeyService {
       ),
       updatedAt: DateTime.now().toUtc(),
     );
-    await _integrityManifestFile(
-      dbFile,
-    ).writeAsString(jsonEncode(manifest.toJson()), flush: true);
+    await _integrityManifestFile(dbFile)
+        .writeAsString(jsonEncode(manifest.toJson()), flush: true);
   }
 
   Future<List<String>> securityArtifactPaths(File dbFile) async {

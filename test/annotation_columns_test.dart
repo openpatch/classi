@@ -55,16 +55,13 @@ void main() {
     },
   );
 
-  test(
-    'older drawings default to consecutive pages and duplicate pairs are rejected',
-    () {
-      final data = const AnnotationData(pages: {}, boards: []).toJson();
-      expect(AnnotationData.fromJson(data).companions, isEmpty);
-      data['companions'] = [
-        [1, 3],
-        [2, 3],
-      ];
-      expect(() => AnnotationData.fromJson(data), throwsFormatException);
-    },
-  );
+  test('older drawings default to consecutive pages and duplicate pairs are rejected', () {
+    final data = const AnnotationData(pages: {}, boards: []).toJson();
+    expect(AnnotationData.fromJson(data).companions, isEmpty);
+    data['companions'] = [
+      [1, 3],
+      [2, 3],
+    ];
+    expect(() => AnnotationData.fromJson(data), throwsFormatException);
+  });
 }

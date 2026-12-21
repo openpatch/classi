@@ -141,12 +141,10 @@ void main() {
       database = AppDatabase.test(NativeDatabase.memory());
       attendance = AttendanceRepository(database);
       homework = HomeworkRepository(database);
-      groupId = await GroupRepository(
-        database,
-      ).createGroup(name: '10a', gradeScale: _gradeScale);
-      ada = await StudentRepository(
-        database,
-      ).addStudent(groupId: groupId, firstName: 'Ada', lastName: 'A');
+      groupId = await GroupRepository(database)
+          .createGroup(name: '10a', gradeScale: _gradeScale);
+      ada = await StudentRepository(database)
+          .addStudent(groupId: groupId, firstName: 'Ada', lastName: 'A');
     });
 
     tearDown(() => database.close());
@@ -301,9 +299,8 @@ void main() {
       await attendance.markAbsent(studentId: single, date: lessonDay);
       await attendance.markAbsent(studentId: double_, date: busyDay);
       await attendance.markAbsent(studentId: single, date: freeDay);
-      await HomeworkRepository(
-        database,
-      ).saveLog(studentId: single, date: lessonDay, hadHomework: true);
+      await HomeworkRepository(database)
+          .saveLog(studentId: single, date: lessonDay, hadHomework: true);
     });
 
     final database = AppDatabase.test(NativeDatabase(File(path)));

@@ -79,11 +79,9 @@ class ListRepository {
   /// Called from every change to a list's contents, which is what "recently
   /// used" means to a teacher: the list they last ticked something off in.
   Future<void> _touch(int listId) {
-    return (_database.update(
-      _database.listsTable,
-    )..where((table) => table.id.equals(listId))).write(
-      ListsTableCompanion(touchedAt: Value(DateTime.now())),
-    );
+    return (_database.update(_database.listsTable)
+          ..where((table) => table.id.equals(listId)))
+        .write(ListsTableCompanion(touchedAt: Value(DateTime.now())));
   }
 
   Stream<List<Checklist>> watchArchivedLists(int groupId) {

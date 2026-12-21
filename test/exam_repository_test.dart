@@ -30,9 +30,8 @@ void main() {
   setUp(() async {
     database = AppDatabase.test(NativeDatabase.memory());
     exams = ExamRepository(database);
-    groupId = await GroupRepository(
-      database,
-    ).createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
+    groupId = await GroupRepository(database)
+        .createGroup(name: '8a', gradeScale: defaultGradeScaleEntries);
     final students = StudentRepository(database);
     ada = await students.addStudent(
       groupId: groupId,
@@ -294,9 +293,8 @@ void main() {
       );
       expect((await gradeEntries()).single.value, '4'); // 10 of 20 = 50%
 
-      final row = (await exams.getExpectations(
-        examId,
-      )).firstWhere((e) => e.id == a);
+      final row = (await exams.getExpectations(examId))
+          .firstWhere((e) => e.id == a);
       await exams.updateExpectation(
         examId,
         examItemFromRow(row).copyWith(maxPoints: 4),

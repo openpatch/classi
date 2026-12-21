@@ -50,9 +50,8 @@ class DatabasePathService {
 
   Future<void> setDatabaseFilePath(String databasePath) async {
     final normalizedPath = p.normalize(databasePath);
-    await Directory(
-      containerParentPathFor(normalizedPath),
-    ).create(recursive: true);
+    await Directory(containerParentPathFor(normalizedPath))
+        .create(recursive: true);
     if (isPackagePath(normalizedPath)) {
       await Directory(normalizedPath).create(recursive: true);
     }
@@ -182,10 +181,10 @@ class DatabasePathService {
   /// safety net that deletes itself is not one.
   Future<String?> createSafetyCopy({required String reason}) async {
     final currentPath = await getCurrentDatabasePath();
-    final stamp = DateTime.now()
-        .toUtc()
-        .toIso8601String()
-        .replaceAll(RegExp(r'[:.]'), '-');
+    final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(
+      RegExp(r'[:.]'),
+      '-',
+    );
     final targetPath = '$currentPath.$reason-$stamp';
 
     if (isPackagePath(currentPath)) {

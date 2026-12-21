@@ -88,10 +88,9 @@ class SeatingPlanRepository {
     String? name,
   }) async {
     return _database.transaction(() async {
-      final source =
-          await (_database.select(_database.seatingPlansTable)
-                ..where((t) => t.id.equals(sourcePlanId)))
-              .getSingle();
+      final source = await (_database.select(
+        _database.seatingPlansTable,
+      )..where((t) => t.id.equals(sourcePlanId))).getSingle();
 
       Future<List<Student>> studentsOf(int groupId) {
         return (_database.select(
@@ -122,10 +121,9 @@ class SeatingPlanRepository {
         columns: source.columns,
       );
 
-      final positions =
-          await (_database.select(_database.seatingPlanPositionsTable)
-                ..where((t) => t.seatingPlanId.equals(sourcePlanId)))
-              .get();
+      final positions = await (_database.select(
+        _database.seatingPlanPositionsTable,
+      )..where((t) => t.seatingPlanId.equals(sourcePlanId))).get();
 
       var seated = 0;
       var missing = 0;

@@ -174,9 +174,7 @@ void main() {
 
     expect(
       seatingPlanScore(relations: relations, positions: suggestion),
-      greaterThan(
-        seatingPlanScore(relations: relations, positions: positions),
-      ),
+      greaterThan(seatingPlanScore(relations: relations, positions: positions)),
     );
   });
 

@@ -90,7 +90,8 @@ class AppSessionController extends ChangeNotifier {
     DeviceIdentityService? deviceIdentityService,
     this._periodicExportInterval = const Duration(minutes: 10),
     this._syncRetryDelays = _defaultSyncRetryDelays,
-  }) : _deviceIdentityService = deviceIdentityService ?? DeviceIdentityService();
+  }) : _deviceIdentityService =
+           deviceIdentityService ?? DeviceIdentityService();
 
   final KeyService _keyService;
   final DatabasePathService _databasePathService;
@@ -1127,15 +1128,16 @@ class AppSessionController extends ChangeNotifier {
     if (passphrase == null) return null;
 
     try {
-      final conflictBytes = await _libraryBackupService.downloadBackupFromWebDav(
-        client: client,
-        remotePath: conflictRemotePath,
-      );
-      final canonicalBytes =
-          await _libraryBackupService.downloadBackupFromWebDav(
-        client: client,
-        remotePath: canonicalRemotePath,
-      );
+      final conflictBytes = await _libraryBackupService
+          .downloadBackupFromWebDav(
+            client: client,
+            remotePath: conflictRemotePath,
+          );
+      final canonicalBytes = await _libraryBackupService
+          .downloadBackupFromWebDav(
+            client: client,
+            remotePath: canonicalRemotePath,
+          );
       // Unpacking the archives, opening two SQLCipher databases and
       // scanning every row is synchronous work that would otherwise stall
       // the frame pump for a few hundred milliseconds at a stretch. None of
@@ -1624,13 +1626,14 @@ class AppSessionController extends ChangeNotifier {
       // Record what we just uploaded as the revision this device knows
       // about, so the next export can tell whether another device has
       // pushed a change in the meantime.
-      final uploadedInfo = await _libraryBackupService.getRemoteBackupDeviceInfo(
-        client: client,
-        remotePath: LibraryBackupService.remoteBackupPath(
-          _webDavServerPath ?? '/',
-          currentDatabasePath,
-        ),
-      );
+      final uploadedInfo = await _libraryBackupService
+          .getRemoteBackupDeviceInfo(
+            client: client,
+            remotePath: LibraryBackupService.remoteBackupPath(
+              _webDavServerPath ?? '/',
+              currentDatabasePath,
+            ),
+          );
       if (uploadedInfo.revision != null) {
         _lastKnownRevision = uploadedInfo.revision;
         await _libraryBackupPreferencesService.setLastKnownRevision(
@@ -1640,9 +1643,8 @@ class AppSessionController extends ChangeNotifier {
         // The revision check would catch this anyway (remoteRevision will match
         // lastKnownRevision), but the mTime-based fallback for pre-revision
         // backups also needs the dismiss record.
-        await _libraryBackupPreferencesService.setPendingImportDismissedRevision(
-          uploadedInfo.revision,
-        );
+        await _libraryBackupPreferencesService
+            .setPendingImportDismissedRevision(uploadedInfo.revision);
       }
 
       developer.log('WebDAV export succeeded', name: 'classi.backup');
@@ -1878,8 +1880,7 @@ class AppSessionController extends ChangeNotifier {
         // Check whether the user already dismissed this exact revision.
         final dismissedRevision = await _libraryBackupPreferencesService
             .pendingImportDismissedRevision();
-        if (dismissedRevision != null &&
-            dismissedRevision == remoteRevision) {
+        if (dismissedRevision != null && dismissedRevision == remoteRevision) {
           _webDavSyncStatus = WebDavSyncStatus.current;
           _clearPendingImportState();
           return;

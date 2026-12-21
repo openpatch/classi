@@ -83,14 +83,14 @@ class GroupRepository {
     required int groupId,
     required int? klasseId,
   }) {
-    return (_database.update(_database.groupsTable)
-          ..where((table) => table.id.equals(groupId)))
-        .write(
-          GroupsTableCompanion(
-            webuntisKlasseId: Value(klasseId),
-            webuntisLessonIds: const Value(null),
-          ),
-        );
+    return (_database.update(
+      _database.groupsTable,
+    )..where((table) => table.id.equals(groupId))).write(
+      GroupsTableCompanion(
+        webuntisKlasseId: Value(klasseId),
+        webuntisLessonIds: const Value(null),
+      ),
+    );
   }
 
   /// Links a group to a WebUntis course, given by its lesson ids, or clears

@@ -96,7 +96,11 @@ void main() {
     );
 
     final students = await studentRepository.watchByGroup(history).first;
-    expect(students, hasLength(1), reason: 'the same person, differently typed');
+    expect(
+      students,
+      hasLength(1),
+      reason: 'the same person, differently typed',
+    );
     expect(students.single.avatarJson, '{"top":"hat"}');
     expect(students.single.lastName, 'LOVELACE', reason: 'their own spelling');
     expect(result.added, 0);
@@ -124,7 +128,8 @@ void main() {
       targetGroupId: history,
     );
 
-    final student = (await studentRepository.watchByGroup(history).first).single;
+    final student =
+        (await studentRepository.watchByGroup(history).first).single;
     expect(student.callName, 'Addy');
     expect(student.originNote, 'moved from 9b');
     expect(result.updated, 0, reason: 'nothing to fill in');
@@ -165,10 +170,10 @@ void main() {
         .watchRelationsForGroup(history)
         .first;
     expect(rules, hasLength(1));
-    expect(
-      {rules.single.studentAId, rules.single.studentBId},
-      students.map((s) => s.id).toSet(),
-    );
+    expect({
+      rules.single.studentAId,
+      rules.single.studentBId,
+    }, students.map((s) => s.id).toSet());
     expect(rules.single.isPositive, isFalse);
     expect(rules.single.comment, 'talk all lesson');
   });
