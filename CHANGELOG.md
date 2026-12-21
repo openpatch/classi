@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.31.0] - 2026-12-21
+
+### Features
+
+- *(theme)* Follow the desktop accent color and sync the GTK header bar
+- *(annotations)* Preview the pen and highlighter tip under the cursor
+- *(avatar)* Offer the new avatar_maker 1.12 styles and encode the nose
+
+
+### Miscellaneous Tasks
+
+- Upgrade to Flutter 3.50.3, Dart 3.14 and the latest dependencies
+- Fail when Dart files are not formatted
+
+
+### Refactoring
+
+- Move to package:material_ui
+
+
+### Styling
+
+- Use initializing formals for private fields
+- Apply the Dart 3.14 formatter
+
+
+### Testing
+
+- Load PDFium from the build hook output in widget tests
+
+
 ## [1.30.1] - 2026-12-17
 
 ### Build

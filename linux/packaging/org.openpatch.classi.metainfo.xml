@@ -83,6 +83,21 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.31.0" date="2026-12-21">
+      <description>
+        <ul>
+          <li>Follow the desktop accent color and sync the GTK header bar</li>
+          <li>Preview the pen and highlighter tip under the cursor</li>
+          <li>Offer the new avatar_maker 1.12 styles and encode the nose</li>
+          <li>Upgrade to Flutter 3.50.3, Dart 3.14 and the latest dependencies</li>
+          <li>Fail when Dart files are not formatted</li>
+          <li>Move to package:material_ui</li>
+          <li>Use initializing formals for private fields</li>
+          <li>Apply the Dart 3.14 formatter</li>
+          <li>Load PDFium from the build hook output in widget tests</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.30.1" date="2026-12-17">
       <description>
         <ul>
