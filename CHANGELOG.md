@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [1.31.0] - 2026-12-21
 
+### Bug Fixes
+
+- *(android)* Build with Gradle 9.5, AGP 9.3 and Kotlin 2.4 for Flutter 3.50
+
+
 ### Features
 
 - *(theme)* Follow the desktop accent color and sync the GTK header bar
