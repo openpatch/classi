@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import 'ink.dart';
@@ -276,14 +276,14 @@ class _InkLayerState extends State<InkLayer> {
     if (picked.isNotEmpty) _selection.select(widget.page, picked);
   }
 
-  // Where the eraser would touch, in local coordinates.
+  // A null radius paints the pen dot. Eraser radii are in page units.
   final _cursor = ValueNotifier<({Offset center, double? radius})?>(null);
   bool _erasing = false;
 
   @override
   void didUpdateWidget(InkLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.tool != InkTool.eraser && !_erasing) _cursor.value = null;
+    if (widget.tool != oldWidget.tool) _cursor.value = null;
   }
 
   @override
@@ -299,10 +299,23 @@ class _InkLayerState extends State<InkLayer> {
       (e.kind == PointerDeviceKind.stylus &&
           e.buttons & kPrimaryStylusButton != 0);
 
-  void _hover(PointerEvent e) {
-    _cursor.value = widget.tool == InkTool.eraser || _invertedStylus(e)
-        ? (center: e.localPosition, radius: null)
-        : null;
+  void _updateCursor(PointerEvent e) {
+    final erase =
+        _erasing || widget.tool == InkTool.eraser || _invertedStylus(e);
+    if (!erase &&
+        widget.tool != InkTool.pen &&
+        widget.tool != InkTool.highlighter) {
+      _cursor.value = null;
+      return;
+    }
+    _cursor.value = (
+      center: e.localPosition,
+      radius: _palm
+          ? widget.document.eraserSize
+          : erase
+          ? eraserRadius(widget.width)
+          : null,
+    );
   }
 
   double? _pressure(PointerEvent e) {
@@ -327,6 +340,8 @@ class _InkLayerState extends State<InkLayer> {
         ignoring: widget.tool == InkTool.navigate,
         child: MouseRegion(
           cursor: switch (widget.tool) {
+            InkTool.pen ||
+            InkTool.highlighter ||
             InkTool.eraser => SystemMouseCursors.none,
             InkTool.space => SystemMouseCursors.resizeUpDown,
             _ => MouseCursor.defer,
@@ -336,7 +351,7 @@ class _InkLayerState extends State<InkLayer> {
           },
           child: Listener(
             behavior: HitTestBehavior.opaque,
-            onPointerHover: _hover,
+            onPointerHover: _updateCursor,
             onPointerSignal: widget.onWheel,
             // Touchpad scrolling and pinching navigate with every tool.
             onPointerPanZoomStart: widget.onTouch,
@@ -400,9 +415,7 @@ class _InkLayerState extends State<InkLayer> {
               }
               final tool = erase ? InkTool.eraser : widget.tool;
               _erasing = tool == InkTool.eraser;
-              if (_erasing) {
-                _cursor.value = (center: event.localPosition, radius: null);
-              }
+              _updateCursor(event);
               doc.begin(
                 widget.page,
                 _point(event),
@@ -437,12 +450,7 @@ class _InkLayerState extends State<InkLayer> {
               if (_drag != null) {
                 _dragTo(_point(event));
               } else {
-                if (_erasing) {
-                  _cursor.value = (
-                    center: event.localPosition,
-                    radius: _palm ? doc.eraserSize : null,
-                  );
-                }
+                _updateCursor(event);
                 doc.move(_point(event), pressure: _pressure(event));
               }
             },
@@ -507,9 +515,9 @@ class _InkLayerState extends State<InkLayer> {
                 ),
                 IgnorePointer(
                   child: CustomPaint(
-                    painter: _EraserPainter(
+                    painter: _CursorPainter(
                       _cursor,
-                      eraserRadius(widget.width),
+                      widget.color,
                       Theme.of(context).colorScheme.outline,
                     ),
                   ),
@@ -542,15 +550,19 @@ class _InkLayerState extends State<InkLayer> {
   void _end(PointerEvent event) {
     _erasing = false;
     _palm = false;
-    // Touch has no hover, so hide the circle once the finger lifts.
-    if (event.kind == PointerDeviceKind.touch) _cursor.value = null;
+    // A lifted stylus may never send another hover or exit event.
+    if (event.kind != PointerDeviceKind.mouse || event is PointerCancelEvent) {
+      _cursor.value = null;
+    } else {
+      _updateCursor(event);
+    }
   }
 }
 
-class _EraserPainter extends CustomPainter {
-  _EraserPainter(this.cursor, this.radius, this.color) : super(repaint: cursor);
+class _CursorPainter extends CustomPainter {
+  _CursorPainter(this.cursor, this.ink, this.color) : super(repaint: cursor);
   final ValueNotifier<({Offset center, double? radius})?> cursor;
-  final double radius;
+  final Color ink;
   final Color color;
 
   @override
@@ -558,7 +570,12 @@ class _EraserPainter extends CustomPainter {
     final value = cursor.value;
     if (value == null) return;
     final center = value.center;
-    final r = (value.radius ?? radius) * size.width / pageWidth;
+    final radius = value.radius;
+    if (radius == null) {
+      canvas.drawCircle(center, 3, Paint()..color = ink);
+      return;
+    }
+    final r = radius * size.width / pageWidth;
     canvas.drawCircle(center, r, Paint()..color = const Color(0x22ffffff));
     canvas.drawCircle(
       center,
@@ -571,8 +588,8 @@ class _EraserPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_EraserPainter old) =>
-      old.cursor != cursor || old.radius != radius || old.color != color;
+  bool shouldRepaint(_CursorPainter old) =>
+      old.cursor != cursor || old.ink != ink || old.color != color;
 }
 
 class _InkPainter extends CustomPainter {

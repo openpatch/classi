@@ -10,7 +10,7 @@ import 'package:classi/features/annotations/ink.dart';
 import 'package:classi/features/annotations/ink_export.dart';
 import 'package:classi/features/annotations/ink_layer.dart';
 import 'package:classi/features/annotations/selection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
@@ -81,6 +81,48 @@ void main() {
       expect(alpha(20, 188), 255);
     },
   );
+
+  testWidgets('pen replaces the mouse cursor with a moving ink dot', (
+    tester,
+  ) async {
+    final doc = InkDocument();
+    Future<void> show(Color color) => tester.pumpWidget(
+      InkLayer(
+        document: doc,
+        page: 1,
+        tool: InkTool.pen,
+        color: color,
+        width: 2,
+      ),
+    );
+    await show(Colors.red);
+    final layer = find.byType(InkLayer);
+    final region = find.descendant(
+      of: layer,
+      matching: find.byType(MouseRegion),
+    );
+    expect(tester.widget<MouseRegion>(region).cursor, SystemMouseCursors.none);
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(10, 10));
+    const start = Offset(60, 70);
+    const end = Offset(100, 120);
+    await mouse.moveTo(start);
+    await tester.pump();
+    expect(layer, paints..circle(x: 60, y: 70, radius: 3, color: Colors.red));
+    await show(Colors.blue);
+    expect(layer, paints..circle(x: 60, y: 70, radius: 3, color: Colors.blue));
+    await mouse.down(start);
+    await mouse.moveTo(end);
+    await tester.pump();
+    expect(
+      layer,
+      paints..circle(x: 100, y: 120, radius: 3, color: Colors.blue),
+    );
+    await mouse.up();
+    await mouse.removePointer();
+    await tester.pump();
+    expect(layer, isNot(paints..circle(radius: 3, color: Colors.blue)));
+  });
 
   testWidgets(
     'pen pressure survives saving, touch is ignored and inverted pen erases',

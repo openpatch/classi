@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:pasteboard/pasteboard.dart';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
@@ -298,10 +298,13 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     'purple': Color(0xff7b1fa2),
     'pink': Color(0xffd81b60),
   };
+  static const _penWidths = [1.0, 2.0, 3.0, 5.0];
   static const _widths = [2.0, 4.0, 7.0, 10.0];
   Color _pen = _colors['red']!;
   Color _marker = _colors['yellow']!;
+  double _penWidth = 2;
   double _width = 4;
+  double get _activeWidth => _tool == InkTool.pen ? _penWidth : _width;
   bool _busy = false;
   bool _confirming = false;
   Color get _color => _tool == InkTool.highlighter ? _marker : _pen;
@@ -324,6 +327,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       _saved = state['saved'] as bool;
       _penOnly = state['penOnly'] == true;
       _tool = inkToolByName(state['tool'] as String);
+      _penWidth = (state['penWidth'] as num?)?.toDouble() ?? 2;
       _width = (state['width'] as num).toDouble();
       _pen = Color(state['pen'] as int);
       _marker = Color(state['marker'] as int);
@@ -467,6 +471,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
         'tool': _tool.name,
         'penOnly': _penOnly,
         'width': _width,
+        'penWidth': _penWidth,
         'pen': _pen.toARGB32(),
         'marker': _marker.toARGB32(),
         if (!widget.isPdf) 'image': _image.value.storage.toList(),
@@ -489,9 +494,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       if (!mounted) return;
       setState(() => _moving = false);
       if (_saved && _dirty && !_saveFailed) _scheduleSave();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('ink_window_failed'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('ink_window_failed'.tr())));
     }
   }
 
@@ -540,9 +544,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       _saved = true;
       _saveFailed = false;
       if (first) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('ink_saved'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('ink_saved'.tr())));
       }
       if (_dirty) _scheduleSave();
     } catch (error) {
@@ -819,9 +822,9 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
                         style: _id(display) > boards
                             ? OutlinedButton.styleFrom(
                                 // Inserted whiteboard pages.
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainerHighest,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                               )
                             : null,
                         child: Text('$display'),
@@ -873,9 +876,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     } catch (error, stack) {
       debugPrint('Adding a board failed: $error\n$stack');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('ink_board_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('ink_board_failed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -897,9 +899,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     } catch (error, stack) {
       debugPrint('Annotation export failed: $error\n$stack');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('export_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('export_failed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -990,9 +991,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       _selection.select(page, [placed]);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('ink_image_failed'.tr())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('ink_image_failed'.tr())));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1018,7 +1018,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
           page: page,
           tool: _tool,
           color: _color,
-          width: _width,
+          width: _activeWidth,
         ),
       ),
     );
@@ -1382,7 +1382,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
   /// Width settings for drawing tools, and on narrow screens the extras.
   Widget? _widthBar({required bool compact}) {
     final scheme = Theme.of(context).colorScheme;
-    final value = _width;
+    final value = _activeWidth;
+    final presets = _tool == InkTool.pen ? _penWidths : _widths;
     final sized = switch (_tool) {
       InkTool.pen || InkTool.highlighter || InkTool.eraser => true,
       InkTool.navigate || InkTool.select || InkTool.space => false,
@@ -1393,7 +1394,13 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     final ink = _tool == InkTool.eraser || _color.computeLuminance() > .8
         ? scheme.onSurfaceVariant
         : _color;
-    void set(double width) => setState(() => _width = width.clamp(1, 20));
+    void set(double width) => setState(() {
+      if (_tool == InkTool.pen) {
+        _penWidth = width;
+      } else {
+        _width = width;
+      }
+    });
     return _panel(
       axis: Axis.vertical,
       child: Column(
@@ -1418,7 +1425,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
               onPressed: value > 1 ? () => set(value - 1) : null,
             ),
             _divider(vertical: false),
-            for (final preset in _widths)
+            for (final preset in presets)
               IconButton(
                 tooltip: '${'ink_width'.tr()} ${preset.toStringAsFixed(0)}',
                 isSelected: value == preset,
@@ -1629,9 +1636,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: Theme(
-                    data: Theme.of(
-                      context,
-                    ).copyWith(visualDensity: VisualDensity.compact),
+                    data: Theme.of(context)
+                        .copyWith(visualDensity: VisualDensity.compact),
                     child: Stack(
                       children: [
                         if (!_detached)

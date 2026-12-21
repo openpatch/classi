@@ -6,9 +6,10 @@ import 'package:classi/features/annotations/annotation_screen.dart';
 import 'package:classi/features/annotations/board.dart';
 import 'package:classi/features/annotations/ink.dart';
 import 'package:classi/features/annotations/ink_layer.dart';
+import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
@@ -50,7 +51,7 @@ void main() {
           builder: (context) => MaterialApp(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: appLocalizationDelegates(context),
             home: const Scaffold(body: Text('Original')),
           ),
         ),
@@ -71,6 +72,12 @@ void main() {
     await tester.pumpAndSettle();
     final layer = find.byType(InkLayer);
     expect(tester.getSize(layer), const Size(240, 160));
+    expect(tester.widget<InkLayer>(layer).width, 2);
+    for (final preset in [1, 2, 3, 5]) {
+      await tester.tap(find.byTooltip("${'ink_width'.tr()} $preset"));
+      await tester.pumpAndSettle();
+      expect(tester.widget<InkLayer>(layer).width, preset);
+    }
     final ink = tester.widget<InkLayer>(layer).document;
     await tester.drag(layer, const Offset(40, 0));
     await tester.pumpAndSettle();
@@ -199,7 +206,7 @@ void main() {
             builder: (context) => MaterialApp(
               locale: context.locale,
               supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
+              localizationsDelegates: appLocalizationDelegates(context),
               // Like the whiteboard window's activity boundary.
               home: Focus(
                 autofocus: true,
@@ -316,7 +323,7 @@ void main() {
           builder: (context) => MaterialApp(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: appLocalizationDelegates(context),
             home: AnnotationScreen(
               bytes: bytes!,
               isPdf: true,
