@@ -1,6 +1,25 @@
+Features
+
+- Follow the desktop accent color and sync the GTK header bar
+- Preview the pen and highlighter tip under the cursor
+- Offer the new avatar_maker 1.12 styles and encode the nose
+
+
+Miscellaneous Tasks
+
+- Upgrade to Flutter 3.50.3, Dart 3.14 and the latest dependencies
+- Fail when Dart files are not formatted
+
+
+Refactoring
+
+- Move to package:material_ui
+
+
 Styling
 
 - Use initializing formals for private fields
+- Apply the Dart 3.14 formatter
 
 
 Testing
