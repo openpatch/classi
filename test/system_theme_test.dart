@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:classi/core/system_theme/desktop_theme.dart';
 import 'package:classi/core/system_theme/system_theme_config.dart';
 import 'package:classi/core/system_theme/system_theme_loader.dart';
 import 'package:classi/core/system_theme/theme_palette.dart';
 import 'package:classi/shared/theme/system_color_scheme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -230,6 +231,93 @@ $text = rgb(4c4f69)
         roles: {'primary': 'red'},
       );
       expect(scheme.primary, const Color(0xFFE61300));
+    });
+  });
+
+  group('DesktopTheme', () {
+    const adwDark = DesktopTheme(
+      colors: {
+        'window_bg_color': 0xFF222226,
+        'window_fg_color': 0xFFFFFFFF,
+        'view_bg_color': 0xFF1D1D20,
+        'card_bg_color': 0x14FFFFFF,
+        'accent_bg_color': 0xFF3584E4,
+        'error_color': 0xFFFF938C,
+      },
+      font: 'Adwaita Sans',
+      monospace: 'Adwaita Mono',
+    );
+
+    test('parses the runner map', () {
+      final theme = DesktopTheme.fromMap({
+        'colors': {'theme_bg_color': 0xFFFAFAFA, 'theme_fg_color': 1, 'x': 'y'},
+        'font': 'Cantarell',
+        'accent': 'purple',
+        'monospace': '',
+      });
+      expect(theme.colors, {'theme_bg_color': 0xFFFAFAFA, 'theme_fg_color': 1});
+      expect(theme.font, 'Cantarell');
+      expect(theme.monospace, isNull);
+      expect(theme.accent, 'purple');
+    });
+
+    test('maps GTK colors to palette names', () {
+      final palette = adwDark.palette!;
+      expect(palette['base'], 0xFF222226);
+      expect(palette['text'], 0xFFFFFFFF);
+      expect(palette['mantle'], 0xFF1D1D20);
+      expect(palette['surface0'], compositeOver(0x14FFFFFF, 0xFF222226));
+      expect(palette['accent'], 0xFF3584E4);
+      expect(palette['error'], 0xFFFF938C);
+    });
+
+    test('a GNOME accent wins over the theme accent', () {
+      final theme = DesktopTheme(colors: adwDark.colors, accent: 'purple');
+      expect(theme.palette!['accent'], adwaitaAccentColors['purple']);
+    });
+
+    test('needs a background and a text color', () {
+      expect(
+        const DesktopTheme(colors: {'window_bg_color': 1}).palette,
+        isNull,
+      );
+    });
+
+    test('fills in palette and font when config defines none', () {
+      final merged = LoadedSystemTheme.none.withDesktopFallback(adwDark);
+      expect(merged.paletteFromDesktop, isTrue);
+      expect(merged.isDark, isTrue);
+      expect(merged.roles, DesktopTheme.roles);
+      expect(merged.font!.family, 'Adwaita Sans');
+      expect(merged.font!.monospace, 'Adwaita Mono');
+      final scheme = colorSchemeFromPalette(
+        merged.palette!,
+        brightness: Brightness.dark,
+        roles: merged.roles,
+      );
+      expect(scheme.primary, const Color(0xFF3584E4));
+    });
+
+    test('config palette and font fields take precedence', () {
+      const config = LoadedSystemTheme(
+        palette: ThemePalette({'base': 0xFFFFFFFF, 'text': 0xFF000000}),
+        isDark: false,
+        roles: {'primary': 'text'},
+        font: FontConfig(family: 'JetBrains Mono', fallback: ['Noto Sans']),
+      );
+      final merged = config.withDesktopFallback(adwDark);
+      expect(merged.paletteFromDesktop, isFalse);
+      expect(merged.palette, config.palette);
+      expect(merged.isDark, isFalse);
+      expect(merged.roles, {'primary': 'text'});
+      expect(merged.font!.family, 'JetBrains Mono');
+      expect(merged.font!.fallback, ['Noto Sans']);
+      expect(merged.font!.monospace, 'Adwaita Mono');
+    });
+
+    test('without a desktop theme the config is unchanged', () {
+      const config = LoadedSystemTheme(errors: ['x']);
+      expect(identical(config.withDesktopFallback(null), config), isTrue);
     });
   });
 }

@@ -13,6 +13,7 @@ class LoadedSystemTheme {
     this.isDark,
     this.roles = const {},
     this.font,
+    this.paletteFromDesktop = false,
     this.watchedFiles = const {},
     this.errors = const [],
   });
@@ -25,12 +26,20 @@ class LoadedSystemTheme {
   final Map<String, String> roles;
   final FontConfig? font;
 
+  /// Whether [palette] is the desktop's (GTK) theme rather than one defined
+  /// in `config.json`.
+  final bool paletteFromDesktop;
+
   /// Files whose change should trigger a reload (unresolved and resolved
   /// paths, so swapping a symlink is noticed).
   final Set<String> watchedFiles;
   final List<String> errors;
 
   static const none = LoadedSystemTheme();
+
+  /// This theme with the built-in colors, keeping font and diagnostics.
+  LoadedSystemTheme withoutPalette() =>
+      LoadedSystemTheme(font: font, watchedFiles: watchedFiles, errors: errors);
 }
 
 /// Reads the user config from disk. Pure Dart (dart:io only).

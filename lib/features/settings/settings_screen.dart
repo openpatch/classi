@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -491,9 +491,8 @@ class _ChangePassphraseFormState extends ConsumerState<_ChangePassphraseForm> {
 
     if (newPass != confirm) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('passphrase_mismatch'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('passphrase_mismatch'.tr())));
       return;
     }
 
@@ -510,9 +509,8 @@ class _ChangePassphraseFormState extends ConsumerState<_ChangePassphraseForm> {
       _currentController.clear();
       _newController.clear();
       _confirmController.clear();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('passphrase_changed'.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('passphrase_changed'.tr())));
     } catch (e, st) {
       developer.log(
         'Failed to change passphrase',
@@ -867,9 +865,8 @@ class _BackupsSectionState extends ConsumerState<_BackupsSection> {
           errorCode ??
           ref.read(appSessionProvider).lastBackupMessageCode ??
           'backup_exported';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(code.tr())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(code.tr())));
     } finally {
       if (mounted) setState(() => _isExportingNow = false);
     }
@@ -1253,16 +1250,14 @@ class _ConflictBanner extends StatelessWidget {
                 children: [
                   Text(
                     'backup_conflict_detected'.tr(),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: colorScheme.onErrorContainer,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: colorScheme.onErrorContainer),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'backup_conflict_detected_hint'.tr(),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onErrorContainer,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colorScheme.onErrorContainer),
                   ),
                   const SizedBox(height: 8),
                   Align(
@@ -1343,7 +1338,9 @@ class _ThemeModeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final systemTheme = ref.watch(systemThemeControllerProvider);
-    final controlledByConfig = systemTheme.state.isDark != null;
+    final controlledByConfig =
+        systemTheme.state.isDark != null &&
+        !systemTheme.state.paletteFromDesktop;
     final errors = systemTheme.state.errors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1386,9 +1383,8 @@ class _ThemeModeSection extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             error,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         ],
       ],

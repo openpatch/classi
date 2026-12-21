@@ -5,6 +5,7 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include "desktop_theme_channel.h"
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
@@ -42,8 +43,10 @@ static void my_application_activate(GApplication* application) {
     }
   }
 #endif
+  GtkWidget* header_bar_widget = nullptr;
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
+    header_bar_widget = GTK_WIDGET(header_bar);
     gtk_widget_show(GTK_WIDGET(header_bar));
     gtk_header_bar_set_title(header_bar, "Classi");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
@@ -59,10 +62,11 @@ static void my_application_activate(GApplication* application) {
       project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
+  // Paint the GTK theme's window background until Flutter's first frame.
   GdkRGBA background_color;
-  // Background defaults to black, override it here if necessary, e.g. #00000000
-  // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
+  if (!desktop_theme_lookup_background(GTK_WIDGET(window), &background_color)) {
+    gdk_rgba_parse(&background_color, "#000000");
+  }
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
@@ -74,6 +78,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  desktop_theme_channel_attach(view, window, header_bar_widget);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

@@ -5,22 +5,83 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import 'desktop_theme.dart';
 import 'system_theme_loader.dart';
+
+/// Talks to the Linux runner (`linux/runner/desktop_theme_channel.cc`): reads
+/// the GTK theme and colors the GTK header bar.
+class DesktopThemeChannel {
+  const DesktopThemeChannel();
+
+  static const _channel = MethodChannel('org.openpatch.classi/desktop_theme');
+
+  static bool get isSupported => !kIsWeb && Platform.isLinux;
+
+  /// The current GTK theme; null where the runner does not provide one.
+  Future<DesktopTheme?> load() async {
+    if (!isSupported) return null;
+    try {
+      final map = await _channel.invokeMapMethod<Object?, Object?>('get');
+      return map == null ? null : DesktopTheme.fromMap(map);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// Calls [onChanged] whenever the GTK theme, font or accent changes.
+  void listen(void Function(DesktopTheme theme) onChanged) {
+    if (!isSupported) return;
+    _channel.setMethodCallHandler((call) async {
+      final arguments = call.arguments;
+      if (call.method == 'changed' && arguments is Map) {
+        onChanged(DesktopTheme.fromMap(arguments));
+      }
+    });
+  }
+
+  void stopListening() {
+    if (isSupported) _channel.setMethodCallHandler(null);
+  }
+
+  /// Colors the header bar; null colors restore the GTK theme's.
+  Future<void> setHeaderBarColors({int? background, int? foreground}) async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod<void>('setHeaderBar', {
+        'background': background,
+        'foreground': foreground,
+      });
+    } on MissingPluginException {
+      // Not running in the Classi runner (tests, child windows).
+    }
+  }
+}
 
 /// Loads the desktop theme config and reloads it whenever `config.json`, the
 /// palette file or the symlink pointing at it changes (e.g. a Hyprland theme
 /// switcher re-pointing `~/.config/hypr/active-theme.conf`).
+///
+/// What `config.json` leaves undefined (palette, font) comes from the GTK
+/// theme on Linux, which is followed live too.
 class SystemThemeController extends ChangeNotifier {
-  SystemThemeController({SystemThemeLoader? loader, bool? enabled})
-    : _loader = loader ?? SystemThemeLoader(),
-      _enabled = enabled ?? isSupportedPlatform;
+  SystemThemeController({
+    SystemThemeLoader? loader,
+    bool? enabled,
+    this._desktopChannel = const DesktopThemeChannel(),
+  }) : _loader = loader ?? SystemThemeLoader(),
+       _enabled = enabled ?? isSupportedPlatform;
 
   static bool get isSupportedPlatform =>
       !kIsWeb && (Platform.isLinux || Platform.isMacOS || Platform.isWindows);
 
   final SystemThemeLoader _loader;
   final bool _enabled;
+  final DesktopThemeChannel _desktopChannel;
 
+  LoadedSystemTheme _config = LoadedSystemTheme.none;
+  DesktopTheme? _desktop;
   LoadedSystemTheme _state = LoadedSystemTheme.none;
   final List<StreamSubscription<FileSystemEvent>> _watchers = [];
   final Set<String> _loadedFontFiles = {};
@@ -32,7 +93,18 @@ class SystemThemeController extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (!_enabled) return;
+    _desktopChannel.listen(_setDesktop);
+    final desktop = await _desktopChannel.load();
+    if (_disposed) return;
+    _desktop ??= desktop;
     await _reload();
+  }
+
+  void _setDesktop(DesktopTheme desktop) {
+    if (_disposed || desktop == _desktop) return;
+    _desktop = desktop;
+    _state = _config.withDesktopFallback(desktop);
+    notifyListeners();
   }
 
   Future<void> _reload() async {
@@ -49,7 +121,8 @@ class SystemThemeController extends ChangeNotifier {
     }
     await _loadFontFiles(next);
     if (_disposed) return;
-    _state = next;
+    _config = next;
+    _state = next.withDesktopFallback(_desktop);
     _watch(next.watchedFiles);
     notifyListeners();
   }
@@ -125,6 +198,7 @@ class SystemThemeController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    if (_enabled) _desktopChannel.stopListening();
     _debounce?.cancel();
     for (final watcher in _watchers) {
       unawaited(watcher.cancel());
