@@ -18,7 +18,7 @@ import 'support/test_translation_loader.dart';
 
 /// Records writes instead of touching a database.
 class _RecordingRepository extends ExamRepository {
-  _RecordingRepository() : super(AppDatabase.test(NativeDatabase.memory()));
+  _RecordingRepository(super.database);
 
   final saved = <(int expectation, int student, double? points)>[];
 
@@ -114,20 +114,156 @@ void main() {
     });
   }
 
-  testWidgets('the grid saves with the keyboard and rejects invalid values', (
-    tester,
-  ) async {
+  Future<_RecordingRepository> openGrid(
+    WidgetTester tester, {
+    List<Student>? students,
+  }) async {
     wideView(tester);
-    final repository = _RecordingRepository();
+    final database = AppDatabase.test(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = _RecordingRepository(database);
     await tester.pumpWidget(
       app(
         Scaffold(
-          body: ExamPointsGrid(snapshot: snapshot, students: [ada, grace]),
+          body: ExamPointsGrid(
+            snapshot: snapshot,
+            students: students ?? [ada, grace],
+          ),
         ),
         [examRepositoryProvider.overrideWithValue(repository)],
       ),
     );
     await tester.pumpAndSettle();
+    return repository;
+  }
+
+  testWidgets(
+    'results stay pinned on Tab and scroll vertically with students',
+    (tester) async {
+      await openGrid(
+        tester,
+        students: [
+          ada,
+          grace,
+          for (var id = 3; id <= 12; id++) student(id, 'Student $id'),
+        ],
+      );
+      tester.view.physicalSize = const Size(500, 360);
+      await tester.pumpAndSettle();
+      final total = find.text('2 (22 %)');
+      final grade = find.text('Grade');
+      final totalHeader = find.text('Total');
+      final score = find.descendant(
+        of: find.byType(GestureDetector),
+        matching: find.text('2'),
+      );
+      final original = tester.getCenter(total);
+      final gradeX = tester.getCenter(grade).dx;
+      expect(original.dx, closeTo(tester.getCenter(totalHeader).dx, 1));
+      expect(gradeX, greaterThan(original.dx));
+      await tester.tap(score);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.getCenter(total), original);
+      expect(tester.getCenter(grade).dx, gradeX);
+      expect(tester.getCenter(totalHeader).dx, closeTo(original.dx, 1));
+      expect(tester.getCenter(score).dx, lessThan(200));
+      expect(
+        tester.getTopRight(find.byType(TextField)).dx,
+        lessThan(original.dx),
+      );
+
+      await tester.dragFrom(const Offset(250, 245), const Offset(0, -50));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(total).dy, lessThan(original.dy));
+      expect(tester.getCenter(total).dy, tester.getCenter(score).dy);
+      expect(
+        tester.getCenter(total).dy,
+        tester.getCenter(find.textContaining('Grace')).dy,
+      );
+    },
+  );
+
+  testWidgets('Tab moves the highlight and tooltip, Ctrl+Z restores scores', (
+    tester,
+  ) async {
+    final repository = await openGrid(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(GestureDetector),
+        matching: find.text('2'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final editor = find.byType(TextField);
+    String score() => tester.widget<TextField>(editor).controller!.text;
+    Future<void> undo() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    final highlight = Theme.of(tester.element(editor)).colorScheme.primary
+        .withValues(alpha: 0.12);
+    final column = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == highlight && w.child == null,
+    );
+    final row = find.byWidgetPredicate(
+      (w) => w is Container && w.color == highlight,
+    );
+    expect(row, findsNWidgets(3));
+    expect(tester.getCenter(row.first).dy, tester.getCenter(editor).dy);
+    final first = tester.getCenter(editor);
+    expect(tester.getCenter(column).dx, first.dx);
+    await type(tester, '1');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Expectation 11', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Expectation 10', findRichText: true),
+      findsNothing,
+    );
+    expect(tester.getCenter(column).dx, tester.getCenter(editor).dx);
+    expect(tester.getCenter(column).dx, greaterThan(first.dx));
+
+    await type(tester, '3');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Expectation 12', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Expectation 11', findRichText: true),
+      findsNothing,
+    );
+    await type(tester, '5');
+    await undo();
+    expect(score(), '');
+    expect(repository.saved, hasLength(2));
+    await undo();
+    expect(repository.saved.last, (11, 2, null));
+    expect(score(), '');
+    await undo();
+    expect(repository.saved.last, (10, 2, 2.0));
+    expect(score(), '2');
+    expect(tester.getCenter(editor), first);
+    await undo();
+    expect(repository.saved, hasLength(4));
+  });
+
+  testWidgets('the grid saves with the keyboard and rejects invalid values', (
+    tester,
+  ) async {
+    final repository = await openGrid(tester);
 
     // Cells are plain text until selected: no text field yet.
     expect(find.byType(TextField), findsNothing);

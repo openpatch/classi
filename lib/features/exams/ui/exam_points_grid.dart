@@ -18,6 +18,10 @@ const double _headerHeight = 60;
 const double _totalWidth = 112;
 const double _gradeWidth = 64;
 
+typedef _Change = ({int studentId, int itemId, double? before, double? after});
+
+typedef _GridRow = ({Widget scores, Widget results});
+
 typedef _Cell = ({int row, int column});
 
 /// Keyboard-driven point entry for wide screens, like a spreadsheet: one row
@@ -44,6 +48,7 @@ class ExamPointsGrid extends ConsumerStatefulWidget {
 class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
   final _headerScroll = ScrollController();
   final _bodyScroll = ScrollController();
+  final _resultsScroll = ScrollController();
   final _namesScroll = ScrollController();
   final _rowsScroll = ScrollController();
   final _editor = TextEditingController();
@@ -54,6 +59,8 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
   late FocusNode _editorFocus = _newEditorFocus();
 
   _Cell? _selected;
+  final _history = <_Change>[];
+  String _initialText = '';
   bool _invalid = false;
 
   /// Values written but not yet back from the database, so a saved cell does
@@ -62,7 +69,7 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
 
   /// Built rows by student, reused while nothing in the row changed: saving
   /// one value then rebuilds one row, not the whole class.
-  final _rowCache = <int, (String, Widget)>{};
+  final _rowCache = <int, (String, _GridRow)>{};
 
   late List<ExamItem> _items;
   late List<Student> _students;
@@ -71,12 +78,15 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
   @override
   void initState() {
     super.initState();
+    FocusManager.instance.addEarlyKeyEventHandler(_handleEscape);
     _derive();
     _bodyScroll.addListener(() {
       if (_headerScroll.hasClients) _headerScroll.jumpTo(_bodyScroll.offset);
     });
     _rowsScroll.addListener(() {
-      if (_namesScroll.hasClients) _namesScroll.jumpTo(_rowsScroll.offset);
+      for (final controller in [_namesScroll, _resultsScroll]) {
+        if (controller.hasClients) controller.jumpTo(_rowsScroll.offset);
+      }
     });
   }
 
@@ -124,7 +134,11 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
     final inRow = selected != null && selected.row == row;
     final buffer = StringBuffer()
       ..write(row)
-      ..write(inRow ? 'S${selected.column}$_invalid' : '-')
+      ..write(
+        inRow
+            ? 'S${selected.column}$_invalid${_expectation(_items[selected.column])}'
+            : '-',
+      )
       ..write(widget.snapshot.participants[student.id]?.gradeOverride);
     for (final item in _items) {
       buffer
@@ -144,6 +158,11 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
   @override
   void didUpdateWidget(covariant ExamPointsGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.snapshot.exam.id != widget.snapshot.exam.id) {
+      _history.clear();
+      _pending.clear();
+      _selected = null;
+    }
     final sameShape =
         _sameItems(oldWidget.snapshot, widget.snapshot) &&
         oldWidget.snapshot.scheme.sameAs(widget.snapshot.scheme) &&
@@ -167,7 +186,14 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
 
   @override
   void dispose() {
-    for (final c in [_headerScroll, _bodyScroll, _namesScroll, _rowsScroll]) {
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEscape);
+    for (final c in [
+      _headerScroll,
+      _bodyScroll,
+      _namesScroll,
+      _resultsScroll,
+      _rowsScroll,
+    ]) {
       c.dispose();
     }
     _editor.dispose();
@@ -203,9 +229,11 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
     // The old field is gone after this frame; release its node then.
     WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
     setState(() {
+      _rowCache.remove(student.id);
       _selected = cell;
       _invalid = false;
       _editor.text = value == null ? '' : formatPoints(context, value);
+      _initialText = _editor.text;
       _editor.selection = TextSelection(
         baseOffset: 0,
         extentOffset: _editor.text.length,
@@ -232,21 +260,59 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
       setState(() => _invalid = true);
       return false;
     }
-    final key = (student.id, item.id!);
-    if (_value(student.id, item.id!) == value) return true;
+    final before = _value(student.id, item.id!);
+    if (before == value) return true;
+    final change = (
+      studentId: student.id,
+      itemId: item.id!,
+      before: before,
+      after: value,
+    );
+    _history.add(change);
+    _initialText = text;
+    _save(change, value);
+    return true;
+  }
+
+  void _save(_Change change, double? value) {
+    final key = (change.studentId, change.itemId);
     setState(() => _pending[key] = value);
     ref
         .read(examRepositoryProvider)
         .setScore(
           examId: widget.snapshot.exam.id,
-          expectationId: item.id!,
-          studentId: student.id,
+          expectationId: change.itemId,
+          studentId: change.studentId,
           points: value,
         )
         .catchError((Object _) {
-          if (mounted) setState(() => _pending.remove(key));
+          if (mounted && _pending[key] == value) {
+            setState(() => _pending.remove(key));
+          }
         });
-    return true;
+  }
+
+  void _undo() {
+    if (_editor.text != _initialText) {
+      _cancel();
+      return;
+    }
+    while (_history.isNotEmpty) {
+      final change = _history.removeLast();
+      final row = _students.indexWhere((s) => s.id == change.studentId);
+      final column = _items.indexWhere((item) => item.id == change.itemId);
+      // A score may have changed elsewhere since this edit.
+      if (row < 0 ||
+          column < 0 ||
+          _value(change.studentId, change.itemId) != change.after ||
+          (change.before ?? 0) > _items[column].maxPoints + 1e-9) {
+        continue;
+      }
+      _save(change, change.before);
+      _select((row: row, column: column));
+      _reveal(row, column);
+      return;
+    }
   }
 
   void _move({int dRow = 0, int dColumn = 0}) {
@@ -291,46 +357,95 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
     }
   }
 
+  // A visible Tooltip consumes Escape before shortcuts in the focus tree.
+  KeyEventResult _handleEscape(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        _selected != null &&
+        _editorFocus.hasFocus) {
+      Tooltip.dismissAllToolTips();
+      _cancel();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   void _cancel() {
     final cell = _selected;
     if (cell == null) return;
     _select(cell);
   }
 
+  String _expectation(ExamItem item) =>
+      '${taskHeading(item, widget.snapshot.meta)}\n${item.description}';
+
+  Color? _rowColor(ThemeData theme, int row) {
+    if (_selected?.row == row) {
+      return theme.colorScheme.primary.withValues(alpha: 0.12);
+    }
+    return row.isOdd ? theme.colorScheme.surfaceContainerLow : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final absent = widget.students.length - _students.length;
-    final tableWidth = _items.length * _cellWidth + _totalWidth + _gradeWidth;
+    final tableWidth = _items.length * _cellWidth;
     final border = BorderSide(color: theme.dividerColor);
 
-    Widget headerCell(ExamItem item) => Tooltip(
-      message:
-          '${taskHeading(item, widget.snapshot.meta)}\n${item.description}',
-      child: Container(
-        width: _cellWidth,
-        height: _headerHeight,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border(left: border, bottom: border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(shortTaskLabel(item), style: theme.textTheme.labelLarge),
-            if (item.label != null)
+    Widget headerCell(int column) {
+      final item = _items[column];
+      return Tooltip(
+        message: _expectation(item),
+        child: Container(
+          width: _cellWidth,
+          height: _headerHeight,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _selected?.column == column
+                ? theme.colorScheme.primary.withValues(alpha: 0.12)
+                : null,
+            border: Border(left: border, bottom: border),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(shortTaskLabel(item), style: theme.textTheme.labelLarge),
+              if (item.label != null)
+                Text(
+                  item.label!,
+                  style: theme.textTheme.labelSmall,
+                  overflow: TextOverflow.ellipsis,
+                ),
               Text(
-                item.label!,
-                style: theme.textTheme.labelSmall,
-                overflow: TextOverflow.ellipsis,
+                '/${formatPoints(context, item.maxPoints)}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            Text(
-              '/${formatPoints(context, item.maxPoints)}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget pinned(
+      double width,
+      ScrollController controller,
+      IndexedWidgetBuilder builder,
+    ) => SizedBox(
+      width: width,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: ListView.builder(
+          controller: controller,
+          physics: const NeverScrollableScrollPhysics(),
+          itemExtent: _rowHeight,
+          itemCount: _students.length,
+          itemBuilder: (context, row) => Container(
+            color: _rowColor(theme, row),
+            child: builder(context, row),
+          ),
         ),
       ),
     );
@@ -385,78 +500,83 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
                 physics: const NeverScrollableScrollPhysics(),
                 child: Row(
                   children: [
-                    for (final item in _items) headerCell(item),
-                    plain(
-                      'exam_total'.tr(),
-                      _totalWidth,
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    plain(
-                      'grade'.tr(),
-                      _gradeWidth,
-                      style: theme.textTheme.labelLarge,
-                    ),
+                    for (var i = 0; i < _items.length; i++) headerCell(i),
                   ],
                 ),
               ),
             ),
+            plain(
+              'exam_total'.tr(),
+              _totalWidth,
+              style: theme.textTheme.labelLarge,
+            ),
+            plain('grade'.tr(), _gradeWidth, style: theme.textTheme.labelLarge),
           ],
         ),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: _nameWidth,
-                child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context)
-                      .copyWith(scrollbars: false),
-                  child: ListView.builder(
-                    controller: _namesScroll,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemExtent: _rowHeight,
-                    itemCount: _students.length,
-                    itemBuilder: (context, row) => Container(
-                      color: row.isOdd
-                          ? theme.colorScheme.surfaceContainerLow
-                          : null,
-                      padding: const EdgeInsets.only(left: AppSpacing.large),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        studentName(_students[row]),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              pinned(
+                _nameWidth,
+                _namesScroll,
+                (context, row) => Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.large),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      studentName(_students[row]),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
               ),
               Expanded(
-                child: Scrollbar(
-                  controller: _bodyScroll,
-                  child: SingleChildScrollView(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Scrollbar(
                     controller: _bodyScroll,
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: tableWidth,
-                      child: ListView.builder(
-                        controller: _rowsScroll,
-                        itemExtent: _rowHeight,
-                        itemCount: _students.length,
-                        itemBuilder: (context, row) {
-                          final student = _students[row];
-                          final signature = _rowSignature(row, student);
-                          final cached = _rowCache[student.id];
-                          if (cached != null && cached.$1 == signature) {
-                            return cached.$2;
-                          }
-                          final built = _row(theme, row);
-                          _rowCache[student.id] = (signature, built);
-                          return built;
-                        },
+                    child: SingleChildScrollView(
+                      controller: _bodyScroll,
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: tableWidth < constraints.maxWidth
+                            ? constraints.maxWidth
+                            : tableWidth,
+                        child: Stack(
+                          children: [
+                            ListView.builder(
+                              controller: _rowsScroll,
+                              itemExtent: _rowHeight,
+                              itemCount: _students.length,
+                              itemBuilder: (context, row) =>
+                                  _row(theme, row).scores,
+                            ),
+                            // Paint the column once so moving sideways preserves cached rows.
+                            if (_selected case final cell?)
+                              Positioned(
+                                left: cell.column * _cellWidth,
+                                top: 0,
+                                width: _cellWidth,
+                                height: _students.length * _rowHeight,
+                                child: IgnorePointer(
+                                  child: ColoredBox(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
+              ),
+              pinned(
+                _totalWidth + _gradeWidth,
+                _resultsScroll,
+                (context, row) => _row(theme, row).results,
               ),
             ],
           ),
@@ -465,8 +585,12 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
     );
   }
 
-  Widget _row(ThemeData theme, int row) {
+  _GridRow _row(ThemeData theme, int row) {
     final student = _students[row];
+    final signature = _rowSignature(row, student);
+    final cached = _rowCache[student.id];
+    if (cached != null && cached.$1 == signature) return cached.$2;
+
     final result = _calculator.compute(_scoresWithPending(student.id));
     final override = widget.snapshot.participants[student.id]?.gradeOverride;
     final border = BorderSide(color: theme.dividerColor);
@@ -477,12 +601,18 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
       child: Text(text, style: style, overflow: TextOverflow.ellipsis),
     );
 
-    return Container(
-      color: row.isOdd ? theme.colorScheme.surfaceContainerLow : null,
-      child: Row(
+    final built = (
+      scores: Container(
+        color: _rowColor(theme, row),
+        child: Row(
+          children: [
+            for (var column = 0; column < _items.length; column++)
+              _cell(theme, row, column, student),
+          ],
+        ),
+      ),
+      results: Row(
         children: [
-          for (var column = 0; column < _items.length; column++)
-            _cell(theme, row, column, student),
           fixed(
             '${formatPoints(context, result.total)} '
             '(${formatPercent(context, result.percent)} %)',
@@ -499,6 +629,8 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
         ],
       ),
     );
+    _rowCache[student.id] = (signature, built);
+    return built;
   }
 
   Widget _cell(ThemeData theme, int row, int column, Student student) {
@@ -516,36 +648,45 @@ class _ExamPointsGridState extends ConsumerState<ExamPointsGrid> {
           color: _invalid ? theme.colorScheme.errorContainer : null,
           border: Border.all(color: color, width: 2),
         ),
-        child: CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                _move(dRow: 1),
-            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                _move(dRow: -1),
-            const SingleActivator(LogicalKeyboardKey.tab): () =>
-                _move(dColumn: 1),
-            const SingleActivator(LogicalKeyboardKey.tab, shift: true): () =>
-                _move(dColumn: -1),
-            const SingleActivator(LogicalKeyboardKey.escape): _cancel,
-          },
-          child: TextField(
-            controller: _editor,
-            focusNode: _editorFocus,
-            textAlign: TextAlign.center,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-            ],
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _move(dColumn: 1),
-            onChanged: (_) {
-              if (_invalid) setState(() => _invalid = false);
+        child: Tooltip(
+          message: _expectation(item),
+          showOnFocus: true,
+          preferBelow: false,
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+                  _undo,
+              const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): _undo,
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                  _move(dRow: 1),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                  _move(dRow: -1),
+              const SingleActivator(LogicalKeyboardKey.tab): () =>
+                  _move(dColumn: 1),
+              const SingleActivator(LogicalKeyboardKey.tab, shift: true): () =>
+                  _move(dColumn: -1),
             },
-            style: theme.textTheme.bodyMedium,
-            decoration: const InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 10),
+            child: TextField(
+              controller: _editor,
+              focusNode: _editorFocus,
+              textAlign: TextAlign.center,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => _move(dColumn: 1),
+              onChanged: (_) {
+                if (_invalid) setState(() => _invalid = false);
+              },
+              style: theme.textTheme.bodyMedium,
+              decoration: const InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(vertical: 10),
+              ),
             ),
           ),
         ),
