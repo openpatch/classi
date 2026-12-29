@@ -194,6 +194,41 @@ void main() {
     );
   });
 
+  test('a later successful export settles only this device\'s own conflict '
+      'copy', () async {
+    await export(deviceId: 'device-a', parentRevision: null);
+    final afterA = await canonicalRevision();
+    client.clock = client.clock.add(const Duration(minutes: 1));
+    await export(deviceId: 'device-b', parentRevision: afterA);
+    final afterB = await canonicalRevision();
+    for (final device in ['device-a', 'device-c']) {
+      client.clock = client.clock.add(const Duration(minutes: 1));
+      await expectLater(
+        export(deviceId: device, parentRevision: afterA),
+        throwsA(isA<WebDavSyncConflictException>()),
+      );
+    }
+    final parked =
+        client.files['$serverPath/class-8a_CONFLICT_device-a.classi-backup']!;
+
+    client.clock = client.clock.add(const Duration(minutes: 2));
+    await export(deviceId: 'device-a', parentRevision: afterB);
+
+    expect(
+      await service.listConflictCopyNames(
+        client: client,
+        serverPath: serverPath,
+        libraryName: 'class-8a',
+      ),
+      ['class-8a_CONFLICT_device-c.classi-backup'],
+    );
+    expect(
+      client.files.values.any((bytes) => identical(bytes, parked)),
+      isTrue,
+      reason: 'the settled copy is archived, not deleted',
+    );
+  });
+
   test('a conflict reports where the changes were parked', () async {
     await export(deviceId: 'device-a', parentRevision: null);
     final afterA = await canonicalRevision();

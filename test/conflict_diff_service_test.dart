@@ -3,9 +3,11 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:classi/core/database/app_database.dart';
 import 'package:classi/core/database/encrypted_database_file.dart';
 import 'package:classi/core/security/key_service.dart';
 import 'package:classi/core/sync/conflict_diff_service.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
@@ -52,6 +54,37 @@ sqlite3.Database _createDatabase() {
 }
 
 void main() {
+  test('every table in the schema is compared', () async {
+    final database = AppDatabase.test(NativeDatabase.memory());
+    addTearDown(database.close);
+    expect(
+      ConflictDiffService.comparedTableNames,
+      database.allTables.map((table) => table.actualTableName).toSet(),
+      reason: 'changes in an uncompared table are reported as "identical"',
+    );
+  });
+
+  test('a change to exam points alone is reported', () async {
+    sqlite3.Database withPoints(double points) {
+      final db = _createDatabase();
+      db.execute(
+        'CREATE TABLE exam_scores_table '
+        '(id INTEGER PRIMARY KEY, points REAL, updated_at INTEGER)',
+      );
+      db.execute('INSERT INTO exam_scores_table VALUES (1, ?, 0)', [points]);
+      return db;
+    }
+
+    final summary = await ConflictDiffService().compare(
+      thisDeviceBytes: _buildBackup(withPoints(2)),
+      serverBytes: _buildBackup(withPoints(3)),
+      passphrase: null,
+    );
+
+    expect(summary.rowsChangedOnBoth, 1);
+    expect(summary.tableSummaries.single.tableName, 'exam_scores_table');
+  });
+
   test('identical databases report no differences', () async {
     final db1 = _createDatabase();
     final db2 = _createDatabase();

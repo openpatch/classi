@@ -282,7 +282,17 @@ class ConflictDiffService {
     'student_relations_table': 'conflict_diff_seating_rules',
     'timeframe_grades_table': 'timeframe_grades',
     'attachments_table': 'attachments',
+    'exams_table': 'exams',
+    'exam_expectations_table': 'conflict_diff_exam_expectations',
+    'exam_participants_table': 'conflict_diff_exam_participants',
+    'exam_scores_table': 'conflict_diff_exam_scores',
   };
+
+  /// The tables the diff looks at. A table missing here makes the conflict
+  /// screen call two differing versions identical, so a test holds this
+  /// against the real schema.
+  static Set<String> get comparedTableNames =>
+      _tableDisplayNameKeys.keys.toSet();
 
   List<String> _columnsFor(sqlite3.Database db, String tableName) {
     final result = db.select("PRAGMA table_info('$tableName')");

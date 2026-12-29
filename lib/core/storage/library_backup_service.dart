@@ -449,6 +449,19 @@ class LibraryBackupService {
         maxVersions: maxVersions,
       );
 
+      // This device had acknowledged the remote revision, so a conflict copy
+      // it parked earlier is settled: leaving it would keep reporting a
+      // conflict between two versions from this same device. Not done when
+      // the remote revision was unknown — then nothing was acknowledged.
+      if (deviceId != null && remoteRevision != null) {
+        await _archiveOwnConflictCopy(
+          client: client,
+          serverPath: serverPath,
+          canonicalName: canonicalName,
+          deviceId: deviceId,
+        );
+      }
+
       developer.log('exportBackupToWebDav: done', name: 'classi.backup');
       return exportedAt;
     } finally {
@@ -458,6 +471,29 @@ class LibraryBackupService {
         ownerId: lockOwnerId,
       );
     }
+  }
+
+  /// Archives the conflict copy [deviceId] parked earlier, if there is one.
+  /// Copies parked by other devices are left alone: they are still open.
+  Future<void> _archiveOwnConflictCopy({
+    required webdav.Client client,
+    required String serverPath,
+    required String canonicalName,
+    required String deviceId,
+  }) async {
+    final stem = p.basenameWithoutExtension(canonicalName);
+    final conflictName = '${stem}_CONFLICT_$deviceId$classiBackupExtension';
+    final names = await listConflictCopyNames(
+      client: client,
+      serverPath: serverPath,
+      libraryName: libraryNameForBackupFile(canonicalName),
+    );
+    if (names == null || !names.contains(conflictName)) return;
+    await archiveResolvedConflictCopy(
+      client: client,
+      serverPath: serverPath,
+      conflictFileName: conflictName,
+    );
   }
 
   Future<void> _archiveExistingBackup({
