@@ -1137,7 +1137,10 @@ class _BackupsSectionState extends ConsumerState<_BackupsSection> {
         if (session.hasPendingAutoImport) ...[
           const SizedBox(height: 8),
           Text(
-            'newer_backup_available'.tr(),
+            (session.isPendingImportMergeable
+                    ? 'webdav_sync_behind'
+                    : 'newer_backup_available')
+                .tr(),
             style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         ],

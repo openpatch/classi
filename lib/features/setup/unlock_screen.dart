@@ -121,6 +121,8 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                                         session.webDavSyncStatus ==
                                                 WebDavSyncStatus.conflict
                                             ? 'webdav_sync_conflict_locked'.tr()
+                                            : session.isPendingImportMergeable
+                                            ? 'webdav_sync_behind_locked'.tr()
                                             : session
                                                   .webDavSyncStatus
                                                   .translationKey

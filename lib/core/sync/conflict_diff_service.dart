@@ -290,6 +290,10 @@ class ConflictDiffService {
     'exam_scores_table': 'conflict_diff_exam_scores',
   };
 
+  /// Translation key for the user-facing name of [tableName].
+  static String displayNameKeyOf(String tableName) =>
+      _tableDisplayNameKeys[tableName] ?? tableName;
+
   /// The tables the diff looks at. A table missing here makes the conflict
   /// screen call two differing versions identical, so a test holds this
   /// against the real schema.

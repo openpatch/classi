@@ -41,7 +41,8 @@ and portable across devices.
 - Avatar editing powered by `avatar_maker`, persisted per student in the local
   database, plus a browser [Avatar Designer](#avatar-designer) that lets students
   build their own avatar and hand you a short code
-- WebDAV backup with automatic upload on lock and automatic restore on startup
+- WebDAV backup with automatic upload on lock, merging changes from several
+  devices
 - Configurable light, dark, and system theme
 - Auto-update for desktop platforms (macOS, Windows, Linux) via the `updat` package
 - English and German translations through `easy_localization`
@@ -76,8 +77,15 @@ Nextcloud, ownCloud, or a self-hosted server). Configure the server URL,
 credentials, and remote folder path in **Settings → Backups**. Once saved:
 
 - **Auto-export** uploads a `.classi-backup` archive whenever Classi locks or
-  switches libraries.
-- **Auto-import** checks for a newer backup on startup and offers to restore it.
+  switches libraries, provided something has changed.
+- **Taking in changes from other devices** happens on unlock and on lock: Classi
+  merges them with the changes made here. It only asks when the same entry was
+  changed on both devices, and keeps the last three copies of the library from
+  before a merge next to it.
+
+A device can merge once it has synced with this version for the first time.
+Until then, or when a backup uses another passphrase, Classi offers the choice
+between the two whole versions.
 
 You can also trigger a manual restore from the setup screen by choosing
 *Restore from WebDAV backup*.

@@ -66,8 +66,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               state.matchedLocation == '/unlock' ||
               state.matchedLocation == '/recover' ||
               state.matchedLocation == '/') {
-            // Restore the location the user was at before the app locked.
-            final from = state.uri.queryParameters['from'];
+            // Restore the location the user was at before the app locked —
+            // unless a sync has since given the numbers in it another meaning.
+            final from = session.takeStaleRoute()
+                ? null
+                : state.uri.queryParameters['from'];
             if (from != null && from.isNotEmpty) {
               final fromUri = Uri.tryParse(from);
               // Only allow relative paths (no scheme or host) to prevent open

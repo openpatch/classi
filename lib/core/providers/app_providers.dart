@@ -133,6 +133,15 @@ final appSessionProvider = ChangeNotifierProvider<AppSessionController>((ref) {
   return controller;
 });
 
+/// Changes when the library's settings file has to be read again: another
+/// library was opened, or a sync brought settings from another device.
+final librarySettingsProvider = Provider<(String?, int)>(
+  (ref) => (
+    ref.watch(selectedDatabasePathProvider),
+    ref.watch(appSessionProvider.select((s) => s.librarySettingsVersion)),
+  ),
+);
+
 final selectedDatabasePathProvider = Provider<String?>(
   (ref) => ref.watch(appSessionProvider).databasePath,
 );
@@ -143,7 +152,7 @@ final studentSortControllerProvider =
         projectSettingsStore: ref.watch(projectSettingsStoreProvider),
       );
       unawaited(controller.initialize());
-      ref.listen<String?>(selectedDatabasePathProvider, (previous, next) {
+      ref.listen(librarySettingsProvider, (previous, next) {
         if (previous != next) {
           unawaited(controller.initialize());
         }
@@ -162,7 +171,7 @@ final listSortControllerProvider = ChangeNotifierProvider<ListSortController>((
     projectSettingsStore: ref.watch(projectSettingsStoreProvider),
   );
   unawaited(controller.initialize());
-  ref.listen<String?>(selectedDatabasePathProvider, (previous, next) {
+  ref.listen(librarySettingsProvider, (previous, next) {
     if (previous != next) {
       unawaited(controller.initialize());
     }
@@ -183,7 +192,7 @@ final themeControllerProvider = ChangeNotifierProvider<ThemeController>((ref) {
     projectSettingsStore: ref.watch(projectSettingsStoreProvider),
   );
   unawaited(controller.initialize());
-  ref.listen<String?>(selectedDatabasePathProvider, (previous, next) {
+  ref.listen(librarySettingsProvider, (previous, next) {
     if (previous != next) {
       unawaited(controller.initialize());
     }
@@ -209,7 +218,7 @@ final gradeSystemControllerProvider =
         projectSettingsStore: ref.watch(projectSettingsStoreProvider),
       );
       unawaited(controller.initialize());
-      ref.listen<String?>(selectedDatabasePathProvider, (previous, next) {
+      ref.listen(librarySettingsProvider, (previous, next) {
         if (previous != next) {
           unawaited(controller.initialize());
         }
@@ -330,7 +339,7 @@ final activeSchoolYearControllerProvider =
         schoolYearRepository: ref.watch(schoolYearRepositoryProvider),
       );
       unawaited(controller.initialize());
-      ref.listen<String?>(selectedDatabasePathProvider, (previous, next) {
+      ref.listen(librarySettingsProvider, (previous, next) {
         if (previous != next) {
           unawaited(controller.initialize());
         }

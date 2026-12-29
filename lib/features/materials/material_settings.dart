@@ -38,6 +38,21 @@ class MaterialSettingsStore {
     await prefs.setString(_lastUnitsKey, jsonEncode(units));
   }
 
+  /// Follows groups a sync merge gave another number.
+  Future<void> moveIds(String databasePath, Map<int, int> moved) async {
+    if (moved.isEmpty) return;
+    final entries = await _lastUnits();
+    final values = {
+      for (final MapEntry(key: from, value: to) in moved.entries)
+        '$databasePath#$to': entries.remove('$databasePath#$from'),
+    };
+    for (final MapEntry(:key, :value) in values.entries) {
+      if (value != null) entries[key] = value;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastUnitsKey, jsonEncode(entries));
+  }
+
   Future<Map<String, String>> _lastUnits() async {
     final prefs = await SharedPreferences.getInstance();
     try {

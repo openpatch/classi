@@ -1,526 +1,63 @@
 import 'dart:io';
+import 'dart:math';
 
+import 'package:classi/core/database/app_database.dart';
 import 'package:classi/core/sync/merge_service.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
-/// Creates a temporary SQLite database with the minimal schema needed for
-/// merge tests. All tables have `id`, `name`, `created_at`, and
-/// `updated_at` columns.
-sqlite3.Database _createTestDatabase() {
-  final db = sqlite3.sqlite3.openInMemory();
-  db.execute('''
-    CREATE TABLE groups_table (
-      id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      color_hex TEXT NOT NULL DEFAULT '#FF1E88E5',
-      grade_scale_json TEXT NOT NULL DEFAULT '[]',
-      grade_categories_json TEXT NOT NULL DEFAULT '[]',
-      created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
-      archived_at INTEGER NULL,
-      school_year_id INTEGER NULL,
-      updated_at INTEGER NOT NULL DEFAULT 0
-    )
-  ''');
-  db.execute('''
-    CREATE TABLE students_table (
-      id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      call_name TEXT NULL,
-      group_id INTEGER NOT NULL,
-      origin_note TEXT NULL,
-      created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
-      avatar_json TEXT NULL,
-      seat_index INTEGER NULL,
-      updated_at INTEGER NOT NULL DEFAULT 0
-    )
-  ''');
-  return db;
-}
-
-/// Writes a database's contents to a file and returns the path.
-String _dbToFile(sqlite3.Database db, String path) {
-  final fileDb = sqlite3.sqlite3.open(path);
-  // Copy schema and data.
-  for (final table in ['groups_table', 'students_table']) {
-    final cols = db.select("PRAGMA table_info('$table')");
-    final colNames = cols.map((r) => r['name'] as String).toList();
-    final createSql =
-        db.select(
-              "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
-              [table],
-            ).first['sql']
-            as String;
-    fileDb.execute(createSql);
-    final rows = db.select('SELECT * FROM $table');
-    for (final row in rows) {
-      final placeholders = List.filled(colNames.length, '?').join(', ');
-      fileDb.execute(
-        'INSERT INTO $table (${colNames.join(', ')}) VALUES ($placeholders)',
-        colNames.map((c) => row[c]).toList(),
-      );
-    }
-  }
-  fileDb.close();
-  return path;
-}
-
-/// Creates a temporary file path for a database.
-String _tempDbPath(Directory dir, String name) => '${dir.path}/$name.db';
+/// 12 January 2027, as the database stores it.
+final _day = DateTime(2027, 1, 12).millisecondsSinceEpoch ~/ 1000;
 
 void main() {
-  late Directory tempDir;
+  late Directory temp;
+  late String empty;
 
-  setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('merge-test');
+  // One library with the real schema, copied for every test.
+  setUpAll(() async {
+    temp = await Directory.systemTemp.createTemp('merge-test');
+    empty = '${temp.path}/empty.db';
+    final database = AppDatabase.test(NativeDatabase(File(empty)));
+    await database.customSelect('SELECT 1').get();
+    await database.close();
   });
-
-  tearDown(() async {
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
-  });
-
-  test('rows added on remote are merged into local', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    // Base has one group, no students.
-    base.execute(
-      "INSERT INTO groups_table (id, name, created_at, updated_at) "
-      "VALUES (1, 'Class A', 1000, 1000)",
-    );
-    local.execute(
-      "INSERT INTO groups_table (id, name, created_at, updated_at) "
-      "VALUES (1, 'Class A', 1000, 1000)",
-    );
-    remote.execute(
-      "INSERT INTO groups_table (id, name, created_at, updated_at) "
-      "VALUES (1, 'Class A', 1000, 1000)",
-    );
-
-    // Remote adds a student.
-    remote.execute(
-      "INSERT INTO students_table (id, first_name, last_name, group_id, "
-      "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 2000, 2000)",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isFalse);
-    expect(result.rowsAdded, 1);
-
-    // Verify the student was added to local.
-    final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select('SELECT * FROM students_table');
-    expect(students.length, 1);
-    expect(students.first['first_name'], 'Anna');
-    merged.close();
-  });
-
-  test('rows modified on remote override local when newer', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    // All three start with the same student.
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-    }
-
-    // Local updates the student at time 2000.
-    local.execute(
-      "UPDATE students_table SET first_name = 'Annie', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-
-    // Remote updates the student at time 3000 (newer).
-    remote.execute(
-      "UPDATE students_table SET first_name = 'Annika', updated_at = 3000 "
-      "WHERE id = 1",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isFalse);
-    expect(result.rowsUpdated, 1);
-
-    final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select('SELECT * FROM students_table');
-    expect(students.first['first_name'], 'Annika');
-    merged.close();
-  });
-
-  test('local changes are kept when local is newer', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-    }
-
-    // Local updates at time 3000 (newer).
-    local.execute(
-      "UPDATE students_table SET first_name = 'Annie', updated_at = 3000 "
-      "WHERE id = 1",
-    );
-
-    // Remote updates at time 2000 (older).
-    remote.execute(
-      "UPDATE students_table SET first_name = 'Annika', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isFalse);
-    // Local was already correct, so no update needed.
-    expect(result.rowsUpdated, 0);
-
-    final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select('SELECT * FROM students_table');
-    expect(students.first['first_name'], 'Annie');
-    merged.close();
-  });
-
-  test('non-overlapping changes merge without conflict', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    // Base has two students.
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (2, 'Ben', 'Bauer', 1, 1000, 1000)",
-      );
-    }
-
-    // Local changes student 1.
-    local.execute(
-      "UPDATE students_table SET first_name = 'Annie', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-
-    // Remote changes student 2.
-    remote.execute(
-      "UPDATE students_table SET first_name = 'Benjamin', updated_at = 3000 "
-      "WHERE id = 2",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isFalse);
-    expect(result.rowsUpdated, 1);
-
-    final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select('SELECT * FROM students_table ORDER BY id');
-    expect(students[0]['first_name'], 'Annie');
-    expect(students[1]['first_name'], 'Benjamin');
-    merged.close();
-  });
-
-  test('same-timestamp changes to the same row surface a conflict', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-    }
-
-    // Both sides update at the same timestamp with different content.
-    local.execute(
-      "UPDATE students_table SET first_name = 'Annie', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-    remote.execute(
-      "UPDATE students_table SET first_name = 'Annika', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isTrue);
-    expect(result.conflicts.length, 1);
-    expect(result.conflicts.first.tableName, 'students_table');
-    expect(result.conflicts.first.rowId, 1);
-  });
-
-  test('rows deleted on one side and unchanged on the other are deleted', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-    }
-
-    // Local deletes the student.
-    local.execute('DELETE FROM students_table WHERE id = 1');
-
-    // Remote keeps it unchanged.
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isFalse);
-
-    final merged = sqlite3.sqlite3.open(localPath);
-    final students = merged.select('SELECT * FROM students_table');
-    expect(students, isEmpty);
-    merged.close();
-  });
-
-  test('rows deleted on one side and modified on the other surface a conflict', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-    }
-
-    // Local deletes the student.
-    local.execute('DELETE FROM students_table WHERE id = 1');
-
-    // Remote modifies it.
-    remote.execute(
-      "UPDATE students_table SET first_name = 'Annika', updated_at = 2000 "
-      "WHERE id = 1",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    final result = await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    expect(result.hasConflicts, isTrue);
-    expect(result.conflicts.length, 1);
-    expect(result.conflicts.first.description, contains('deleted locally'));
-  });
-
-  test('an inserted row keeps the primary key it had on the remote', () async {
-    // Child tables store the parent's id and are copied across by this same
-    // merge, so a row that arrives under a fresh autoincrement id silently
-    // repoints every reference to it.
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO groups_table (id, name, created_at, updated_at) "
-        "VALUES (1, 'Class A', 1000, 1000)",
-      );
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 1, 1000, 1000)",
-      );
-      db.execute(
-        "INSERT INTO students_table (id, first_name, last_name, group_id, "
-        "created_at, updated_at) VALUES (2, 'Ben', 'Klein', 1, 1000, 1000)",
-      );
-    }
-
-    // Local drops a student, so the ids it would hand out no longer line up
-    // with the remote's.
-    local.execute('DELETE FROM students_table WHERE id = 2');
-
-    // Remote adds a student well above the local high-water mark.
-    remote.execute(
-      "INSERT INTO students_table (id, first_name, last_name, group_id, "
-      "created_at, updated_at) VALUES (9, 'Zoe', 'Wagner', 1, 2000, 2000)",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    await MergeService().merge(
-      basePath: basePath,
-      localPath: localPath,
-      remotePath: remotePath,
-      baseKey: null,
-      localKey: null,
-      remoteKey: null,
-    );
-
-    final merged = sqlite3.sqlite3.open(localPath);
-    final zoe = merged.select(
-      "SELECT id FROM students_table WHERE first_name = 'Zoe'",
-    );
-    expect(zoe.length, 1);
-    expect(zoe.first['id'], 9);
-    merged.close();
-  });
-
-  test('a failed merge leaves the local library untouched', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    for (final db in [base, local, remote]) {
-      db.execute(
-        "INSERT INTO groups_table (id, name, created_at, updated_at) "
-        "VALUES (1, 'Class A', 1000, 1000)",
-      );
-    }
-    // Remote adds a group and a student; the student cannot be written
-    // because local's students_table is missing by the time it is reached.
-    remote.execute(
-      "INSERT INTO groups_table (id, name, created_at, updated_at) "
-      "VALUES (2, 'Class B', 2000, 2000)",
-    );
-    remote.execute(
-      "INSERT INTO students_table (id, first_name, last_name, group_id, "
-      "created_at, updated_at) VALUES (1, 'Anna', 'Schmidt', 2, 2000, 2000)",
-    );
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    // Give local a NOT NULL column the remote snapshot knows nothing about,
-    // so writing the student throws — after groups_table has already been
-    // written.
-    final sabotaged = sqlite3.sqlite3.open(localPath);
-    sabotaged.execute(
-      "ALTER TABLE students_table ADD COLUMN required_note TEXT NOT NULL "
-      "DEFAULT ''",
-    );
-    sabotaged.close();
-
-    await expectLater(
-      MergeService().merge(
-        basePath: basePath,
-        localPath: localPath,
-        remotePath: remotePath,
-        baseKey: null,
-        localKey: null,
-        remoteKey: null,
-      ),
-      throwsA(anything),
-    );
-
-    // The group written before the failure must have been rolled back.
-    final merged = sqlite3.sqlite3.open(localPath);
-    final groups = merged.select('SELECT id FROM groups_table ORDER BY id');
-    expect(groups.map((r) => r['id']), [1]);
-    merged.close();
-  });
-
-  test('a merge across schema versions is refused', () async {
-    final base = _createTestDatabase();
-    final local = _createTestDatabase();
-    final remote = _createTestDatabase();
-
-    final basePath = _dbToFile(base, _tempDbPath(tempDir, 'base'));
-    final localPath = _dbToFile(local, _tempDbPath(tempDir, 'local'));
-    final remotePath = _dbToFile(remote, _tempDbPath(tempDir, 'remote'));
-
-    for (final entry in {basePath: 28, localPath: 29, remotePath: 29}.entries) {
-      final db = sqlite3.sqlite3.open(entry.key);
-      db.execute('PRAGMA user_version = ${entry.value}');
+  tearDownAll(() => temp.delete(recursive: true));
+
+  var run = 0;
+  late String basePath;
+  late String localPath;
+  late String remotePath;
+
+  /// The state both devices had in common, then what each did on its own.
+  void given({
+    required List<String> common,
+    List<String> here = const [],
+    List<String> server = const [],
+  }) {
+    final directory = Directory('${temp.path}/${run++}')..createSync();
+    basePath = '${directory.path}/base.db';
+    localPath = '${directory.path}/local.db';
+    remotePath = '${directory.path}/remote.db';
+    void execute(String path, List<String> statements) {
+      final db = sqlite3.sqlite3.open(path);
+      db.execute('PRAGMA foreign_keys = ON');
+      statements.forEach(db.execute);
       db.close();
     }
 
-    await expectLater(
+    File(empty).copySync(basePath);
+    execute(basePath, common);
+    for (final (path, statements) in [
+      (localPath, here),
+      (remotePath, server),
+    ]) {
+      File(basePath).copySync(path);
+      execute(path, statements);
+    }
+  }
+
+  Future<MergeResult> merge([Map<String, MergeSide> choices = const {}]) =>
       MergeService().merge(
         basePath: basePath,
         localPath: localPath,
@@ -528,8 +65,449 @@ void main() {
         baseKey: null,
         localKey: null,
         remoteKey: null,
-      ),
-      throwsA(isA<MergeSchemaMismatch>()),
+        choices: choices,
+      );
+
+  List<Map<String, Object?>> query(String sql, [String? path]) {
+    final db = sqlite3.sqlite3.open(path ?? localPath);
+    try {
+      return [for (final row in db.select(sql)) Map<String, Object?>.of(row)];
+    } finally {
+      db.close();
+    }
+  }
+
+  String addGroup(int id, String name) =>
+      "INSERT INTO groups_table (id, name) VALUES ($id, '$name')";
+  String student(int id, String name) =>
+      'INSERT INTO students_table (id, first_name, last_name, group_id) '
+      "VALUES ($id, '$name', 'X', 1)";
+  String grade(int id, int student, String value) =>
+      'INSERT INTO grade_entries_table '
+      '(id, student_id, date, session_label, value) '
+      "VALUES ($id, $student, $_day, '', '$value')";
+  String session(int id, String label, {String? topic}) =>
+      'INSERT INTO sessions_table '
+      '(id, group_id, date, label, description, period_start, period_end) '
+      "VALUES ($id, 1, $_day, '$label', "
+      "${topic == null ? 'NULL' : "'$topic'"}, 1, 2)";
+
+  final school = [addGroup(1, '7f'), student(1, 'Anna'), student(2, 'Ben')];
+
+  test('every table of the schema is merged', () async {
+    final database = AppDatabase.test(NativeDatabase.memory());
+    addTearDown(database.close);
+    expect(
+      MergeService.tableNames.toSet(),
+      database.allTables.map((table) => table.actualTableName).toSet(),
     );
+  });
+
+  test('parents are merged before their children', () {
+    given(common: []);
+    for (final (index, name) in MergeService.tableNames.indexed) {
+      for (final row in query('PRAGMA foreign_key_list($name)')) {
+        expect(
+          MergeService.tableNames.indexOf(row['table']! as String),
+          lessThanOrEqualTo(index),
+          reason: name,
+        );
+      }
+    }
+  });
+
+  test('a review here and a grade there both survive', () async {
+    given(
+      common: school,
+      here: [
+        'INSERT INTO lesson_reviews_table (group_id, date, rating) '
+            "VALUES (1, $_day, 'good')",
+      ],
+      server: [grade(1, 1, '2')],
+    );
+
+    final result = await merge();
+
+    expect(result.applied, isTrue);
+    expect(result.changedLocally, isTrue);
+    expect(result.differsFromServer, isTrue);
+    expect(query('SELECT rating FROM lesson_reviews_table'), hasLength(1));
+    expect(query('SELECT value FROM grade_entries_table'), hasLength(1));
+  });
+
+  test('without changes here the result is the server version', () async {
+    given(
+      common: [...school, grade(1, 1, '3')],
+      server: [
+        "UPDATE grade_entries_table SET value = '2' WHERE id = 1",
+        'DELETE FROM students_table WHERE id = 2',
+      ],
+    );
+
+    final result = await merge();
+
+    expect(result.differsFromServer, isFalse);
+    expect(query('SELECT value FROM grade_entries_table').single, {
+      'value': '2',
+    });
+    expect(query('SELECT id FROM students_table'), hasLength(1));
+  });
+
+  test('two entries under the same number are both kept', () async {
+    given(
+      common: school,
+      here: [student(3, 'Cem'), grade(1, 3, '1')],
+      server: [student(3, 'Dana'), grade(1, 3, '5')],
+    );
+
+    final result = await merge();
+
+    expect(result.movedIds['students_table'], {3: 4});
+    expect(
+      query(
+        'SELECT first_name, value FROM grade_entries_table g '
+        'JOIN students_table s ON s.id = g.student_id ORDER BY s.id',
+      ),
+      [
+        {'first_name': 'Dana', 'value': '5'},
+        {'first_name': 'Cem', 'value': '1'},
+      ],
+    );
+  });
+
+  test('student lists in notes follow a student to the new number', () async {
+    given(
+      common: school,
+      here: [
+        student(3, 'Cem'),
+        "INSERT INTO notes_table (body, student_ids_json) VALUES ('x', '[1,3]')",
+      ],
+      server: [student(3, 'Dana')],
+    );
+
+    await merge();
+
+    expect(
+      query('SELECT student_ids_json FROM notes_table').single.values.single,
+      '[1,4]',
+    );
+  });
+
+  test('a variant follows its exam to the new number', () async {
+    String exam(int id, String title, [int? parent]) =>
+        'INSERT INTO exams_table (id, parent_exam_id, group_id, title, date, '
+        'category_id, category_name, grade_scheme_json) '
+        "VALUES ($id, $parent, 1, '$title', $_day, 'c', 'C', '{}')";
+    given(
+      common: school,
+      here: [exam(1, 'A'), exam(2, 'A2', 1)],
+      server: [exam(1, 'B')],
+    );
+
+    await merge();
+
+    expect(
+      query(
+        'SELECT p.title FROM exams_table e '
+        'JOIN exams_table p ON p.id = e.parent_exam_id',
+      ).single.values.single,
+      'A',
+    );
+  });
+
+  test('the same lesson created twice becomes one', () async {
+    given(
+      common: school,
+      here: [session(1, 'Mathe', topic: 'Prozentwert')],
+      server: [session(1, 'Mathe')],
+    );
+
+    final result = await merge();
+
+    expect(result.applied, isTrue);
+    expect(query('SELECT description FROM sessions_table'), [
+      {'description': 'Prozentwert'},
+    ]);
+  });
+
+  test('a row replaced by an equal one counts as an edit of it', () async {
+    String position(int id, int column) =>
+        'INSERT INTO seating_plan_positions_table '
+        '(id, seating_plan_id, student_id, col_index) VALUES ($id, 1, 1, $column)';
+    given(
+      common: [
+        ...school,
+        "INSERT INTO seating_plans_table (id, group_id, name) VALUES (1, 1, 'P')",
+        position(1, 0),
+      ],
+      // Saving a plan deletes its positions and writes them anew.
+      here: ['DELETE FROM seating_plan_positions_table', position(2, 0)],
+      server: ['DELETE FROM seating_plan_positions_table', position(3, 4)],
+    );
+
+    final result = await merge();
+
+    expect(result.applied, isTrue, reason: '${result.conflicts}');
+    expect(query('SELECT col_index FROM seating_plan_positions_table'), [
+      {'col_index': 4},
+    ]);
+  });
+
+  group('a grade changed on both sides', () {
+    setUp(
+      () => given(
+        common: [...school, grade(1, 1, '3')],
+        here: [
+          "UPDATE grade_entries_table SET value = '2', updated_at = 10 "
+              'WHERE id = 1',
+          student(3, 'Cem'),
+        ],
+        server: [
+          "UPDATE grade_entries_table SET value = '4', updated_at = 99 "
+              'WHERE id = 1',
+        ],
+      ),
+    );
+
+    test('is asked about, and nothing is written meanwhile', () async {
+      final before = query('SELECT * FROM grade_entries_table');
+      final result = await merge();
+
+      expect(result.applied, isFalse);
+      final conflict = result.conflicts.single;
+      expect(conflict.kind, MergeConflictKind.edited);
+      expect(conflict.label, 'Anna X');
+      expect(conflict.date, DateTime(2027, 1, 12));
+      expect(conflict.fields.single.column, 'value');
+      expect(conflict.fields.single.thisDevice, '2');
+      expect(conflict.fields.single.server, '4');
+      expect(query('SELECT * FROM grade_entries_table'), before);
+    });
+
+    for (final (side, value) in [
+      (MergeSide.thisDevice, '2'),
+      (MergeSide.server, '4'),
+    ]) {
+      test('takes the chosen side: ${side.name}', () async {
+        final key = (await merge()).conflicts.single.key;
+        final result = await merge({key: side});
+
+        expect(result.applied, isTrue);
+        expect(
+          query('SELECT value FROM grade_entries_table').single['value'],
+          value,
+        );
+        expect(query('SELECT id FROM students_table'), hasLength(3));
+      });
+    }
+  });
+
+  group('a student deleted there and graded here', () {
+    setUp(
+      () => given(
+        common: [...school, grade(1, 1, '3')],
+        here: [grade(2, 1, '1')],
+        server: ['DELETE FROM students_table WHERE id = 1'],
+      ),
+    );
+
+    test('is one question about the student', () async {
+      final result = await merge();
+      expect(result.conflicts.single.kind, MergeConflictKind.deletedOnServer);
+      expect(result.conflicts.single.key, 'students_table#1');
+      expect(result.conflicts.single.label, '7f · Anna X');
+    });
+
+    test('comes back whole when kept', () async {
+      final result = await merge({'students_table#1': MergeSide.thisDevice});
+      expect(result.applied, isTrue);
+      expect(query('SELECT id FROM students_table'), hasLength(2));
+      expect(query('SELECT id FROM grade_entries_table'), hasLength(2));
+    });
+
+    test('goes with every grade when not', () async {
+      final result = await merge({'students_table#1': MergeSide.server});
+      expect(result.applied, isTrue);
+      expect(result.differsFromServer, isFalse);
+      expect(query('SELECT id FROM students_table'), hasLength(1));
+      expect(query('SELECT id FROM grade_entries_table'), isEmpty);
+    });
+  });
+
+  test('a student deleted here and graded there is asked about', () async {
+    given(
+      common: school,
+      here: ['DELETE FROM students_table WHERE id = 1'],
+      server: [grade(1, 1, '1')],
+    );
+
+    final result = await merge();
+    expect(result.conflicts.single.kind, MergeConflictKind.deletedHere);
+    expect(result.conflicts.single.label, '7f · Anna X');
+
+    await merge({'students_table#1': MergeSide.server});
+    expect(query('SELECT value FROM grade_entries_table'), hasLength(1));
+  });
+
+  test('a note outlives the group it was about', () async {
+    given(
+      common: [addGroup(1, '7f'), addGroup(2, '8b')],
+      here: ["INSERT INTO notes_table (body, group_id) VALUES ('x', 2)"],
+      server: ['DELETE FROM groups_table WHERE id = 2'],
+    );
+
+    final result = await merge();
+
+    expect(result.applied, isTrue);
+    expect(query('SELECT group_id FROM notes_table').single['group_id'], null);
+  });
+
+  test('a number used and freed on the server is not used again', () async {
+    given(
+      common: school,
+      here: [student(3, 'Cem')],
+      server: [student(3, 'Dana'), 'DELETE FROM students_table WHERE id = 3'],
+    );
+
+    await merge();
+
+    expect(query("SELECT id FROM students_table WHERE first_name = 'Cem'"), [
+      {'id': 4},
+    ]);
+  });
+
+  test('a merge across schema versions is refused', () async {
+    given(common: school);
+    sqlite3.sqlite3.open(remotePath)
+      ..execute('PRAGMA user_version = 1')
+      ..close();
+    await expectLater(merge(), throwsA(isA<MergeSchemaMismatch>()));
+  });
+
+  test('a failed merge leaves the library untouched', () async {
+    given(common: school, server: [addGroup(2, '8b'), student(3, 'Dana')]);
+    sqlite3.sqlite3.open(localPath)
+      ..execute(
+        'CREATE TRIGGER sabotage BEFORE INSERT ON students_table '
+        "BEGIN SELECT RAISE(ABORT, 'no'); END",
+      )
+      ..close();
+
+    await expectLater(merge(), throwsA(isA<sqlite3.SqliteException>()));
+    expect(query('SELECT id FROM groups_table'), hasLength(1));
+  });
+
+  test('changes since the common state are recognised', () async {
+    Future<bool> changed() => MergeService().hasChanges(
+      basePath: basePath,
+      localPath: localPath,
+      baseKey: null,
+      localKey: null,
+    );
+    given(common: school);
+    expect(await changed(), isFalse);
+    given(
+      common: school,
+      here: ['UPDATE students_table SET updated_at = updated_at + 5'],
+    );
+    expect(await changed(), isFalse, reason: 'only a timestamp moved');
+    given(common: school, here: [grade(1, 1, '2')]);
+    expect(await changed(), isTrue);
+  });
+
+  test('random work on two devices is never lost', () async {
+    for (var seed = 0; seed < 60; seed++) {
+      final random = Random(seed);
+      // Every device writes grades only it can have written.
+      List<String> work(String device) {
+        final statements = <String>[];
+        var nextStudent = 5;
+        final own = <int>[];
+        for (var i = 0; i < 12; i++) {
+          final target = own.isEmpty || random.nextBool()
+              ? 1 + random.nextInt(4)
+              : own[random.nextInt(own.length)];
+          switch (random.nextInt(4)) {
+            case 0:
+              own.add(nextStudent);
+              statements.add(student(nextStudent++, '$device$i'));
+            case 1:
+              // May hit a student deleted above; then it adds nothing.
+              statements.add(
+                'INSERT INTO grade_entries_table '
+                '(student_id, date, session_label, value) '
+                "SELECT id, $_day, first_name, '$device$i' "
+                'FROM students_table WHERE id = $target',
+              );
+            case 2:
+              statements.add(
+                "UPDATE students_table SET origin_note = '$device$i' "
+                'WHERE id = $target',
+              );
+            case 3:
+              if (random.nextInt(3) == 0 && target <= 4) {
+                statements.add('DELETE FROM students_table WHERE id = $target');
+              }
+          }
+        }
+        return statements;
+      }
+
+      given(
+        common: [
+          addGroup(1, '7f'),
+          for (var i = 1; i <= 4; i++) student(i, 'S$i'),
+        ],
+        here: work('A'),
+        server: work('B'),
+      );
+      const grades =
+          'SELECT g.value, g.session_label, s.first_name '
+          'FROM grade_entries_table g JOIN students_table s '
+          'ON s.id = g.student_id';
+      final before = [...query(grades), ...query(grades, remotePath)];
+      final onServer = query(
+        'SELECT id, first_name FROM students_table WHERE id > 4',
+        remotePath,
+      );
+
+      var result = await merge();
+      if (!result.applied) {
+        // Keep whatever was changed: nothing may be missing afterwards.
+        result = await merge({
+          for (final conflict in result.conflicts)
+            conflict.key: conflict.kind == MergeConflictKind.deletedHere
+                ? MergeSide.server
+                : MergeSide.thisDevice,
+        });
+      }
+
+      expect(result.applied, isTrue, reason: 'seed $seed');
+      final after = query(grades);
+      expect(after, unorderedEquals(before), reason: 'seed $seed');
+      expect(
+        after.every((row) => row['session_label'] == row['first_name']),
+        isTrue,
+        reason: 'seed $seed: a grade moved to another student',
+      );
+      expect(query('PRAGMA foreign_key_check'), isEmpty);
+      final students = query('SELECT id, first_name FROM students_table');
+      expect(
+        students,
+        containsAll(onServer),
+        reason: 'seed $seed: the numbers of the server must stay put',
+      );
+
+      // The other device picks the result up without a question.
+      File(localPath).copySync('$localPath.merged');
+      File(remotePath).copySync(basePath);
+      File(remotePath).copySync('$localPath.other');
+      localPath = '$localPath.other';
+      remotePath = localPath.replaceAll('.other', '.merged');
+      final followUp = await merge();
+      expect(followUp.applied, isTrue, reason: 'seed $seed');
+      expect(followUp.differsFromServer, isFalse, reason: 'seed $seed');
+      expect(query(grades), unorderedEquals(before));
+    }
   });
 }

@@ -11,6 +11,8 @@ import 'package:webdav_client/webdav_client.dart' as webdav;
 import '../database/app_database.dart';
 import '../database/library_seed.dart';
 import '../database/schema_version_probe.dart';
+import '../../features/exams/typst/typst_settings.dart';
+import '../../features/materials/material_settings.dart';
 import '../security/biometric_service.dart';
 import '../security/key_service.dart';
 import '../security/security_preferences_service.dart';
@@ -19,6 +21,8 @@ import '../storage/library_backup_preferences_service.dart';
 import '../storage/library_backup_service.dart';
 import '../sync/conflict_diff_service.dart';
 import '../sync/device_identity_service.dart';
+import '../sync/library_sync_service.dart';
+import '../sync/merge_service.dart';
 
 enum AppSessionStatus { loading, needsSetup, locked, ready, error }
 
@@ -88,6 +92,7 @@ class AppSessionController extends ChangeNotifier {
     required this._libraryBackupService,
     required this._biometricService,
     DeviceIdentityService? deviceIdentityService,
+    this._librarySyncService = const LibrarySyncService(),
     this._periodicExportInterval = const Duration(minutes: 10),
     this._syncRetryDelays = _defaultSyncRetryDelays,
   }) : _deviceIdentityService =
@@ -100,6 +105,7 @@ class AppSessionController extends ChangeNotifier {
   final LibraryBackupService _libraryBackupService;
   final BiometricService _biometricService;
   final DeviceIdentityService _deviceIdentityService;
+  final LibrarySyncService _librarySyncService;
 
   AppDatabase? _database;
   String? _databasePath;
@@ -138,6 +144,7 @@ class AppSessionController extends ChangeNotifier {
   Timer? _syncRetryTimer;
   int _syncRetryAttempt = 0;
   String? _currentPassphrase;
+  String? _currentDatabaseKey;
   String? _pendingRecoveryKey;
   bool _webDavAutoExportEnabled = false;
   bool _webDavAutoImportEnabled = false;
@@ -149,6 +156,14 @@ class AppSessionController extends ChangeNotifier {
   DateTime? _pendingImportRemoteModifiedAt;
   String? _pendingImportDeviceName;
   String? _pendingImportRemoteRevision;
+  bool _pendingImportMergeable = false;
+  List<MergeConflict> _mergeConflicts = const [];
+
+  /// A server version the merge has already failed on. Trying it again on
+  /// every sync would not help, so the user decides about it instead.
+  String? _unmergeableRevision;
+  int _librarySettingsVersion = 0;
+  bool _routeMayBeStale = false;
   bool _hasPendingSyncConflict = false;
   String? _pendingConflictDeviceName;
   DateTime? _lastExportedAt;
@@ -201,6 +216,25 @@ class AppSessionController extends ChangeNotifier {
   /// The device that uploaded the pending remote backup, or `null` when no
   /// import is pending or the uploading device could not be determined.
   String? get pendingImportDeviceName => _pendingImportDeviceName;
+
+  /// Whether the pending import will be merged on its own, the next time the
+  /// library is locked, unlocked or synced by hand.
+  bool get isPendingImportMergeable => _pendingImportMergeable;
+
+  /// Entries both devices changed, waiting for a decision. While there are
+  /// any, neither side's changes are written to the other.
+  List<MergeConflict> get mergeConflicts => _mergeConflicts;
+
+  /// Counts up when a merge changed the library's settings on disk.
+  int get librarySettingsVersion => _librarySettingsVersion;
+
+  /// Whether a merge gave a group, student, list or exam another number, so
+  /// that a remembered location may now name a different one. Resets itself.
+  bool takeStaleRoute() {
+    final stale = _routeMayBeStale;
+    _routeMayBeStale = false;
+    return stale;
+  }
 
   /// Whether this library has an unresolved sync conflict on the server.
   ///
@@ -333,9 +367,11 @@ class AppSessionController extends ChangeNotifier {
       if (_biometricEnabled) {
         await _keyService.saveBiometricPassphrase(dbFile, passphrase);
       }
+      final hasMerged = await _mergeOnUnlock();
       _status = AppSessionStatus.ready;
       _resetInactivityTimer();
       _startPeriodicExportTimerIfNeeded();
+      if (hasMerged) unawaited(_flushAndAutoExport());
       return true;
     } catch (error, stackTrace) {
       await _handleFatalError(
@@ -681,6 +717,7 @@ class AppSessionController extends ChangeNotifier {
     final escapedDatabaseKey = newDatabaseKey.replaceAll("'", "''");
     await database.customStatement("PRAGMA rekey = '$escapedDatabaseKey';");
     _currentPassphrase = newPassphrase;
+    _currentDatabaseKey = newDatabaseKey;
     await database.checkpointAndTruncate();
     await _keyService.writeIntegrityManifest(
       dbFile: dbFile,
@@ -944,7 +981,12 @@ class AppSessionController extends ChangeNotifier {
   /// Only available when the session is [AppSessionStatus.ready] and WebDAV
   /// auto-export is configured. Returns a translation key on error or `null`
   /// on success.
-  Future<String?> exportNow() async {
+  ///
+  /// Merges first if another device has moved the backup on. The library is
+  /// replaced under the open screens then, so they are torn down for it.
+  Future<String?> exportNow({
+    Map<String, MergeSide> mergeChoices = const {},
+  }) async {
     if (_isBusy || _isExporting) return 'database_busy';
     if (_database == null || _currentPassphrase == null) return 'database_busy';
     if (!_webDavAutoExportEnabled || !isWebDavConfigured) {
@@ -956,14 +998,44 @@ class AppSessionController extends ChangeNotifier {
     // app still until it is done.
     _isBlockingExport = true;
     notifyListeners();
+    var hidScreens = false;
     try {
-      await _flushAndAutoExport();
+      final client = await createWebDavClient();
+      if (client != null && await _isMergeableRemoteAhead(client)) {
+        _cancelInactivityTimer();
+        hidScreens = true;
+        _status = AppSessionStatus.loading;
+        notifyListeners();
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+      await _flushAndAutoExport(
+        mayMerge: hidScreens,
+        force: true,
+        mergeChoices: mergeChoices,
+      );
       return null;
     } finally {
+      if (hidScreens && _status == AppSessionStatus.loading) {
+        _status = AppSessionStatus.ready;
+        _resetInactivityTimer();
+        _startPeriodicExportTimerIfNeeded();
+      }
       _isExporting = false;
       _isBlockingExport = false;
       notifyListeners();
     }
+  }
+
+  /// Merges again with a decision for every entry in [mergeConflicts].
+  ///
+  /// The server may have moved on since they were listed; then there can be
+  /// new ones, and nothing is written yet. Returns a translation key unless
+  /// everything is settled.
+  Future<String?> resolveMergeConflicts(Map<String, MergeSide> choices) async {
+    final errorCode = await exportNow(mergeChoices: choices);
+    if (errorCode != null) return errorCode;
+    if (_mergeConflicts.isNotEmpty) return 'merge_conflicts_changed';
+    return _lastBackupMessageIsError ? _lastBackupMessageCode : null;
   }
 
   /// Resolves a sync conflict by keeping this device's current local content
@@ -1337,6 +1409,7 @@ class AppSessionController extends ChangeNotifier {
     _openedAt = await database.lastModified();
     _database = database;
     _currentPassphrase = passphrase;
+    _currentDatabaseKey = databaseKey;
   }
 
   /// Takes an untouched copy of the library when opening it would run a schema
@@ -1417,6 +1490,7 @@ class AppSessionController extends ChangeNotifier {
     final database = _database;
     _database = null;
     _currentPassphrase = null;
+    _currentDatabaseKey = null;
     _integrityWarning = false;
     return database;
   }
@@ -1518,7 +1592,8 @@ class AppSessionController extends ChangeNotifier {
       closeDatabaseAfterSnapshot: closeDatabaseAfterSnapshot,
     );
     if (runAutoExport) {
-      await _runAutoExportIfConfigured();
+      // Merging needs the library open, and nobody working in it.
+      await _runAutoExportIfConfigured(mayMerge: !closeDatabaseAfterSnapshot);
     }
     await _securityPreferencesService.setSessionDirty(!markSessionClean);
     await _updatePendingAutoImportAvailability();
@@ -1549,7 +1624,11 @@ class AppSessionController extends ChangeNotifier {
   ///
   /// Used when the app is backgrounded with lock-on-background disabled.
   /// The database remains open so the user can resume seamlessly.
-  Future<void> _flushAndAutoExport() async {
+  Future<void> _flushAndAutoExport({
+    bool mayMerge = false,
+    bool force = false,
+    Map<String, MergeSide> mergeChoices = const {},
+  }) async {
     final database = _database;
     if (database == null || _currentPassphrase == null) return;
 
@@ -1569,7 +1648,11 @@ class AppSessionController extends ChangeNotifier {
     _isExporting = true;
     notifyListeners();
     try {
-      await _runAutoExportIfConfigured();
+      await _runAutoExportIfConfigured(
+        mayMerge: mayMerge,
+        force: force,
+        mergeChoices: mergeChoices,
+      );
       await _updatePendingAutoImportAvailability();
     } finally {
       _isExporting = false;
@@ -1577,7 +1660,16 @@ class AppSessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> _runAutoExportIfConfigured() async {
+  /// Uploads the library unless the server already has everything in it.
+  ///
+  /// When another device has moved the backup on, its changes are merged
+  /// first. That only happens with [mayMerge]: the merge can renumber what an
+  /// open screen is showing. Otherwise the upload waits for a better moment.
+  Future<void> _runAutoExportIfConfigured({
+    bool mayMerge = false,
+    bool force = false,
+    Map<String, MergeSide> mergeChoices = const {},
+  }) async {
     developer.log(
       'auto export check: enabled=$_webDavAutoExportEnabled '
       'configured=$isWebDavConfigured url=$_webDavUrl',
@@ -1594,6 +1686,28 @@ class AppSessionController extends ChangeNotifier {
       name: 'classi.backup',
     );
     try {
+      if (await _isMergeableRemoteAhead(client)) {
+        if (!mayMerge) return;
+        // Without automatic import, only what has to be uploaded is a reason
+        // to take in the other device's changes.
+        if (!_webDavAutoImportEnabled && !force && !await _hasLocalChanges()) {
+          return;
+        }
+        final merged = await _mergeRemoteChanges(client, mergeChoices);
+        if (merged != null && !merged.applied) {
+          _setBackupMessage('merge_conflicts_pending', isError: true);
+          _cancelSyncRetry();
+          return;
+        }
+      }
+      if (!force && !await _hasLocalChanges()) {
+        // A new revision without new content would only make every other
+        // device fetch it.
+        _setBackupMessage('backup_exported');
+        _cancelSyncRetry();
+        return;
+      }
+
       final currentDatabasePath = await _databasePathService
           .getCurrentDatabasePath();
       final exportedAt = await _libraryBackupService.exportBackupToWebDav(
@@ -1648,6 +1762,7 @@ class AppSessionController extends ChangeNotifier {
       }
 
       developer.log('WebDAV export succeeded', name: 'classi.backup');
+      _mergeConflicts = const [];
       _setBackupMessage('backup_exported');
       _cancelSyncRetry();
     } on WebDavSyncConflictException catch (error) {
@@ -1681,6 +1796,180 @@ class AppSessionController extends ChangeNotifier {
       );
       _setBackupMessage('backup_export_failed', isError: true);
       _scheduleSyncRetry();
+    }
+  }
+
+  Future<bool> _canMerge() async =>
+      _lastKnownRevision != null &&
+      await _librarySyncService.hasBase(
+        await _databasePathService.getCurrentDatabasePath(),
+        _lastKnownRevision,
+      );
+
+  /// Whether another device moved the backup on to a version this device can
+  /// merge. `false` as well when the server does not answer.
+  Future<bool> _isMergeableRemoteAhead(webdav.Client client) async {
+    if (!await _canMerge()) return false;
+    final info = await _libraryBackupService.getRemoteBackupDeviceInfo(
+      client: client,
+      remotePath: LibraryBackupService.remoteBackupPath(
+        _webDavServerPath ?? '/',
+        await _databasePathService.getCurrentDatabasePath(),
+      ),
+    );
+    return info.revision != null &&
+        info.revision != _lastKnownRevision &&
+        info.revision != _unmergeableRevision;
+  }
+
+  /// Errs on the side of uploading: a needless backup is a nuisance, a
+  /// missing one is a loss.
+  Future<bool> _hasLocalChanges() async {
+    final passphrase = _currentPassphrase;
+    final databaseKey = _currentDatabaseKey;
+    if (passphrase == null || databaseKey == null) return true;
+    try {
+      return await _librarySyncService.hasLocalChanges(
+        libraryPath: await _databasePathService.getCurrentDatabasePath(),
+        revision: _lastKnownRevision,
+        passphrase: passphrase,
+        databaseKey: databaseKey,
+      );
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'Could not compare the library with the synced version',
+        name: 'classi.backup',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return true;
+    }
+  }
+
+  /// Merges the server's version into the open library.
+  ///
+  /// Returns `null` when that version cannot be merged; the choice between
+  /// two whole versions is left then. Throws when it cannot be downloaded.
+  Future<MergeResult?> _mergeRemoteChanges(
+    webdav.Client client,
+    Map<String, MergeSide> choices,
+  ) async {
+    final database = _database;
+    final passphrase = _currentPassphrase;
+    final databaseKey = _currentDatabaseKey;
+    if (database == null || passphrase == null || databaseKey == null) {
+      return null;
+    }
+    final libraryPath = await _databasePathService.getCurrentDatabasePath();
+    final bytes = await _libraryBackupService.downloadBackupFromWebDav(
+      client: client,
+      remotePath: LibraryBackupService.remoteBackupPath(
+        _webDavServerPath ?? '/',
+        libraryPath,
+      ),
+    );
+
+    String? revision;
+    try {
+      // From the archive rather than its sidecar: another upload may have
+      // come in between reading the two.
+      revision = LibraryBackupService.revisionOf(bytes);
+      if (revision == null) return null;
+      await database.checkpointAndTruncate();
+      await _databasePathService.createSyncSafetyCopy();
+      final result = await _librarySyncService.merge(
+        libraryPath: libraryPath,
+        revision: _lastKnownRevision,
+        remoteBytes: bytes,
+        passphrase: passphrase,
+        databaseKey: databaseKey,
+        choices: choices,
+      );
+      _mergeConflicts = result.conflicts;
+      if (!result.applied) return result;
+
+      await _libraryBackupService.rememberSyncBase(
+        databasePath: libraryPath,
+        archiveBytes: bytes,
+        revision: revision,
+      );
+      _lastKnownRevision = revision;
+      await _libraryBackupPreferencesService.setLastKnownRevision(revision);
+      final now = DateTime.now().toUtc();
+      _lastImportedAt = now;
+      await _libraryBackupPreferencesService.setLastImportedAt(now);
+      await _followMovedIds(libraryPath, result.movedIds);
+      _librarySettingsVersion++;
+
+      await database.checkpointAndTruncate();
+      await _rememberLibraryTimestamp();
+      await _keyService.writeIntegrityManifest(
+        dbFile: await _databasePathService.getDatabaseFile(),
+        passphrase: passphrase,
+      );
+      database.refreshAllStreams();
+      return result;
+    } on Object catch (error, stackTrace) {
+      _logUnexpectedError(
+        operation: 'merge the version on the server',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _unmergeableRevision = revision;
+      return null;
+    }
+  }
+
+  Future<void> _followMovedIds(
+    String libraryPath,
+    Map<String, Map<int, int>> movedIds,
+  ) async {
+    const shownInRoutes = {
+      'school_years_table',
+      'groups_table',
+      'students_table',
+      'exams_table',
+      'lists_table',
+    };
+    if (movedIds.keys.any(shownInRoutes.contains)) _routeMayBeStale = true;
+    await TypstSettingsStore().moveIds(
+      libraryPath,
+      movedIds['exams_table'] ?? const {},
+    );
+    await MaterialSettingsStore().moveIds(
+      libraryPath,
+      movedIds['groups_table'] ?? const {},
+    );
+  }
+
+  /// Takes in what other devices changed before the first screen opens.
+  /// Returns whether there is something to upload in return.
+  ///
+  /// Never keeps the library from opening, and not for long either: with no
+  /// answer from the server within a few seconds, the merge waits for the
+  /// next lock or unlock.
+  Future<bool> _mergeOnUnlock() async {
+    if (!_webDavAutoImportEnabled || !isWebDavConfigured) return false;
+    try {
+      if (!await _canMerge()) return false;
+      final client = await createWebDavClient();
+      if (client == null) return false;
+      final ahead = await _isMergeableRemoteAhead(client)
+          .timeout(const Duration(seconds: 4), onTimeout: () => false);
+      if (!ahead) return false;
+      client
+        ..setConnectTimeout(4000)
+        ..setReceiveTimeout(20000);
+      final result = await _mergeRemoteChanges(client, const {});
+      await _updatePendingAutoImportAvailability();
+      return result != null && result.applied && result.differsFromServer;
+    } on Object catch (error, stackTrace) {
+      _logUnexpectedError(
+        operation: 'fetch changes from other devices',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
     }
   }
 
@@ -1751,6 +2040,7 @@ class AppSessionController extends ChangeNotifier {
     _pendingImportRemoteModifiedAt = null;
     _pendingImportDeviceName = null;
     _pendingImportRemoteRevision = null;
+    _pendingImportMergeable = false;
   }
 
   void _clearPendingConflictState() {
@@ -1837,6 +2127,13 @@ class AppSessionController extends ChangeNotifier {
       // leaves whatever this device already knows in place.
       if (conflictNames != null) _clearPendingConflictState();
 
+      if (_mergeConflicts.isNotEmpty) {
+        _webDavSyncStatus = WebDavSyncStatus.conflict;
+        _hasPendingSyncConflict = true;
+        _clearPendingImportState();
+        return;
+      }
+
       if (!_webDavAutoImportEnabled) {
         _webDavSyncStatus = WebDavSyncStatus.disabled;
         _clearPendingImportState();
@@ -1876,6 +2173,16 @@ class AppSessionController extends ChangeNotifier {
           _clearPendingImportState();
           return;
         }
+        if (remoteRevision != _unmergeableRevision && await _canMerge()) {
+          _pendingWebDavImport = true;
+          _pendingImportMergeable = true;
+          _webDavSyncStatus = WebDavSyncStatus.behind;
+          _pendingImportRemoteModifiedAt = backupModified;
+          _pendingImportDeviceName = remoteInfo.deviceName;
+          _pendingImportRemoteRevision = remoteRevision;
+          return;
+        }
+        _pendingImportMergeable = false;
         // The remote has moved on to a revision this device hasn't seen.
         // Check whether the user already dismissed this exact revision.
         final dismissedRevision = await _libraryBackupPreferencesService
@@ -2018,6 +2325,8 @@ class AppSessionController extends ChangeNotifier {
       await _libraryBackupPreferencesService.setPendingImportDismissedRevision(
         null,
       );
+      _mergeConflicts = const [];
+      _unmergeableRevision = null;
       // Adopt the imported backup's revision as our own so the next export
       // is recognized as building on top of what we just restored, rather
       // than looking like a conflict with it.

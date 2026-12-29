@@ -18,7 +18,8 @@ class _AutoImportPromptCardState extends ConsumerState<AutoImportPromptCard> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(appSessionProvider);
-    if (!session.hasPendingAutoImport) {
+    // What can be merged needs no decision: unlocking takes it in.
+    if (!session.hasPendingAutoImport || session.isPendingImportMergeable) {
       return const SizedBox.shrink();
     }
 

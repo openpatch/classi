@@ -10,6 +10,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/storage/library_backup_service.dart';
 import '../../features/school_years/school_year_switcher.dart';
 import '../../features/settings/backup_conflict_screen.dart';
+import '../../features/settings/merge_conflicts_screen.dart';
 import 'library_health_banner.dart';
 
 class AppScaffold extends ConsumerWidget {
@@ -256,7 +257,9 @@ class _BackupStatusIndicator extends ConsumerWidget {
       color = colorScheme.error;
     } else if (session.hasPendingAutoImport) {
       icon = Icons.cloud_sync_outlined;
-      labelKey = 'webdav_sync_behind';
+      labelKey = session.isPendingImportMergeable
+          ? 'webdav_sync_behind_mergeable'
+          : 'webdav_sync_behind';
       color = colorScheme.primary;
     } else {
       icon = Icons.cloud_done_outlined;
@@ -313,6 +316,12 @@ class _BackupStatusIndicator extends ConsumerWidget {
 
   Future<void> _resolveConflict(BuildContext context, WidgetRef ref) async {
     final session = ref.read(appSessionProvider);
+    if (session.mergeConflicts.isNotEmpty) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => const MergeConflictsScreen()),
+      );
+      return;
+    }
 
     final ({WebDavBackupEntry canonical, WebDavBackupEntry conflict})? lookedUp;
     try {

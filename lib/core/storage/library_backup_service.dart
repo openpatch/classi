@@ -8,6 +8,7 @@ import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 import 'package:webdav_client/webdav_client.dart' as webdav;
 
+import '../sync/sync_base_store.dart';
 import 'database_path_service.dart';
 
 const String classiBackupExtension = '.classi-backup';
@@ -124,6 +125,44 @@ bool isDocumentFileName(String name) =>
     RegExp(r'^[0-9a-f]{64}\.[a-z0-9]{1,8}$').hasMatch(name);
 
 class LibraryBackupService {
+  static const _syncBases = SyncBaseStore();
+
+  /// Remembers an uploaded or restored backup as the version this device and
+  /// the server have in common. Without it the next divergence cannot be
+  /// merged and ends in the choice between two whole versions, so a failure
+  /// is no reason to fail the backup itself.
+  Future<void> rememberSyncBase({
+    required String databasePath,
+    required Uint8List archiveBytes,
+    required String? revision,
+  }) async {
+    if (revision == null) return;
+    try {
+      await _syncBases.save(
+        libraryPath: databasePath,
+        archiveBytes: archiveBytes,
+        revision: revision,
+      );
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'Could not remember the synced version',
+        name: 'classi.backup',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// The revision a downloaded backup carries in its manifest.
+  static String? revisionOf(Uint8List archiveBytes) {
+    final manifest = ZipDecoder()
+        .decodeBytes(archiveBytes)
+        .findFile(_backupManifestFileName);
+    if (manifest == null) return null;
+    final json = jsonDecode(utf8.decode(manifest.content as List<int>));
+    return (json as Map<String, dynamic>)['revision'] as String?;
+  }
+
   /// Builds a `.classi-backup` ZIP archive from the current database files
   /// and returns the raw bytes.
   ///
@@ -286,7 +325,13 @@ class LibraryBackupService {
       throw StateError('Backup archive is incomplete.');
     }
 
-    return manifestJson['revision'] as String?;
+    final revision = manifestJson['revision'] as String?;
+    await rememberSyncBase(
+      databasePath: destinationDatabasePath,
+      archiveBytes: bytes,
+      revision: revision,
+    );
+    return revision;
   }
 
   /// Builds a backup archive in memory and uploads it atomically to the
@@ -439,6 +484,12 @@ class LibraryBackupService {
         client: client,
         fromBackupPath: tmpPath,
         toBackupPath: canonicalPath,
+      );
+
+      await rememberSyncBase(
+        databasePath: sourceDatabasePath,
+        archiveBytes: bytes,
+        revision: revision,
       );
 
       // Prune old archived versions.

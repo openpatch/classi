@@ -46,6 +46,21 @@ class TypstSettingsStore {
     await prefs.setString(_linksKey, jsonEncode(links));
   }
 
+  /// Follows exams a sync merge gave another number.
+  Future<void> moveIds(String databasePath, Map<int, int> moved) async {
+    if (moved.isEmpty) return;
+    final entries = await _links();
+    final values = {
+      for (final MapEntry(key: from, value: to) in moved.entries)
+        '$databasePath#$to': entries.remove('$databasePath#$from'),
+    };
+    for (final MapEntry(:key, :value) in values.entries) {
+      if (value != null) entries[key] = value;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_linksKey, jsonEncode(entries));
+  }
+
   Future<Map<String, Object?>> _links() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_linksKey);

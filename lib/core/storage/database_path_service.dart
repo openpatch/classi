@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -208,6 +209,34 @@ class DatabasePathService {
       }
     }
     return targetPath;
+  }
+
+  /// Copies the library aside before changes from another device are merged
+  /// into it, keeping the newest [keep] of these copies.
+  ///
+  /// Unlike migrations, merges happen all the time, so these copies are
+  /// pruned.
+  Future<void> createSyncSafetyCopy({int keep = 3}) async {
+    const reason = 'pre-sync';
+    await createSafetyCopy(reason: reason);
+    final currentPath = await getCurrentDatabasePath();
+    final prefix = '${p.basename(currentPath)}.$reason-';
+    // One library is one entry as a package, but several files otherwise.
+    final copies = <String, List<FileSystemEntity>>{};
+    await for (final entity in Directory(p.dirname(currentPath)).list()) {
+      final name = p.basename(entity.path);
+      if (!name.startsWith(prefix)) continue;
+      final stamp = name
+          .substring(prefix.length)
+          .split(RegExp(r'[-.](?=[a-z])'));
+      copies.putIfAbsent(stamp.first, () => []).add(entity);
+    }
+    final stamps = copies.keys.toList()..sort();
+    for (final stamp in stamps.take(max(0, stamps.length - keep))) {
+      for (final entity in copies[stamp]!) {
+        await entity.delete(recursive: true);
+      }
+    }
   }
 
   static String normalizeDatabasePackageName(String name) {
