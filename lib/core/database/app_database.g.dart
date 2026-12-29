@@ -2000,6 +2000,28 @@ class $AttachmentsTableTable extends AttachmentsTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceCommitMeta = const VerificationMeta(
+    'sourceCommit',
+  );
+  @override
+  late final GeneratedColumn<String> sourceCommit = GeneratedColumn<String>(
+    'source_commit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2038,6 +2060,8 @@ class $AttachmentsTableTable extends AttachmentsTable
     groupId,
     studentId,
     lessonDate,
+    sourcePath,
+    sourceCommit,
     createdAt,
     updatedAt,
   ];
@@ -2135,6 +2159,21 @@ class $AttachmentsTableTable extends AttachmentsTable
         lessonDate.isAcceptableOrUnknown(data['lesson_date']!, _lessonDateMeta),
       );
     }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
+    if (data.containsKey('source_commit')) {
+      context.handle(
+        _sourceCommitMeta,
+        sourceCommit.isAcceptableOrUnknown(
+          data['source_commit']!,
+          _sourceCommitMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2204,6 +2243,14 @@ class $AttachmentsTableTable extends AttachmentsTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}lesson_date'],
       ),
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      ),
+      sourceCommit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_commit'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2251,6 +2298,12 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   /// The day of the group's lessons this file belongs to, at midnight local
   /// time. Only meaningful together with [groupId].
   final DateTime? lessonDate;
+
+  /// The document this file was rendered from, relative to the material
+  /// folder, and the Git commit it was rendered at (a trailing `+` means there
+  /// were uncommitted changes). `null` for files added by hand.
+  final String? sourcePath;
+  final String? sourceCommit;
   final DateTime createdAt;
 
   /// When this row was last modified. Used by the three-way sync merge to
@@ -2269,6 +2322,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     this.groupId,
     this.studentId,
     this.lessonDate,
+    this.sourcePath,
+    this.sourceCommit,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2297,6 +2352,12 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     if (!nullToAbsent || lessonDate != null) {
       map['lesson_date'] = Variable<DateTime>(lessonDate);
     }
+    if (!nullToAbsent || sourcePath != null) {
+      map['source_path'] = Variable<String>(sourcePath);
+    }
+    if (!nullToAbsent || sourceCommit != null) {
+      map['source_commit'] = Variable<String>(sourceCommit);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2324,6 +2385,12 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       lessonDate: lessonDate == null && nullToAbsent
           ? const Value.absent()
           : Value(lessonDate),
+      sourcePath: sourcePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePath),
+      sourceCommit: sourceCommit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceCommit),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2347,6 +2414,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       groupId: serializer.fromJson<int?>(json['groupId']),
       studentId: serializer.fromJson<int?>(json['studentId']),
       lessonDate: serializer.fromJson<DateTime?>(json['lessonDate']),
+      sourcePath: serializer.fromJson<String?>(json['sourcePath']),
+      sourceCommit: serializer.fromJson<String?>(json['sourceCommit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2367,6 +2436,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'groupId': serializer.toJson<int?>(groupId),
       'studentId': serializer.toJson<int?>(studentId),
       'lessonDate': serializer.toJson<DateTime?>(lessonDate),
+      'sourcePath': serializer.toJson<String?>(sourcePath),
+      'sourceCommit': serializer.toJson<String?>(sourceCommit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2385,6 +2456,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     Value<int?> groupId = const Value.absent(),
     Value<int?> studentId = const Value.absent(),
     Value<DateTime?> lessonDate = const Value.absent(),
+    Value<String?> sourcePath = const Value.absent(),
+    Value<String?> sourceCommit = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Attachment(
@@ -2402,6 +2475,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     groupId: groupId.present ? groupId.value : this.groupId,
     studentId: studentId.present ? studentId.value : this.studentId,
     lessonDate: lessonDate.present ? lessonDate.value : this.lessonDate,
+    sourcePath: sourcePath.present ? sourcePath.value : this.sourcePath,
+    sourceCommit: sourceCommit.present ? sourceCommit.value : this.sourceCommit,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2425,6 +2500,12 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       lessonDate: data.lessonDate.present
           ? data.lessonDate.value
           : this.lessonDate,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
+      sourceCommit: data.sourceCommit.present
+          ? data.sourceCommit.value
+          : this.sourceCommit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2445,6 +2526,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('groupId: $groupId, ')
           ..write('studentId: $studentId, ')
           ..write('lessonDate: $lessonDate, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('sourceCommit: $sourceCommit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2465,6 +2548,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     groupId,
     studentId,
     lessonDate,
+    sourcePath,
+    sourceCommit,
     createdAt,
     updatedAt,
   );
@@ -2484,6 +2569,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.groupId == this.groupId &&
           other.studentId == this.studentId &&
           other.lessonDate == this.lessonDate &&
+          other.sourcePath == this.sourcePath &&
+          other.sourceCommit == this.sourceCommit &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2501,6 +2588,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
   final Value<int?> groupId;
   final Value<int?> studentId;
   final Value<DateTime?> lessonDate;
+  final Value<String?> sourcePath;
+  final Value<String?> sourceCommit;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const AttachmentsTableCompanion({
@@ -2516,6 +2605,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     this.groupId = const Value.absent(),
     this.studentId = const Value.absent(),
     this.lessonDate = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.sourceCommit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2532,6 +2623,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     this.groupId = const Value.absent(),
     this.studentId = const Value.absent(),
     this.lessonDate = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.sourceCommit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : title = Value(title),
@@ -2552,6 +2645,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     Expression<int>? groupId,
     Expression<int>? studentId,
     Expression<DateTime>? lessonDate,
+    Expression<String>? sourcePath,
+    Expression<String>? sourceCommit,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2568,6 +2663,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
       if (groupId != null) 'group_id': groupId,
       if (studentId != null) 'student_id': studentId,
       if (lessonDate != null) 'lesson_date': lessonDate,
+      if (sourcePath != null) 'source_path': sourcePath,
+      if (sourceCommit != null) 'source_commit': sourceCommit,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2586,6 +2683,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     Value<int?>? groupId,
     Value<int?>? studentId,
     Value<DateTime?>? lessonDate,
+    Value<String?>? sourcePath,
+    Value<String?>? sourceCommit,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2602,6 +2701,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
       groupId: groupId ?? this.groupId,
       studentId: studentId ?? this.studentId,
       lessonDate: lessonDate ?? this.lessonDate,
+      sourcePath: sourcePath ?? this.sourcePath,
+      sourceCommit: sourceCommit ?? this.sourceCommit,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2646,6 +2747,12 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
     if (lessonDate.present) {
       map['lesson_date'] = Variable<DateTime>(lessonDate.value);
     }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
+    if (sourceCommit.present) {
+      map['source_commit'] = Variable<String>(sourceCommit.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2670,6 +2777,8 @@ class AttachmentsTableCompanion extends UpdateCompanion<Attachment> {
           ..write('groupId: $groupId, ')
           ..write('studentId: $studentId, ')
           ..write('lessonDate: $lessonDate, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('sourceCommit: $sourceCommit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -8517,6 +8626,1296 @@ class HomeworkLogsTableCompanion
   }
 }
 
+class $LessonResourcesTableTable extends LessonResourcesTable
+    with TableInfo<$LessonResourcesTableTable, LessonResource> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LessonResourcesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES groups_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _lessonDateMeta = const VerificationMeta(
+    'lessonDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lessonDate = GeneratedColumn<DateTime>(
+    'lesson_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 300,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    lessonDate,
+    title,
+    url,
+    sourcePath,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lesson_resources_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LessonResource> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('lesson_date')) {
+      context.handle(
+        _lessonDateMeta,
+        lessonDate.isAcceptableOrUnknown(data['lesson_date']!, _lessonDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lessonDateMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LessonResource map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LessonResource(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      )!,
+      lessonDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}lesson_date'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LessonResourcesTableTable createAlias(String alias) {
+    return $LessonResourcesTableTable(attachedDatabase, alias);
+  }
+}
+
+class LessonResource extends DataClass implements Insertable<LessonResource> {
+  final int id;
+  final int groupId;
+
+  /// The day of the group's lessons, at midnight local time.
+  final DateTime lessonDate;
+  final String title;
+
+  /// The page to open, or `null` for a plain reference such as
+  /// "EdM 7, S. 53–55".
+  final String? url;
+
+  /// The unit folder this came from, relative to the material folder.
+  final String? sourcePath;
+  final DateTime createdAt;
+
+  /// When this row was last modified. Used by the three-way sync merge to
+  /// resolve concurrent edits to the same row (last-write-wins per row).
+  final DateTime updatedAt;
+  const LessonResource({
+    required this.id,
+    required this.groupId,
+    required this.lessonDate,
+    required this.title,
+    this.url,
+    this.sourcePath,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['group_id'] = Variable<int>(groupId);
+    map['lesson_date'] = Variable<DateTime>(lessonDate);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    if (!nullToAbsent || sourcePath != null) {
+      map['source_path'] = Variable<String>(sourcePath);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LessonResourcesTableCompanion toCompanion(bool nullToAbsent) {
+    return LessonResourcesTableCompanion(
+      id: Value(id),
+      groupId: Value(groupId),
+      lessonDate: Value(lessonDate),
+      title: Value(title),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      sourcePath: sourcePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePath),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LessonResource.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LessonResource(
+      id: serializer.fromJson<int>(json['id']),
+      groupId: serializer.fromJson<int>(json['groupId']),
+      lessonDate: serializer.fromJson<DateTime>(json['lessonDate']),
+      title: serializer.fromJson<String>(json['title']),
+      url: serializer.fromJson<String?>(json['url']),
+      sourcePath: serializer.fromJson<String?>(json['sourcePath']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'groupId': serializer.toJson<int>(groupId),
+      'lessonDate': serializer.toJson<DateTime>(lessonDate),
+      'title': serializer.toJson<String>(title),
+      'url': serializer.toJson<String?>(url),
+      'sourcePath': serializer.toJson<String?>(sourcePath),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LessonResource copyWith({
+    int? id,
+    int? groupId,
+    DateTime? lessonDate,
+    String? title,
+    Value<String?> url = const Value.absent(),
+    Value<String?> sourcePath = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LessonResource(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    lessonDate: lessonDate ?? this.lessonDate,
+    title: title ?? this.title,
+    url: url.present ? url.value : this.url,
+    sourcePath: sourcePath.present ? sourcePath.value : this.sourcePath,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LessonResource copyWithCompanion(LessonResourcesTableCompanion data) {
+    return LessonResource(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      lessonDate: data.lessonDate.present
+          ? data.lessonDate.value
+          : this.lessonDate,
+      title: data.title.present ? data.title.value : this.title,
+      url: data.url.present ? data.url.value : this.url,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonResource(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('lessonDate: $lessonDate, ')
+          ..write('title: $title, ')
+          ..write('url: $url, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    lessonDate,
+    title,
+    url,
+    sourcePath,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LessonResource &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.lessonDate == this.lessonDate &&
+          other.title == this.title &&
+          other.url == this.url &&
+          other.sourcePath == this.sourcePath &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LessonResourcesTableCompanion extends UpdateCompanion<LessonResource> {
+  final Value<int> id;
+  final Value<int> groupId;
+  final Value<DateTime> lessonDate;
+  final Value<String> title;
+  final Value<String?> url;
+  final Value<String?> sourcePath;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const LessonResourcesTableCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.lessonDate = const Value.absent(),
+    this.title = const Value.absent(),
+    this.url = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  LessonResourcesTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int groupId,
+    required DateTime lessonDate,
+    required String title,
+    this.url = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : groupId = Value(groupId),
+       lessonDate = Value(lessonDate),
+       title = Value(title);
+  static Insertable<LessonResource> custom({
+    Expression<int>? id,
+    Expression<int>? groupId,
+    Expression<DateTime>? lessonDate,
+    Expression<String>? title,
+    Expression<String>? url,
+    Expression<String>? sourcePath,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (lessonDate != null) 'lesson_date': lessonDate,
+      if (title != null) 'title': title,
+      if (url != null) 'url': url,
+      if (sourcePath != null) 'source_path': sourcePath,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  LessonResourcesTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? groupId,
+    Value<DateTime>? lessonDate,
+    Value<String>? title,
+    Value<String?>? url,
+    Value<String?>? sourcePath,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return LessonResourcesTableCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      lessonDate: lessonDate ?? this.lessonDate,
+      title: title ?? this.title,
+      url: url ?? this.url,
+      sourcePath: sourcePath ?? this.sourcePath,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (lessonDate.present) {
+      map['lesson_date'] = Variable<DateTime>(lessonDate.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonResourcesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('lessonDate: $lessonDate, ')
+          ..write('title: $title, ')
+          ..write('url: $url, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LessonReviewsTableTable extends LessonReviewsTable
+    with TableInfo<$LessonReviewsTableTable, LessonReview> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LessonReviewsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES groups_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodStartMeta = const VerificationMeta(
+    'periodStart',
+  );
+  @override
+  late final GeneratedColumn<int> periodStart = GeneratedColumn<int>(
+    'period_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cancelledMeta = const VerificationMeta(
+    'cancelled',
+  );
+  @override
+  late final GeneratedColumn<bool> cancelled = GeneratedColumn<bool>(
+    'cancelled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("cancelled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<String> rating = GeneratedColumn<String>(
+    'rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<String> progress = GeneratedColumn<String>(
+    'progress',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _continueAtMeta = const VerificationMeta(
+    'continueAt',
+  );
+  @override
+  late final GeneratedColumn<String> continueAt = GeneratedColumn<String>(
+    'continue_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _issueMeta = const VerificationMeta('issue');
+  @override
+  late final GeneratedColumn<String> issue = GeneratedColumn<String>(
+    'issue',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _issueSourceMeta = const VerificationMeta(
+    'issueSource',
+  );
+  @override
+  late final GeneratedColumn<String> issueSource = GeneratedColumn<String>(
+    'issue_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextTimeMeta = const VerificationMeta(
+    'nextTime',
+  );
+  @override
+  late final GeneratedColumn<String> nextTime = GeneratedColumn<String>(
+    'next_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    date,
+    periodStart,
+    cancelled,
+    rating,
+    progress,
+    continueAt,
+    issue,
+    issueSource,
+    nextTime,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lesson_reviews_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LessonReview> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('period_start')) {
+      context.handle(
+        _periodStartMeta,
+        periodStart.isAcceptableOrUnknown(
+          data['period_start']!,
+          _periodStartMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cancelled')) {
+      context.handle(
+        _cancelledMeta,
+        cancelled.isAcceptableOrUnknown(data['cancelled']!, _cancelledMeta),
+      );
+    }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    if (data.containsKey('continue_at')) {
+      context.handle(
+        _continueAtMeta,
+        continueAt.isAcceptableOrUnknown(data['continue_at']!, _continueAtMeta),
+      );
+    }
+    if (data.containsKey('issue')) {
+      context.handle(
+        _issueMeta,
+        issue.isAcceptableOrUnknown(data['issue']!, _issueMeta),
+      );
+    }
+    if (data.containsKey('issue_source')) {
+      context.handle(
+        _issueSourceMeta,
+        issueSource.isAcceptableOrUnknown(
+          data['issue_source']!,
+          _issueSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_time')) {
+      context.handle(
+        _nextTimeMeta,
+        nextTime.isAcceptableOrUnknown(data['next_time']!, _nextTimeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {groupId, date, periodStart},
+  ];
+  @override
+  LessonReview map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LessonReview(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      periodStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_start'],
+      )!,
+      cancelled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}cancelled'],
+      )!,
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rating'],
+      ),
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}progress'],
+      ),
+      continueAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}continue_at'],
+      ),
+      issue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issue'],
+      ),
+      issueSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issue_source'],
+      ),
+      nextTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_time'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LessonReviewsTableTable createAlias(String alias) {
+    return $LessonReviewsTableTable(attachedDatabase, alias);
+  }
+}
+
+class LessonReview extends DataClass implements Insertable<LessonReview> {
+  final int id;
+  final int groupId;
+
+  /// The day of the lesson, at midnight local time.
+  final DateTime date;
+
+  /// First period of the lesson, 0 for a whole-day entry.
+  final int periodStart;
+
+  /// The lesson did not take place, so there is nothing to look back at.
+  final bool cancelled;
+
+  /// `good`, `mixed` or `poor`; `null` for a cancelled lesson.
+  final String? rating;
+
+  /// `done`, `unfinished` or `ahead`; `null` for a cancelled lesson.
+  final String? progress;
+
+  /// Where the next lesson picks up.
+  final String? continueAt;
+
+  /// A mistake in the material, and which file or page it is in.
+  final String? issue;
+  final String? issueSource;
+
+  /// What to do differently next time.
+  final String? nextTime;
+  final DateTime createdAt;
+
+  /// When this row was last modified. Used by the three-way sync merge to
+  /// resolve concurrent edits to the same row (last-write-wins per row).
+  final DateTime updatedAt;
+  const LessonReview({
+    required this.id,
+    required this.groupId,
+    required this.date,
+    required this.periodStart,
+    required this.cancelled,
+    this.rating,
+    this.progress,
+    this.continueAt,
+    this.issue,
+    this.issueSource,
+    this.nextTime,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['group_id'] = Variable<int>(groupId);
+    map['date'] = Variable<DateTime>(date);
+    map['period_start'] = Variable<int>(periodStart);
+    map['cancelled'] = Variable<bool>(cancelled);
+    if (!nullToAbsent || rating != null) {
+      map['rating'] = Variable<String>(rating);
+    }
+    if (!nullToAbsent || progress != null) {
+      map['progress'] = Variable<String>(progress);
+    }
+    if (!nullToAbsent || continueAt != null) {
+      map['continue_at'] = Variable<String>(continueAt);
+    }
+    if (!nullToAbsent || issue != null) {
+      map['issue'] = Variable<String>(issue);
+    }
+    if (!nullToAbsent || issueSource != null) {
+      map['issue_source'] = Variable<String>(issueSource);
+    }
+    if (!nullToAbsent || nextTime != null) {
+      map['next_time'] = Variable<String>(nextTime);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LessonReviewsTableCompanion toCompanion(bool nullToAbsent) {
+    return LessonReviewsTableCompanion(
+      id: Value(id),
+      groupId: Value(groupId),
+      date: Value(date),
+      periodStart: Value(periodStart),
+      cancelled: Value(cancelled),
+      rating: rating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rating),
+      progress: progress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(progress),
+      continueAt: continueAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(continueAt),
+      issue: issue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(issue),
+      issueSource: issueSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(issueSource),
+      nextTime: nextTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextTime),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LessonReview.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LessonReview(
+      id: serializer.fromJson<int>(json['id']),
+      groupId: serializer.fromJson<int>(json['groupId']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      periodStart: serializer.fromJson<int>(json['periodStart']),
+      cancelled: serializer.fromJson<bool>(json['cancelled']),
+      rating: serializer.fromJson<String?>(json['rating']),
+      progress: serializer.fromJson<String?>(json['progress']),
+      continueAt: serializer.fromJson<String?>(json['continueAt']),
+      issue: serializer.fromJson<String?>(json['issue']),
+      issueSource: serializer.fromJson<String?>(json['issueSource']),
+      nextTime: serializer.fromJson<String?>(json['nextTime']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'groupId': serializer.toJson<int>(groupId),
+      'date': serializer.toJson<DateTime>(date),
+      'periodStart': serializer.toJson<int>(periodStart),
+      'cancelled': serializer.toJson<bool>(cancelled),
+      'rating': serializer.toJson<String?>(rating),
+      'progress': serializer.toJson<String?>(progress),
+      'continueAt': serializer.toJson<String?>(continueAt),
+      'issue': serializer.toJson<String?>(issue),
+      'issueSource': serializer.toJson<String?>(issueSource),
+      'nextTime': serializer.toJson<String?>(nextTime),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LessonReview copyWith({
+    int? id,
+    int? groupId,
+    DateTime? date,
+    int? periodStart,
+    bool? cancelled,
+    Value<String?> rating = const Value.absent(),
+    Value<String?> progress = const Value.absent(),
+    Value<String?> continueAt = const Value.absent(),
+    Value<String?> issue = const Value.absent(),
+    Value<String?> issueSource = const Value.absent(),
+    Value<String?> nextTime = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LessonReview(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    date: date ?? this.date,
+    periodStart: periodStart ?? this.periodStart,
+    cancelled: cancelled ?? this.cancelled,
+    rating: rating.present ? rating.value : this.rating,
+    progress: progress.present ? progress.value : this.progress,
+    continueAt: continueAt.present ? continueAt.value : this.continueAt,
+    issue: issue.present ? issue.value : this.issue,
+    issueSource: issueSource.present ? issueSource.value : this.issueSource,
+    nextTime: nextTime.present ? nextTime.value : this.nextTime,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LessonReview copyWithCompanion(LessonReviewsTableCompanion data) {
+    return LessonReview(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      date: data.date.present ? data.date.value : this.date,
+      periodStart: data.periodStart.present
+          ? data.periodStart.value
+          : this.periodStart,
+      cancelled: data.cancelled.present ? data.cancelled.value : this.cancelled,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      continueAt: data.continueAt.present
+          ? data.continueAt.value
+          : this.continueAt,
+      issue: data.issue.present ? data.issue.value : this.issue,
+      issueSource: data.issueSource.present
+          ? data.issueSource.value
+          : this.issueSource,
+      nextTime: data.nextTime.present ? data.nextTime.value : this.nextTime,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonReview(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('date: $date, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('cancelled: $cancelled, ')
+          ..write('rating: $rating, ')
+          ..write('progress: $progress, ')
+          ..write('continueAt: $continueAt, ')
+          ..write('issue: $issue, ')
+          ..write('issueSource: $issueSource, ')
+          ..write('nextTime: $nextTime, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    date,
+    periodStart,
+    cancelled,
+    rating,
+    progress,
+    continueAt,
+    issue,
+    issueSource,
+    nextTime,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LessonReview &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.date == this.date &&
+          other.periodStart == this.periodStart &&
+          other.cancelled == this.cancelled &&
+          other.rating == this.rating &&
+          other.progress == this.progress &&
+          other.continueAt == this.continueAt &&
+          other.issue == this.issue &&
+          other.issueSource == this.issueSource &&
+          other.nextTime == this.nextTime &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LessonReviewsTableCompanion extends UpdateCompanion<LessonReview> {
+  final Value<int> id;
+  final Value<int> groupId;
+  final Value<DateTime> date;
+  final Value<int> periodStart;
+  final Value<bool> cancelled;
+  final Value<String?> rating;
+  final Value<String?> progress;
+  final Value<String?> continueAt;
+  final Value<String?> issue;
+  final Value<String?> issueSource;
+  final Value<String?> nextTime;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const LessonReviewsTableCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.periodStart = const Value.absent(),
+    this.cancelled = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.continueAt = const Value.absent(),
+    this.issue = const Value.absent(),
+    this.issueSource = const Value.absent(),
+    this.nextTime = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  LessonReviewsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int groupId,
+    required DateTime date,
+    this.periodStart = const Value.absent(),
+    this.cancelled = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.continueAt = const Value.absent(),
+    this.issue = const Value.absent(),
+    this.issueSource = const Value.absent(),
+    this.nextTime = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : groupId = Value(groupId),
+       date = Value(date);
+  static Insertable<LessonReview> custom({
+    Expression<int>? id,
+    Expression<int>? groupId,
+    Expression<DateTime>? date,
+    Expression<int>? periodStart,
+    Expression<bool>? cancelled,
+    Expression<String>? rating,
+    Expression<String>? progress,
+    Expression<String>? continueAt,
+    Expression<String>? issue,
+    Expression<String>? issueSource,
+    Expression<String>? nextTime,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (date != null) 'date': date,
+      if (periodStart != null) 'period_start': periodStart,
+      if (cancelled != null) 'cancelled': cancelled,
+      if (rating != null) 'rating': rating,
+      if (progress != null) 'progress': progress,
+      if (continueAt != null) 'continue_at': continueAt,
+      if (issue != null) 'issue': issue,
+      if (issueSource != null) 'issue_source': issueSource,
+      if (nextTime != null) 'next_time': nextTime,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  LessonReviewsTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? groupId,
+    Value<DateTime>? date,
+    Value<int>? periodStart,
+    Value<bool>? cancelled,
+    Value<String?>? rating,
+    Value<String?>? progress,
+    Value<String?>? continueAt,
+    Value<String?>? issue,
+    Value<String?>? issueSource,
+    Value<String?>? nextTime,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return LessonReviewsTableCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      date: date ?? this.date,
+      periodStart: periodStart ?? this.periodStart,
+      cancelled: cancelled ?? this.cancelled,
+      rating: rating ?? this.rating,
+      progress: progress ?? this.progress,
+      continueAt: continueAt ?? this.continueAt,
+      issue: issue ?? this.issue,
+      issueSource: issueSource ?? this.issueSource,
+      nextTime: nextTime ?? this.nextTime,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (periodStart.present) {
+      map['period_start'] = Variable<int>(periodStart.value);
+    }
+    if (cancelled.present) {
+      map['cancelled'] = Variable<bool>(cancelled.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<String>(rating.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<String>(progress.value);
+    }
+    if (continueAt.present) {
+      map['continue_at'] = Variable<String>(continueAt.value);
+    }
+    if (issue.present) {
+      map['issue'] = Variable<String>(issue.value);
+    }
+    if (issueSource.present) {
+      map['issue_source'] = Variable<String>(issueSource.value);
+    }
+    if (nextTime.present) {
+      map['next_time'] = Variable<String>(nextTime.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonReviewsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('date: $date, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('cancelled: $cancelled, ')
+          ..write('rating: $rating, ')
+          ..write('progress: $progress, ')
+          ..write('continueAt: $continueAt, ')
+          ..write('issue: $issue, ')
+          ..write('issueSource: $issueSource, ')
+          ..write('nextTime: $nextTime, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LessonSlotsTableTable extends LessonSlotsTable
     with TableInfo<$LessonSlotsTableTable, LessonSlotsTableData> {
   @override
@@ -13108,6 +14507,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $MaterialLogsTableTable(this);
   late final $HomeworkLogsTableTable homeworkLogsTable =
       $HomeworkLogsTableTable(this);
+  late final $LessonResourcesTableTable lessonResourcesTable =
+      $LessonResourcesTableTable(this);
+  late final $LessonReviewsTableTable lessonReviewsTable =
+      $LessonReviewsTableTable(this);
   late final $LessonSlotsTableTable lessonSlotsTable = $LessonSlotsTableTable(
     this,
   );
@@ -13142,6 +14545,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     gradeEntriesTable,
     materialLogsTable,
     homeworkLogsTable,
+    lessonResourcesTable,
+    lessonReviewsTable,
     lessonSlotsTable,
     listsTable,
     listItemsTable,
@@ -13293,6 +14698,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('homework_logs_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'groups_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lesson_resources_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'groups_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lesson_reviews_table', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -13946,6 +15365,49 @@ final class $$GroupsTableTableReferences
     );
   }
 
+  static MultiTypedResultKey<$LessonResourcesTableTable, List<LessonResource>>
+  _lessonResourcesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.lessonResourcesTable,
+        aliasName: 'groups_table__id__lesson_resources_table__group_id',
+      );
+
+  $$LessonResourcesTableTableProcessedTableManager
+  get lessonResourcesTableRefs {
+    final manager = $$LessonResourcesTableTableTableManager(
+      $_db,
+      $_db.lessonResourcesTable,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lessonResourcesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LessonReviewsTableTable, List<LessonReview>>
+  _lessonReviewsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.lessonReviewsTable,
+        aliasName: 'groups_table__id__lesson_reviews_table__group_id',
+      );
+
+  $$LessonReviewsTableTableProcessedTableManager get lessonReviewsTableRefs {
+    final manager = $$LessonReviewsTableTableTableManager(
+      $_db,
+      $_db.lessonReviewsTable,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _lessonReviewsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$LessonSlotsTableTable, List<LessonSlotsTableData>>
   _lessonSlotsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.lessonSlotsTable,
@@ -14190,6 +15652,56 @@ class $$GroupsTableTableFilterComposer
           }) => $$ExamsTableTableFilterComposer(
             $db: $db,
             $table: $db.examsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lessonResourcesTableRefs(
+    Expression<bool> Function($$LessonResourcesTableTableFilterComposer f) f,
+  ) {
+    final $$LessonResourcesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lessonResourcesTable,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonResourcesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.lessonResourcesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lessonReviewsTableRefs(
+    Expression<bool> Function($$LessonReviewsTableTableFilterComposer f) f,
+  ) {
+    final $$LessonReviewsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lessonReviewsTable,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LessonReviewsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.lessonReviewsTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14555,6 +16067,58 @@ class $$GroupsTableTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> lessonResourcesTableRefs<T extends Object>(
+    Expression<T> Function($$LessonResourcesTableTableAnnotationComposer a) f,
+  ) {
+    final $$LessonResourcesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lessonResourcesTable,
+          getReferencedColumn: (t) => t.groupId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LessonResourcesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lessonResourcesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> lessonReviewsTableRefs<T extends Object>(
+    Expression<T> Function($$LessonReviewsTableTableAnnotationComposer a) f,
+  ) {
+    final $$LessonReviewsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.lessonReviewsTable,
+          getReferencedColumn: (t) => t.groupId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LessonReviewsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.lessonReviewsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> lessonSlotsTableRefs<T extends Object>(
     Expression<T> Function($$LessonSlotsTableTableAnnotationComposer a) f,
   ) {
@@ -14700,6 +16264,8 @@ class $$GroupsTableTableTableManager
             bool studentsTableRefs,
             bool attachmentsTableRefs,
             bool examsTableRefs,
+            bool lessonResourcesTableRefs,
+            bool lessonReviewsTableRefs,
             bool lessonSlotsTableRefs,
             bool listsTableRefs,
             bool notesTableRefs,
@@ -14784,6 +16350,8 @@ class $$GroupsTableTableTableManager
                 studentsTableRefs = false,
                 attachmentsTableRefs = false,
                 examsTableRefs = false,
+                lessonResourcesTableRefs = false,
+                lessonReviewsTableRefs = false,
                 lessonSlotsTableRefs = false,
                 listsTableRefs = false,
                 notesTableRefs = false,
@@ -14796,6 +16364,8 @@ class $$GroupsTableTableTableManager
                     if (studentsTableRefs) db.studentsTable,
                     if (attachmentsTableRefs) db.attachmentsTable,
                     if (examsTableRefs) db.examsTable,
+                    if (lessonResourcesTableRefs) db.lessonResourcesTable,
+                    if (lessonReviewsTableRefs) db.lessonReviewsTable,
                     if (lessonSlotsTableRefs) db.lessonSlotsTable,
                     if (listsTableRefs) db.listsTable,
                     if (notesTableRefs) db.notesTable,
@@ -14890,6 +16460,46 @@ class $$GroupsTableTableTableManager
                                 table,
                                 p0,
                               ).examsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
+                          typedResults: items,
+                        ),
+                      if (lessonResourcesTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupsTableData,
+                          $GroupsTableTable,
+                          LessonResource,
+                          $LessonResourcesTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroupsTableTableReferences
+                              ._lessonResourcesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lessonResourcesTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
+                          typedResults: items,
+                        ),
+                      if (lessonReviewsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupsTableData,
+                          $GroupsTableTable,
+                          LessonReview,
+                          $LessonReviewsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroupsTableTableReferences
+                              ._lessonReviewsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lessonReviewsTableRefs,
                           currentColumn: 'id',
                           referencedColumn: 'group_id',
                           typedResults: items,
@@ -15019,6 +16629,8 @@ typedef $$GroupsTableTableProcessedTableManager =
         bool studentsTableRefs,
         bool attachmentsTableRefs,
         bool examsTableRefs,
+        bool lessonResourcesTableRefs,
+        bool lessonReviewsTableRefs,
         bool lessonSlotsTableRefs,
         bool listsTableRefs,
         bool notesTableRefs,
@@ -16746,6 +18358,8 @@ typedef $$AttachmentsTableTableCreateCompanionBuilder =
       Value<int?> groupId,
       Value<int?> studentId,
       Value<DateTime?> lessonDate,
+      Value<String?> sourcePath,
+      Value<String?> sourceCommit,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -16763,6 +18377,8 @@ typedef $$AttachmentsTableTableUpdateCompanionBuilder =
       Value<int?> groupId,
       Value<int?> studentId,
       Value<DateTime?> lessonDate,
+      Value<String?> sourcePath,
+      Value<String?> sourceCommit,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -16867,6 +18483,16 @@ class $$AttachmentsTableTableFilterComposer
 
   ColumnFilters<DateTime> get lessonDate => $composableBuilder(
     column: $table.lessonDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceCommit => $composableBuilder(
+    column: $table.sourceCommit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16986,6 +18612,16 @@ class $$AttachmentsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceCommit => $composableBuilder(
+    column: $table.sourceCommit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -17088,6 +18724,16 @@ class $$AttachmentsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceCommit => $composableBuilder(
+    column: $table.sourceCommit,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -17183,6 +18829,8 @@ class $$AttachmentsTableTableTableManager
                 Value<int?> groupId = const Value.absent(),
                 Value<int?> studentId = const Value.absent(),
                 Value<DateTime?> lessonDate = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<String?> sourceCommit = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AttachmentsTableCompanion(
@@ -17198,6 +18846,8 @@ class $$AttachmentsTableTableTableManager
                 groupId: groupId,
                 studentId: studentId,
                 lessonDate: lessonDate,
+                sourcePath: sourcePath,
+                sourceCommit: sourceCommit,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -17215,6 +18865,8 @@ class $$AttachmentsTableTableTableManager
                 Value<int?> groupId = const Value.absent(),
                 Value<int?> studentId = const Value.absent(),
                 Value<DateTime?> lessonDate = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<String?> sourceCommit = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AttachmentsTableCompanion.insert(
@@ -17230,6 +18882,8 @@ class $$AttachmentsTableTableTableManager
                 groupId: groupId,
                 studentId: studentId,
                 lessonDate: lessonDate,
+                sourcePath: sourcePath,
+                sourceCommit: sourceCommit,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -22428,6 +24082,872 @@ typedef $$HomeworkLogsTableTableProcessedTableManager =
       HomeworkLogsTableData,
       PrefetchHooks Function({bool studentId})
     >;
+typedef $$LessonResourcesTableTableCreateCompanionBuilder =
+    LessonResourcesTableCompanion Function({
+      Value<int> id,
+      required int groupId,
+      required DateTime lessonDate,
+      required String title,
+      Value<String?> url,
+      Value<String?> sourcePath,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$LessonResourcesTableTableUpdateCompanionBuilder =
+    LessonResourcesTableCompanion Function({
+      Value<int> id,
+      Value<int> groupId,
+      Value<DateTime> lessonDate,
+      Value<String> title,
+      Value<String?> url,
+      Value<String?> sourcePath,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$LessonResourcesTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LessonResourcesTableTable,
+          LessonResource
+        > {
+  $$LessonResourcesTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) => db.groupsTable
+      .createAlias('lesson_resources_table__group_id__groups_table__id');
+
+  $$GroupsTableTableProcessedTableManager get groupId {
+    final $_column = $_itemColumn<int>('group_id')!;
+
+    final manager = $$GroupsTableTableTableManager(
+      $_db,
+      $_db.groupsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LessonResourcesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $LessonResourcesTableTable> {
+  $$LessonResourcesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupsTableTableFilterComposer get groupId {
+    final $$GroupsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonResourcesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $LessonResourcesTableTable> {
+  $$LessonResourcesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupsTableTableOrderingComposer get groupId {
+    final $$GroupsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonResourcesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LessonResourcesTableTable> {
+  $$LessonResourcesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lessonDate => $composableBuilder(
+    column: $table.lessonDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$GroupsTableTableAnnotationComposer get groupId {
+    final $$GroupsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonResourcesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LessonResourcesTableTable,
+          LessonResource,
+          $$LessonResourcesTableTableFilterComposer,
+          $$LessonResourcesTableTableOrderingComposer,
+          $$LessonResourcesTableTableAnnotationComposer,
+          $$LessonResourcesTableTableCreateCompanionBuilder,
+          $$LessonResourcesTableTableUpdateCompanionBuilder,
+          (LessonResource, $$LessonResourcesTableTableReferences),
+          LessonResource,
+          PrefetchHooks Function({bool groupId})
+        > {
+  $$LessonResourcesTableTableTableManager(
+    _$AppDatabase db,
+    $LessonResourcesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LessonResourcesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonResourcesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LessonResourcesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> groupId = const Value.absent(),
+                Value<DateTime> lessonDate = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LessonResourcesTableCompanion(
+                id: id,
+                groupId: groupId,
+                lessonDate: lessonDate,
+                title: title,
+                url: url,
+                sourcePath: sourcePath,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int groupId,
+                required DateTime lessonDate,
+                required String title,
+                Value<String?> url = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LessonResourcesTableCompanion.insert(
+                id: id,
+                groupId: groupId,
+                lessonDate: lessonDate,
+                title: title,
+                url: url,
+                sourcePath: sourcePath,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LessonResourcesTableTable, LessonResource>(
+                    table,
+                  ),
+                  $$LessonResourcesTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({groupId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (groupId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$LessonResourcesTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$LessonResourcesTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LessonResourcesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LessonResourcesTableTable,
+      LessonResource,
+      $$LessonResourcesTableTableFilterComposer,
+      $$LessonResourcesTableTableOrderingComposer,
+      $$LessonResourcesTableTableAnnotationComposer,
+      $$LessonResourcesTableTableCreateCompanionBuilder,
+      $$LessonResourcesTableTableUpdateCompanionBuilder,
+      (LessonResource, $$LessonResourcesTableTableReferences),
+      LessonResource,
+      PrefetchHooks Function({bool groupId})
+    >;
+typedef $$LessonReviewsTableTableCreateCompanionBuilder =
+    LessonReviewsTableCompanion Function({
+      Value<int> id,
+      required int groupId,
+      required DateTime date,
+      Value<int> periodStart,
+      Value<bool> cancelled,
+      Value<String?> rating,
+      Value<String?> progress,
+      Value<String?> continueAt,
+      Value<String?> issue,
+      Value<String?> issueSource,
+      Value<String?> nextTime,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$LessonReviewsTableTableUpdateCompanionBuilder =
+    LessonReviewsTableCompanion Function({
+      Value<int> id,
+      Value<int> groupId,
+      Value<DateTime> date,
+      Value<int> periodStart,
+      Value<bool> cancelled,
+      Value<String?> rating,
+      Value<String?> progress,
+      Value<String?> continueAt,
+      Value<String?> issue,
+      Value<String?> issueSource,
+      Value<String?> nextTime,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$LessonReviewsTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $LessonReviewsTableTable, LessonReview> {
+  $$LessonReviewsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupsTableTable _groupIdTable(_$AppDatabase db) => db.groupsTable
+      .createAlias('lesson_reviews_table__group_id__groups_table__id');
+
+  $$GroupsTableTableProcessedTableManager get groupId {
+    final $_column = $_itemColumn<int>('group_id')!;
+
+    final manager = $$GroupsTableTableTableManager(
+      $_db,
+      $_db.groupsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LessonReviewsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $LessonReviewsTableTable> {
+  $$LessonReviewsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get cancelled => $composableBuilder(
+    column: $table.cancelled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get continueAt => $composableBuilder(
+    column: $table.continueAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issue => $composableBuilder(
+    column: $table.issue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issueSource => $composableBuilder(
+    column: $table.issueSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextTime => $composableBuilder(
+    column: $table.nextTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupsTableTableFilterComposer get groupId {
+    final $$GroupsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonReviewsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $LessonReviewsTableTable> {
+  $$LessonReviewsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get cancelled => $composableBuilder(
+    column: $table.cancelled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get continueAt => $composableBuilder(
+    column: $table.continueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issue => $composableBuilder(
+    column: $table.issue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issueSource => $composableBuilder(
+    column: $table.issueSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextTime => $composableBuilder(
+    column: $table.nextTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupsTableTableOrderingComposer get groupId {
+    final $$GroupsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonReviewsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LessonReviewsTableTable> {
+  $$LessonReviewsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get periodStart => $composableBuilder(
+    column: $table.periodStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get cancelled =>
+      $composableBuilder(column: $table.cancelled, builder: (column) => column);
+
+  GeneratedColumn<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<String> get continueAt => $composableBuilder(
+    column: $table.continueAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get issue =>
+      $composableBuilder(column: $table.issue, builder: (column) => column);
+
+  GeneratedColumn<String> get issueSource => $composableBuilder(
+    column: $table.issueSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nextTime =>
+      $composableBuilder(column: $table.nextTime, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$GroupsTableTableAnnotationComposer get groupId {
+    final $$GroupsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groupsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groupsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LessonReviewsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LessonReviewsTableTable,
+          LessonReview,
+          $$LessonReviewsTableTableFilterComposer,
+          $$LessonReviewsTableTableOrderingComposer,
+          $$LessonReviewsTableTableAnnotationComposer,
+          $$LessonReviewsTableTableCreateCompanionBuilder,
+          $$LessonReviewsTableTableUpdateCompanionBuilder,
+          (LessonReview, $$LessonReviewsTableTableReferences),
+          LessonReview,
+          PrefetchHooks Function({bool groupId})
+        > {
+  $$LessonReviewsTableTableTableManager(
+    _$AppDatabase db,
+    $LessonReviewsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LessonReviewsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonReviewsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LessonReviewsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> groupId = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<int> periodStart = const Value.absent(),
+                Value<bool> cancelled = const Value.absent(),
+                Value<String?> rating = const Value.absent(),
+                Value<String?> progress = const Value.absent(),
+                Value<String?> continueAt = const Value.absent(),
+                Value<String?> issue = const Value.absent(),
+                Value<String?> issueSource = const Value.absent(),
+                Value<String?> nextTime = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LessonReviewsTableCompanion(
+                id: id,
+                groupId: groupId,
+                date: date,
+                periodStart: periodStart,
+                cancelled: cancelled,
+                rating: rating,
+                progress: progress,
+                continueAt: continueAt,
+                issue: issue,
+                issueSource: issueSource,
+                nextTime: nextTime,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int groupId,
+                required DateTime date,
+                Value<int> periodStart = const Value.absent(),
+                Value<bool> cancelled = const Value.absent(),
+                Value<String?> rating = const Value.absent(),
+                Value<String?> progress = const Value.absent(),
+                Value<String?> continueAt = const Value.absent(),
+                Value<String?> issue = const Value.absent(),
+                Value<String?> issueSource = const Value.absent(),
+                Value<String?> nextTime = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LessonReviewsTableCompanion.insert(
+                id: id,
+                groupId: groupId,
+                date: date,
+                periodStart: periodStart,
+                cancelled: cancelled,
+                rating: rating,
+                progress: progress,
+                continueAt: continueAt,
+                issue: issue,
+                issueSource: issueSource,
+                nextTime: nextTime,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LessonReviewsTableTable, LessonReview>(table),
+                  $$LessonReviewsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({groupId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (groupId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.groupId,
+                        referencedTable: $$LessonReviewsTableTableReferences
+                            ._groupIdTable(db),
+                        referencedColumn: $$LessonReviewsTableTableReferences
+                            ._groupIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LessonReviewsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LessonReviewsTableTable,
+      LessonReview,
+      $$LessonReviewsTableTableFilterComposer,
+      $$LessonReviewsTableTableOrderingComposer,
+      $$LessonReviewsTableTableAnnotationComposer,
+      $$LessonReviewsTableTableCreateCompanionBuilder,
+      $$LessonReviewsTableTableUpdateCompanionBuilder,
+      (LessonReview, $$LessonReviewsTableTableReferences),
+      LessonReview,
+      PrefetchHooks Function({bool groupId})
+    >;
 typedef $$LessonSlotsTableTableCreateCompanionBuilder =
     LessonSlotsTableCompanion Function({
       Value<int> id,
@@ -26476,6 +28996,10 @@ class $AppDatabaseManager {
       $$MaterialLogsTableTableTableManager(_db, _db.materialLogsTable);
   $$HomeworkLogsTableTableTableManager get homeworkLogsTable =>
       $$HomeworkLogsTableTableTableManager(_db, _db.homeworkLogsTable);
+  $$LessonResourcesTableTableTableManager get lessonResourcesTable =>
+      $$LessonResourcesTableTableTableManager(_db, _db.lessonResourcesTable);
+  $$LessonReviewsTableTableTableManager get lessonReviewsTable =>
+      $$LessonReviewsTableTableTableManager(_db, _db.lessonReviewsTable);
   $$LessonSlotsTableTableTableManager get lessonSlotsTable =>
       $$LessonSlotsTableTableTableManager(_db, _db.lessonSlotsTable);
   $$ListsTableTableTableManager get listsTable =>

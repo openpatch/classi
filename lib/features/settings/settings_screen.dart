@@ -19,6 +19,7 @@ import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/content_constraints.dart';
 import '../exams/typst/typst_service.dart';
 import '../exams/ui/typst_settings_section.dart';
+import '../materials/material_settings_section.dart';
 import '../setup/database_selection_sheet.dart';
 import '../webuntis/webuntis_settings_section.dart';
 import 'backup_conflict_screen.dart';
@@ -68,6 +69,11 @@ class SettingsScreen extends ConsumerWidget {
               _SectionCard(
                 title: 'typst_settings'.tr(),
                 child: const TypstSettingsSection(),
+              ),
+              const SizedBox(height: 16),
+              _SectionCard(
+                title: 'material_folder'.tr(),
+                child: const MaterialSettingsSection(),
               ),
               const SizedBox(height: 16),
             ],

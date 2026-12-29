@@ -14,6 +14,7 @@ import '../../shared/widgets/content_constraints.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../lessons/lesson_periods.dart';
 import '../lessons/lesson_support.dart';
+import '../reviews/open_reviews_card.dart';
 import '../webuntis/webuntis_lesson_sync_sheet.dart';
 import 'lesson_schedule.dart';
 import 'lesson_schedule_editor_sheet.dart';
@@ -196,10 +197,16 @@ class _TimetableBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (timetable.isEmpty) {
-      return EmptyState(
-        icon: Icons.calendar_view_week_outlined,
-        title: 'timetable_empty'.tr(),
-        body: 'timetable_empty_hint'.tr(),
+      return ListView(
+        padding: appScreenPadding,
+        children: [
+          const OpenReviewsCard(),
+          EmptyState(
+            icon: Icons.calendar_view_week_outlined,
+            title: 'timetable_empty'.tr(),
+            body: 'timetable_empty_hint'.tr(),
+          ),
+        ],
       );
     }
 
@@ -208,6 +215,7 @@ class _TimetableBody extends StatelessWidget {
     return ListView(
       padding: appScreenPadding,
       children: [
+        const OpenReviewsCard(),
         _WeekLabel(timetable: timetable),
         const SizedBox(height: AppSpacing.small),
         const _Legend(),

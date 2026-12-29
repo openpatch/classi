@@ -147,6 +147,49 @@ class TypstService {
     );
   }
 
+  /// The web pages [main] links to, in order, with the text of each link.
+  Future<List<({String url, String title})>> links({
+    required File main,
+    required Directory root,
+  }) async {
+    final result = await _invoke(
+      [
+        'eval',
+        '--root',
+        root.path,
+        '--in',
+        main.path,
+        'query(link).filter(it => type(it.dest) == str)'
+            '.map(it => (url: it.dest, body: it.body))',
+      ],
+      workingDirectory: root.path,
+      failure: 'Typst could not read the links of the document',
+    );
+    final decoded = jsonDecode('${result.stdout}');
+    if (decoded is! List) return const [];
+    return [
+      for (final entry in decoded)
+        if (entry case {'url': final String url, 'body': final body}
+            when url.startsWith(RegExp('https?://')))
+          (
+            url: url,
+            title: _plainText(body).replaceAll(RegExp(r'\s+'), ' ').trim(),
+          ),
+    ];
+  }
+
+  /// The text inside a content value as `typst eval` serializes it.
+  static String _plainText(Object? content) => switch (content) {
+    {'func': 'space'} => ' ',
+    {'text': final String text} => text,
+    {'text': final Object text} => _plainText(text),
+    {'children': final List<Object?> children} =>
+      children.map(_plainText).join(),
+    {'body': final body} => _plainText(body),
+    {'child': final child} => _plainText(child),
+    _ => '',
+  };
+
   Future<void> compile({
     required File input,
     required Directory root,

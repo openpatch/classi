@@ -61,6 +61,13 @@ class AttachmentsTable extends Table {
   /// time. Only meaningful together with [groupId].
   DateTimeColumn get lessonDate => dateTime().nullable()();
 
+  /// The document this file was rendered from, relative to the material
+  /// folder, and the Git commit it was rendered at (a trailing `+` means there
+  /// were uncommitted changes). `null` for files added by hand.
+  TextColumn get sourcePath => text().nullable()();
+
+  TextColumn get sourceCommit => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   /// When this row was last modified. Used by the three-way sync merge to

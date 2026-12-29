@@ -99,6 +99,8 @@ class MergeService {
     'homework_logs_table',
     'material_logs_table',
     'lesson_slots_table',
+    'lesson_reviews_table',
+    'lesson_resources_table',
     'lists_table',
     'list_items_table',
     'notes_table',

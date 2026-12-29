@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../shared/theme/app_ui.dart';
 import '../../../shared/widgets/surface_list_tile.dart';
 import '../../annotations/board.dart';
+import '../../materials/lesson_resources_section.dart';
 import '../attachment_providers.dart';
 import '../data/attachment_repository.dart';
 import 'attachment_actions.dart';
@@ -264,7 +265,15 @@ Future<void> showLessonAttachmentsSheet(
     builder: (context) => Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
-        child: AttachmentList(scope: LessonAttachments(groupId, date)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AttachmentList(scope: LessonAttachments(groupId, date)),
+            const SizedBox(height: AppSpacing.small),
+            LessonResourcesSection(groupId: groupId, date: date),
+          ],
+        ),
       ),
     ),
   );

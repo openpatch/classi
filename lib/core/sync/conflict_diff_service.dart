@@ -274,6 +274,8 @@ class ConflictDiffService {
     'homework_logs_table': 'homework',
     'material_logs_table': 'conflict_diff_materials',
     'lesson_slots_table': 'conflict_diff_schedule',
+    'lesson_reviews_table': 'reviews',
+    'lesson_resources_table': 'lesson_resources',
     'lists_table': 'lists',
     'list_items_table': 'conflict_diff_list_items',
     'notes_table': 'notes',

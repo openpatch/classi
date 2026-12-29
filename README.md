@@ -29,6 +29,11 @@ and portable across devices.
   a grade round that goes through the class one student at a time, with
   keyboard entry on desktop
 - Class attendance statistics per group, for the whole year or one term
+- A short review after every lesson: the start screen lists the lessons still
+  waiting for one
+- Teaching units from a folder of Typst documents taken over into a lesson, with
+  their links (as QR codes, too) and textbook passages (Linux and Windows).
+  Reviews are exported back to that folder as JSON, without student data
 - Random groups in lesson mode, with a selectable maximum group size,
   balanced groups, and automatic exclusion of students absent for that lesson
 - Export of a group as one OpenDocument spreadsheet (`.ods`) with sheets for

@@ -20,6 +20,8 @@ import 'tables/exams_table.dart';
 import 'tables/grade_entries_table.dart';
 import 'tables/groups_table.dart';
 import 'tables/homework_logs_table.dart';
+import 'tables/lesson_resources_table.dart';
+import 'tables/lesson_reviews_table.dart';
 import 'tables/lesson_slots_table.dart';
 import 'tables/list_items_table.dart';
 import 'tables/lists_table.dart';
@@ -62,6 +64,8 @@ typedef TimeframeGrade = TimeframeGradesTableData;
     GradeEntriesTable,
     MaterialLogsTable,
     HomeworkLogsTable,
+    LessonResourcesTable,
+    LessonReviewsTable,
     LessonSlotsTable,
     ListsTable,
     ListItemsTable,
@@ -103,7 +107,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Exposed statically so callers can compare it against the version on disk
   /// before opening (and therefore migrating) a library.
-  static const int currentSchemaVersion = 40;
+  static const int currentSchemaVersion = 41;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -457,6 +461,32 @@ class AppDatabase extends _$AppDatabase {
           attachmentsTable.annotationsJson,
         );
       }
+      if (from < 41) {
+        // Lesson reviews, links and textbook passages of a lesson, and where
+        // a file was rendered from.
+        for (final table in <TableInfo>[
+          lessonReviewsTable,
+          lessonResourcesTable,
+        ]) {
+          if (!await _hasTable(table.actualTableName)) {
+            await migrator.createTable(table);
+          }
+        }
+        for (final column in [
+          attachmentsTable.sourcePath,
+          attachmentsTable.sourceCommit,
+        ]) {
+          if (await _hasTable(attachmentsTable.actualTableName) &&
+              !await _hasColumn(
+                attachmentsTable.actualTableName,
+                column.$name,
+              )) {
+            await migrator.addColumn(attachmentsTable, column);
+          }
+        }
+        await _createIndexes();
+        await _createUpdatedAtTriggers();
+      }
     },
   );
 
@@ -494,6 +524,8 @@ class AppDatabase extends _$AppDatabase {
     'grade_entries_table',
     'groups_table',
     'homework_logs_table',
+    'lesson_resources_table',
+    'lesson_reviews_table',
     'lesson_slots_table',
     'list_items_table',
     'lists_table',

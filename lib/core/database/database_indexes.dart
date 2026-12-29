@@ -72,6 +72,11 @@ const List<String> databaseIndexStatements = [
   'CREATE INDEX IF NOT EXISTS idx_lesson_slots_group_id '
       'ON lesson_slots_table (group_id)',
 
+  // Links and textbook passages are listed per lesson day of a group. Reviews
+  // are found through their unique key.
+  'CREATE INDEX IF NOT EXISTS idx_lesson_resources_group_id_lesson_date '
+      'ON lesson_resources_table (group_id, lesson_date)',
+
   // Notes and checklists filter by group.
   'CREATE INDEX IF NOT EXISTS idx_notes_group_id ON notes_table (group_id)',
   'CREATE INDEX IF NOT EXISTS idx_notes_student_id ON notes_table (student_id)',

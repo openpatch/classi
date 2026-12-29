@@ -22,6 +22,7 @@ import '../grades/grade_picker_dialog.dart';
 import '../grades/grade_round_screen.dart';
 import '../notes/note_editor.dart';
 import '../notes/note_links.dart';
+import '../reviews/review_sheet.dart';
 import '../seating_plan/lesson_seating_view.dart';
 import '../webuntis/webuntis_lesson_day.dart';
 import '../webuntis/webuntis_link.dart';
@@ -191,6 +192,19 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                 ),
                 icon: const Icon(Icons.folder_outlined),
                 tooltip: 'attachments_lesson'.tr(),
+              ),
+              IconButton(
+                onPressed: () => showReviewSheet(
+                  context,
+                  ref,
+                  groupId: widget.groupId,
+                  groupName: group.name,
+                  date: _selectedDate,
+                  periodStart: _periodStart,
+                  topic: sessionLabel,
+                ),
+                icon: const Icon(Icons.rate_review_outlined),
+                tooltip: 'review'.tr(),
               ),
               IconButton(
                 onPressed: studentsValue.hasValue
