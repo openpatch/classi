@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.40.0] - 2026-12-29
+
+### Bug Fixes
+
+- *(sync)* Compare exam tables and settle own conflict copies
+
+
+### Features
+
+- *(lessons)* Add reviews and take over units from a material folder
+- *(sync)* Merge changes from several devices
+
+
+### Testing
+
+- *(sync)* Wait for retries to finish instead of a fixed time
+
+
 ## [1.31.0] - 2026-12-21
 
 ### Bug Fixes

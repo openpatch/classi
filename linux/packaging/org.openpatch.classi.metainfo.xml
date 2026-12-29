@@ -83,6 +83,16 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.40.0" date="2026-12-29">
+      <description>
+        <ul>
+          <li>Compare exam tables and settle own conflict copies</li>
+          <li>Add reviews and take over units from a material folder</li>
+          <li>Merge changes from several devices</li>
+          <li>Wait for retries to finish instead of a fixed time</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.32.0" date="2026-12-27">
       <description>
         <p>Classi 1.32.0</p>
