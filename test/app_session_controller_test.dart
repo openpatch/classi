@@ -1031,7 +1031,9 @@ void main() {
     expect(controller.lastBackupMessageIsError, isTrue);
 
     // Wait for the retry timer to fire and the retry to succeed.
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await _until(
+      () => exportService.exportCalls == 2 && !controller.isExporting,
+    );
 
     expect(
       exportService.exportCalls,
@@ -1081,7 +1083,9 @@ void main() {
       // First failure schedules the only retry; that retry fails too and
       // exhausts the ladder.
       expect(await controller.exportNow(), isNull);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _until(
+        () => exportService.exportCalls == 2 && !controller.isExporting,
+      );
       expect(exportService.exportCalls, 2);
       expect(controller.lastBackupMessageCode, 'backup_export_busy');
 
@@ -1089,7 +1093,9 @@ void main() {
       exportService.failCount = 3;
       expect(await controller.exportNow(), isNull);
       expect(exportService.exportCalls, 3);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _until(
+        () => exportService.exportCalls == 4 && !controller.isExporting,
+      );
 
       expect(
         exportService.exportCalls,
@@ -1691,6 +1697,15 @@ void main() {
       expect(container.read(databaseProvider), same(controller.database));
     },
   );
+}
+
+/// Waits for work the controller does on its own, however slow the machine.
+/// Gives up quietly, so that the expectation after it reports what is missing.
+Future<void> _until(bool Function() condition) async {
+  final watch = Stopwatch()..start();
+  while (!condition() && watch.elapsed < const Duration(seconds: 10)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }
 
 class _TestDatabasePathService extends DatabasePathService {
