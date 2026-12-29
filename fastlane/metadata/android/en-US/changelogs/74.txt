@@ -9,3 +9,8 @@ Features
 - Merge changes from several devices
 
 
+Testing
+
+- Wait for retries to finish instead of a fixed time
+
+
