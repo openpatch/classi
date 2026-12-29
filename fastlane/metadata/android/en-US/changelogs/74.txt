@@ -1,0 +1,11 @@
+Bug Fixes
+
+- Compare exam tables and settle own conflict copies
+
+
+Features
+
+- Add reviews and take over units from a material folder
+- Merge changes from several devices
+
+
