@@ -194,6 +194,7 @@ Future<void> openExamDocument(
   required String subtitle,
 }) async {
   final preview = ref.read(examWindowProvider);
+  final themeMode = ref.read(themeModeProvider);
   preview.retainPaper(paper);
   final file = await ref.read(examDocumentStoreProvider)?.read(sha256);
   if (!context.mounted ||
@@ -207,7 +208,7 @@ Future<void> openExamDocument(
     return;
   }
   Future<bool> detach(int page) =>
-      preview.open(paper, file, title, subtitle, page);
+      preview.open(paper, file, title, subtitle, page, themeMode);
   if (separate) {
     if (!await detach(1) && context.mounted) {
       ScaffoldMessenger.of(context)

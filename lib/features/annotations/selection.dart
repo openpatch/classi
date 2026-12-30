@@ -65,7 +65,7 @@ class SelectionGuides extends ChangeNotifier {
 }
 
 /// Radius of the resize handle in logical pixels.
-const selectionHandle = 9.0;
+const selectionHandle = 11.0;
 
 class SelectionPainter extends CustomPainter {
   SelectionPainter({

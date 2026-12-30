@@ -8,7 +8,7 @@ import 'core/sync/app_lifecycle_observer.dart';
 import 'features/annotations/annotation_window.dart';
 import 'features/exams/ui/exam_pdf_screen.dart';
 import 'shared/router/app_router.dart';
-import 'shared/theme/app_theme.dart';
+import 'shared/theme/window_theme.dart';
 import 'shared/widgets/app_updater.dart';
 import 'shared/widgets/header_bar_sync.dart';
 import 'shared/widgets/material_compat.dart';
@@ -53,18 +53,10 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
       }
     });
     final router = ref.watch(routerProvider);
-    final userThemeMode = ref.watch(themeModeProvider);
-    var systemTheme = ref.watch(systemThemeControllerProvider).state;
-    // The GTK theme's colors only apply while the chosen mode agrees with it.
-    if (systemTheme.paletteFromDesktop &&
-        userThemeMode != ThemeMode.system &&
-        (userThemeMode == ThemeMode.dark) != systemTheme.isDark) {
-      systemTheme = systemTheme.withoutPalette();
-    }
-    final paletteIsDark = systemTheme.isDark;
-    final themeMode = paletteIsDark == null
-        ? userThemeMode
-        : (paletteIsDark ? ThemeMode.dark : ThemeMode.light);
+    final theme = WindowTheme(
+      ref.watch(systemThemeControllerProvider).state,
+      ref.watch(themeModeProvider),
+    );
     return SecurityActivityBoundary(
       onActivity: () => ref.read(appSessionProvider).registerActivity(),
       child: MaterialApp.router(
@@ -73,13 +65,13 @@ class _ClassiAppState extends ConsumerState<ClassiApp> {
         locale: context.locale,
         supportedLocales: context.supportedLocales,
         localizationsDelegates: appLocalizationDelegates(context),
-        themeMode: themeMode,
-        theme: buildAppTheme(Brightness.light, systemTheme),
-        darkTheme: buildAppTheme(Brightness.dark, systemTheme),
+        themeMode: theme.mode,
+        theme: theme.light,
+        darkTheme: theme.dark,
         routerConfig: router,
         builder: (context, child) {
           final routedChild = HeaderBarSync(
-            followsDesktop: systemTheme.paletteFromDesktop,
+            followsDesktop: theme.followsDesktop,
             child: BoardControls(child: child ?? const SizedBox.shrink()),
           );
           return legacyMaterialBridge(

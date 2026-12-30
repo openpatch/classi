@@ -30,6 +30,7 @@ class _Runner implements DesktopWindow {
   }) async {
     expect(role, 'annotation');
     expect(payload.containsKey('fileKey'), isFalse);
+    expect(payload['themeMode'], 'dark');
     expect(source, [1, 2, 3]);
     receive = onMessage!;
     return true;
@@ -82,6 +83,7 @@ void main() {
         bytes: Uint8List.fromList([1, 2, 3]),
         isPdf: true,
         language: 'en',
+        themeMode: ThemeMode.dark,
         state: {},
         bringBack: (_) {},
         save: null,
@@ -150,6 +152,7 @@ void main() {
         bytes: Uint8List.fromList([1, 2, 3]),
         isPdf: true,
         language: 'de',
+        themeMode: ThemeMode.dark,
         state: {},
         bringBack: returns.add,
         activity: () => activity++,

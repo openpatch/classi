@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../shared/theme/window_theme.dart';
 import '../../shared/widgets/material_compat.dart';
 import '../../shared/widgets/security_activity_boundary.dart';
 import '../../shared/windows/desktop_window.dart';
@@ -34,6 +35,7 @@ class AnnotationWindow extends ChangeNotifier {
     required Uint8List bytes,
     required bool isPdf,
     required String language,
+    required ThemeMode themeMode,
     required Map<String, dynamic> state,
     required void Function(Map<String, dynamic>) bringBack,
     required Future<void> Function(String)? save,
@@ -49,6 +51,7 @@ class AnnotationWindow extends ChangeNotifier {
       'annotation',
       {
         'language': language,
+        'themeMode': themeMode.name,
         'isPdf': isPdf,
         'canSave': save != null,
         'state': state,
@@ -265,25 +268,33 @@ Future<void> runAnnotationWindow() async {
       saveLocale: false,
       fallbackLocale: const Locale('en'),
       path: 'assets/translations',
-      child: Builder(
-        builder: (context) => MaterialApp(
+      child: SeparateWindowTheme(
+        mode: data['themeMode'],
+        builder: (context, theme, frame) => MaterialApp(
           title: 'Classi · Whiteboard',
           debugShowCheckedModeBanner: false,
           locale: context.locale,
           supportedLocales: context.supportedLocales,
           localizationsDelegates: appLocalizationDelegates(context),
-          theme: ThemeData(colorSchemeSeed: const Color(0xff017460)),
+          theme: theme.light,
+          darkTheme: theme.dark,
+          themeMode: theme.mode,
           builder: (context, child) => legacyMaterialBridge(
-            ValueListenableBuilder(
-              valueListenable: bridge.blank,
-              child: child,
-              builder: (_, blank, child) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  ExcludeFocus(excluding: blank, child: child!),
-                  if (blank)
-                    const ModalBarrier(color: Colors.black, dismissible: false),
-                ],
+            frame(
+              ValueListenableBuilder(
+                valueListenable: bridge.blank,
+                child: child,
+                builder: (_, blank, child) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ExcludeFocus(excluding: blank, child: child!),
+                    if (blank)
+                      const ModalBarrier(
+                        color: Colors.black,
+                        dismissible: false,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

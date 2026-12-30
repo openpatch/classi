@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../../shared/theme/window_theme.dart';
 import '../../../shared/widgets/app_bar_title.dart';
 import '../../../shared/widgets/app_updater.dart';
 import '../../../shared/widgets/pdf_print_button.dart';
@@ -39,6 +40,7 @@ class ExamPreviewWindow {
     String title,
     String subtitle,
     int page,
+    ThemeMode themeMode,
   ) async {
     if (!isCurrent(paper)) return false;
     final bounds = await windowManager.getBounds();
@@ -50,6 +52,7 @@ class ExamPreviewWindow {
       'title': title,
       'subtitle': subtitle,
       'page': page,
+      'themeMode': themeMode.name,
     });
   }
 }
@@ -65,15 +68,21 @@ Future<void> runExamPreview() async {
     );
   }
   runApp(
-    MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Classi · PDF',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF017460)),
-      home: ExamPdfScreen(
-        file: File(data['path'] as String),
-        title: data['title'] as String,
-        subtitle: data['subtitle'] as String,
-        page: data['page'] as int,
+    SeparateWindowTheme(
+      mode: data['themeMode'],
+      builder: (context, theme, frame) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Classi · PDF',
+        theme: theme.light,
+        darkTheme: theme.dark,
+        themeMode: theme.mode,
+        builder: (_, child) => frame(child!),
+        home: ExamPdfScreen(
+          file: File(data['path'] as String),
+          title: data['title'] as String,
+          subtitle: data['subtitle'] as String,
+          page: data['page'] as int,
+        ),
       ),
     ),
   );

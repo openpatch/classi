@@ -4,7 +4,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-enum InkTool { navigate, pen, highlighter, eraser, select, space }
+import 'ink_shapes.dart';
+
+enum InkTool { navigate, pen, highlighter, eraser, select, space, shape, laser }
 
 /// Window transfers from before the select tool named it images.
 InkTool inkToolByName(String name) =>
@@ -570,6 +572,11 @@ class InkDocument extends ChangeNotifier {
   bool _modified = false;
   double _eraser = 10;
   EraserMode _eraserMode = EraserMode.split;
+  // The shape following the pointer, or null for freehand strokes.
+  InkShape? _shape;
+  Offset _shapeStart = Offset.zero;
+  // The freehand stroke that [straighten] replaced.
+  InkStroke? _freehand;
 
   List<InkItem> _items(int page) => _pages[page] ?? const [];
 
@@ -650,11 +657,13 @@ class InkDocument extends ChangeNotifier {
     double? pressure,
     EraserMode eraserMode = EraserMode.split,
     double? eraser,
+    InkShape shape = InkShape.line,
   }) {
     if (drawing ||
         tool == InkTool.navigate ||
         tool == InkTool.select ||
-        tool == InkTool.space) {
+        tool == InkTool.space ||
+        tool == InkTool.laser) {
       return;
     }
     _page = page;
@@ -669,13 +678,18 @@ class InkDocument extends ChangeNotifier {
     } else {
       _modified = true;
       final marker = tool == InkTool.highlighter;
+      final freehand = tool != InkTool.shape;
+      if (!freehand) {
+        _shape = shape;
+        _shapeStart = point;
+      }
       _active = InkStroke(
         point,
         marker ? color.withValues(alpha: .32) : color,
         marker ? width * 6 : width,
-        smooth: !marker,
-        taper: !marker,
-        pressure: marker ? null : pressure,
+        smooth: freehand && !marker,
+        taper: freehand && !marker,
+        pressure: freehand && !marker ? pressure : null,
       );
       _pages[page]!.add(_active!);
     }
@@ -709,9 +723,44 @@ class InkDocument extends ChangeNotifier {
     return changed;
   }
 
+  /// Turns the freehand stroke being drawn into the line, rectangle or
+  /// ellipse it resembles. A line keeps following the pointer. The first undo
+  /// afterwards brings the freehand stroke back.
+  bool straighten() {
+    final active = _active;
+    if (active == null || _shape != null || _freehand != null) return false;
+    final match = recognizeShape(active.points);
+    if (match == null) return false;
+    _freehand = active;
+    _reshape(match.shape, match.start, match.end);
+    if (match.shape == InkShape.line) {
+      _shape = match.shape;
+      _shapeStart = match.start;
+    }
+    _motion.value++;
+    return true;
+  }
+
+  void _reshape(InkShape shape, Offset start, Offset end) {
+    final active = _active!;
+    _active = InkStroke._piece(
+      shapePoints(shape, start, end, active.width),
+      null,
+      active.color,
+      active.width,
+      smooth: false,
+      taper: false,
+    );
+    _pages[_page]!.last = _active!;
+  }
+
   void move(Offset point, {double? pressure}) {
     if (!drawing || _last == point) return;
-    if (_active != null) {
+    if (_shape case final shape?) {
+      _reshape(shape, _shapeStart, point);
+    } else if (_freehand != null) {
+      // A closed shape stays as it was recognized.
+    } else if (_active != null) {
       _active!.append(point, pressure);
     } else {
       // Sample between pointer events densely enough that the circles of
@@ -732,13 +781,24 @@ class InkDocument extends ChangeNotifier {
     final page = _page;
     if (page == null) return;
     final after = _items(page);
+    final freehand = _freehand;
+    // A tap with the shape tool leaves nothing behind.
+    if (_shape != null && _active!.bounds.longestSide < _active!.width + 4) {
+      cancel = true;
+    }
     if (cancel || !_modified) {
       _pages[page] = _before;
+    } else if (freehand != null) {
+      final drawn = [..._before, freehand];
+      _record(_inkEdit(page, _before, drawn));
+      _record(_inkEdit(page, drawn, after));
     } else {
       _record(_inkEdit(page, _before, after));
     }
     final changed = _modified;
     _active = null;
+    _shape = null;
+    _freehand = null;
     _page = null;
     _before = const [];
     _modified = false;

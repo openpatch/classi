@@ -6,6 +6,7 @@ import 'package:classi/features/annotations/annotation_screen.dart';
 import 'package:classi/features/annotations/board.dart';
 import 'package:classi/features/annotations/ink.dart';
 import 'package:classi/features/annotations/ink_layer.dart';
+import 'package:classi/features/annotations/page_preview.dart';
 import 'package:classi/shared/widgets/material_compat.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdfrx/pdfrx.dart' show PdfViewer;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/pdfium.dart';
@@ -73,6 +75,11 @@ void main() {
     final layer = find.byType(InkLayer);
     expect(tester.getSize(layer), const Size(240, 160));
     expect(tester.widget<InkLayer>(layer).width, 2);
+    // The settings open above the tool and close once drawing starts.
+    final thin = find.byTooltip('${'ink_width'.tr()} 1');
+    expect(thin, findsNothing);
+    await tester.tap(find.byTooltip('ink_pen'.tr()));
+    await tester.pumpAndSettle();
     for (final preset in [1, 2, 3, 5]) {
       await tester.tap(find.byTooltip("${'ink_width'.tr()} $preset"));
       await tester.pumpAndSettle();
@@ -82,6 +89,7 @@ void main() {
     await tester.drag(layer, const Offset(40, 0));
     await tester.pumpAndSettle();
     expect(ink.strokes(1), hasLength(1));
+    expect(thin, findsNothing);
     await tester.tap(find.byTooltip('ink_navigate'.tr()));
     await tester.pumpAndSettle();
     await tester.dragFrom(tester.getCenter(layer), const Offset(30, 20));
@@ -254,7 +262,9 @@ void main() {
       expect(controller.value.getTranslation().y, before.y - 30);
       expect(ink.strokes(1), hasLength(1), reason: 'scrolling does not draw');
 
-      await tester.tap(find.byTooltip('ink_pen_only'.tr()));
+      await tester.tap(find.byTooltip('more'.tr()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ink_menu_pen_only'.tr()));
       await tester.pumpAndSettle();
       final start = controller.value.getTranslation();
       await tester.timedDrag(
@@ -266,16 +276,14 @@ void main() {
       expect(controller.value.getTranslation(), isNot(start));
       expect(ink.strokes(1), hasLength(1), reason: 'fingers pan instead');
 
-      // The palette opens from the color button in the bottom bar.
+      // Colors and actions appear once something is selected.
       final stroke = ink.strokes(1).single;
       await tester.tap(find.byTooltip('ink_select'.tr()));
       await tester.pumpAndSettle();
       final selection = tester.widget<InkLayer>(layer).selection!;
       selection.select(1, [stroke]);
       await tester.pump();
-      await tester.tap(find.byTooltip('ink_color'.tr()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('ink_color_blue'.tr()));
+      await tester.tap(find.byTooltip('ink_color_blue'.tr()));
       await tester.pumpAndSettle();
       expect(ink.strokes(1).single.color, const Color(0xff145ac4));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -392,6 +400,154 @@ void main() {
     );
     expect(saved!.order, [1, 3]);
     expect(saved.boards, [BoardTemplate.blank]);
+    await tester.pumpWidget(const SizedBox());
+    await settle();
+  });
+
+  testWidgets('large controls keep the page free and stay on the device', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final bytes = await tester.runAsync(() async {
+      await initPdfrxForTest(Directory.systemTemp.path);
+      return boardPdf(BoardTemplate.squared);
+    });
+    final saves = <String>[];
+    await tester.pumpWidget(
+      EasyLocalization(
+        assetLoader: const TestTranslationLoader(),
+        supportedLocales: const [Locale('en')],
+        path: 'assets/translations',
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: appLocalizationDelegates(context),
+            home: AnnotationScreen(
+              bytes: bytes!,
+              isPdf: true,
+              template: BoardTemplate.squared,
+              onSave: (json) async => saves.add(json),
+              onExport: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await settle();
+    }
+
+    Future<void> choose(String key) async {
+      await tap(find.byTooltip('more'.tr()));
+      await tap(find.text(key.tr()));
+    }
+
+    final pen = find.byTooltip('ink_pen'.tr());
+    Rect page() => tester.getRect(find.byType(InkLayer).first);
+
+    await settle();
+    expect(tester.getSize(pen).width, 40);
+    // Tools on the left, undo and pages on the right, never over the page.
+    expect(tester.getRect(pen).left, lessThan(100));
+    expect(
+      tester.getRect(find.byTooltip('more'.tr())).right,
+      greaterThan(1900),
+    );
+    expect(
+      tester.getRect(find.byType(PdfViewer)).bottom,
+      lessThanOrEqualTo(tester.getRect(pen).top),
+    );
+
+    await choose('ink_large_controls');
+    expect(tester.getSize(pen).width, 52);
+
+    await choose('ink_dock_right');
+    expect(tester.getRect(pen).left, greaterThan(page().right));
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('annotation_large_controls'), isTrue);
+    expect(preferences.getString('annotation_dock'), 'right');
+
+    // The papers for a further page are shown, the current one highlighted.
+    await tap(find.byTooltip('ink_new_page'.tr()));
+    expect(find.byType(BoardCard), findsNWidgets(4));
+    expect(
+      tester
+          .widgetList<BoardCard>(find.byType(BoardCard))
+          .singleWhere((card) => card.selected)
+          .template,
+      BoardTemplate.squared,
+    );
+    await tap(find.text('ink_squared'.tr()));
+    expect(find.text('2 / 2'), findsOneWidget);
+    await tap(find.byTooltip('ink_save_copy'.tr()));
+    final saved = await tester.runAsync(
+      () => AnnotationData.decode(saves.last),
+    );
+    expect(saved!.boards, [BoardTemplate.squared]);
+
+    // The eraser has its own size and shows its modes.
+    await tap(find.byTooltip('ink_eraser'.tr()));
+    await tap(find.byTooltip('ink_eraser_stroke'.tr()));
+    await tap(find.byTooltip('${'ink_width'.tr()} 10'));
+    InkLayer layer() => tester.widget<InkLayer>(find.byType(InkLayer).first);
+    expect(layer().eraserMode, EraserMode.stroke);
+    expect(layer().width, 10);
+    final settings = find.byTooltip('ink_eraser_stroke'.tr());
+    expect(settings, findsOneWidget);
+    await tap(find.byTooltip('ink_eraser'.tr()));
+    expect(settings, findsNothing, reason: 'pressing the tool again closes');
+    await tap(find.byTooltip('ink_highlighter'.tr()));
+    expect(layer().width, 4);
+
+    // The page selector shows pictures of both pages.
+    await tap(find.text('2 / 2'));
+    expect(find.byType(PagePreview), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(PagePreview),
+        matching: find.byType(RawImage),
+      ),
+      findsNWidgets(2),
+    );
+    await tap(find.text('1'));
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    // A pinned color stays in the bar and brings the pen back.
+    await tap(find.byTooltip('ink_pen'.tr()));
+    final blue = find.byTooltip('ink_color_blue'.tr());
+    await tap(blue);
+    await tap(find.byTooltip('ink_pin_color'.tr()));
+    expect(preferences.getStringList('annotation_pinned_colors'), ['blue']);
+    await tap(find.byTooltip('ink_navigate'.tr()));
+    expect(blue, findsOneWidget);
+    await tap(blue);
+    expect(layer().tool, InkTool.pen);
+    expect(layer().color, const Color(0xff145ac4));
+    await tap(find.byTooltip('ink_pen'.tr()));
+    await tap(find.byTooltip('ink_unpin_color'.tr()));
+    expect(preferences.getStringList('annotation_pinned_colors'), isEmpty);
+
+    await choose('ink_hide_controls');
+    expect(pen, findsNothing);
+    expect(find.byTooltip('ink_save_copy'.tr()), findsNothing);
+    await tap(find.byTooltip('ink_show_controls'.tr()));
+    expect(pen, findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     await settle();
   });

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,6 +10,8 @@ import 'package:classi/features/annotations/image_input.dart';
 import 'package:classi/features/annotations/ink.dart';
 import 'package:classi/features/annotations/ink_export.dart';
 import 'package:classi/features/annotations/ink_layer.dart';
+import 'package:classi/features/annotations/laser_trail.dart';
+import 'package:classi/features/annotations/ink_shapes.dart';
 import 'package:classi/features/annotations/selection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -871,5 +874,163 @@ void main() {
     // A fingertip there only navigates.
     await wipe(42, 600, 650, down: 8);
     expect(ink.strokes(1), hasLength(5));
+  });
+
+  test('shapes snap, survive saving and leave nothing after a tap', () {
+    final ink = InkDocument();
+    void drag(InkShape shape, Offset from, Offset to) => ink
+      ..begin(1, from, InkTool.shape, Colors.red, 2, shape: shape)
+      ..move(from + const Offset(1, 1))
+      ..move(to)
+      ..finish();
+
+    drag(InkShape.line, const Offset(10, 10), const Offset(200, 14));
+    expect(ink.strokes(1).single.points.last.dy, closeTo(10, 1e-9));
+    drag(InkShape.rectangle, const Offset(300, 300), const Offset(200, 205));
+    expect(ink.strokes(1).last.points.toSet(), {
+      const Offset(200, 200),
+      const Offset(300, 200),
+      const Offset(300, 300),
+      const Offset(200, 300),
+    });
+    drag(InkShape.arrow, const Offset(10, 50), const Offset(200, 120));
+    drag(InkShape.ellipse, const Offset(10, 50), const Offset(200, 120));
+    expect(ink.strokes(1), hasLength(4));
+    final ellipse = ink.strokes(1).last;
+    final copy = InkItem.fromJson(ellipse.toJson()) as InkStroke;
+    expect(copy.points, ellipse.points);
+    expect(copy.smooth, isFalse);
+
+    ink
+      ..begin(1, const Offset(5, 5), InkTool.shape, Colors.red, 2)
+      ..finish();
+    expect(ink.strokes(1), hasLength(4));
+    ink.undo();
+    expect(ink.strokes(1), hasLength(3));
+  });
+
+  test('freehand strokes are recognized only when they are clear', () {
+    Offset wobble(int i) => Offset(i.isEven ? 2 : -2, i % 3 - 1);
+    expect(
+      recognizeShape([
+        for (var i = 0; i <= 20; i++) Offset(i * 10, i * 4) + wobble(i),
+      ])?.shape,
+      InkShape.line,
+    );
+    expect(
+      recognizeShape([
+        for (var i = 0; i <= 40; i++)
+          Offset.fromDirection(i * math.pi / 20, 80) + wobble(i),
+      ])?.shape,
+      InkShape.ellipse,
+    );
+    expect(
+      recognizeShape([
+        for (var i = 0; i < 10; i++) Offset(i * 20, 0) + wobble(i),
+        for (var i = 0; i < 10; i++) Offset(200, i * 12) + wobble(i),
+        for (var i = 0; i < 10; i++) Offset(200 - i * 20, 120) + wobble(i),
+        for (var i = 0; i < 10; i++) Offset(0, 120 - i * 12) + wobble(i),
+      ])?.shape,
+      InkShape.rectangle,
+    );
+    // Small letters, zigzags and open curves stay handwriting.
+    expect(recognizeShape(const [Offset.zero, Offset(0, 40)]), isNull);
+    expect(
+      recognizeShape([
+        for (var i = 0; i <= 40; i++)
+          Offset.fromDirection(i * math.pi / 20, 12),
+      ]),
+      isNull,
+    );
+    expect(
+      recognizeShape([
+        for (var i = 0; i <= 10; i++) Offset(i * 20, i.isEven ? 0 : 60),
+      ]),
+      isNull,
+    );
+    expect(
+      recognizeShape([
+        for (var i = 0; i <= 20; i++)
+          Offset.fromDirection(i * math.pi / 20, 80),
+      ]),
+      isNull,
+    );
+  });
+
+  testWidgets('holding still straightens and the pointer leaves no ink', (
+    tester,
+  ) async {
+    final ink = InkDocument();
+    Widget layer(InkTool tool) => MaterialApp(
+      home: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 500,
+          height: 500,
+          child: InkLayer(
+            document: ink,
+            page: 1,
+            tool: tool,
+            color: Colors.red,
+            width: 2,
+          ),
+        ),
+      ),
+    );
+    Future<void> draw({required bool hold}) async {
+      final gesture = await tester.startGesture(const Offset(50, 50));
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveBy(Offset(20, i.isEven ? 2 : -2));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      if (hold) await tester.pump(const Duration(milliseconds: 700));
+      await gesture.up();
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(layer(InkTool.pen));
+    await draw(hold: false);
+    expect(ink.strokes(1).single.points.length, greaterThan(5));
+    await draw(hold: true);
+    expect(ink.strokes(1).last.points, hasLength(2));
+    ink.undo();
+    expect(ink.strokes(1), hasLength(2), reason: 'freehand stroke is back');
+    expect(ink.strokes(1).last.points.length, greaterThan(5));
+    ink.undo();
+    expect(ink.strokes(1), hasLength(1));
+
+    await tester.pumpWidget(layer(InkTool.laser));
+    final trail = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is LaserPainter,
+    );
+    LaserTrail laser() =>
+        (tester.widget<CustomPaint>(trail).painter! as LaserPainter).trail;
+    await draw(hold: false);
+    expect(laser().isEmpty, isFalse);
+    expect(ink.strokes(1), hasLength(1));
+    await tester.pumpAndSettle();
+    expect(laser().isEmpty, isTrue);
+  });
+
+  testWidgets('the pointer trail is one even line without dots', (
+    tester,
+  ) async {
+    final trail = LaserTrail(tester);
+    for (var i = 0; i <= 10; i++) {
+      trail.add(Offset(20 + i * 16, 50), start: i == 0);
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    final recorder = ui.PictureRecorder();
+    LaserPainter(trail).paint(Canvas(recorder), const Size(200, 100));
+    final pixels = await tester.runAsync(() async {
+      final image = await recorder.endRecording().toImage(200, 100);
+      final data = await image.toByteData();
+      image.dispose();
+      return data!;
+    });
+    for (var x = 24; x < 176; x++) {
+      expect(pixels!.getUint8((50 * 200 + x) * 4 + 3), 255, reason: 'x $x');
+    }
+    trail.dispose();
   });
 }

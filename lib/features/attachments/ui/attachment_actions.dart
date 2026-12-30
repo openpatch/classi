@@ -21,6 +21,7 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../annotations/annotation_data.dart';
 import '../../annotations/annotation_screen.dart';
 import '../../annotations/annotation_window.dart';
+import '../../annotations/board.dart';
 import '../../annotations/annotation_writer.dart';
 import '../../annotations/image_input.dart';
 import '../../annotations/ink_export.dart';
@@ -234,6 +235,7 @@ Future<void> openAnnotations(
   Uint8List bytes, {
   Attachment? source,
   AttachmentScope? scope,
+  BoardTemplate? template,
   int initialPage = 1,
   bool readOnly = false,
 }) async {
@@ -270,6 +272,7 @@ Future<void> openAnnotations(
   final window = ref.read(annotationWindowProvider);
   final session = ref.read(appSessionProvider);
   final language = context.locale.languageCode;
+  final themeMode = ref.read(themeModeProvider);
   final title = source?.title ?? 'ink_board'.tr();
   final name = source == null ? 'Whiteboard.pdf' : _annotatedName(source);
   Future<void> export(Uint8List data) async {
@@ -295,6 +298,7 @@ Future<void> openAnnotations(
           isPdf: isPdf,
           initialPage: transfer == null ? initialPage : 1,
           initial: transfer == null ? initial : null,
+          template: template,
           transfer: transfer,
           onPickImage: pickImage,
           onSave: writer?.save,
@@ -305,6 +309,7 @@ Future<void> openAnnotations(
                   bytes: bytes,
                   isPdf: isPdf,
                   language: language,
+                  themeMode: themeMode,
                   state: state,
                   pickImage: pickImage,
                   save: writer?.save,

@@ -18,9 +18,12 @@ import 'annotation_writer.dart';
 import 'board.dart';
 import 'image_input.dart';
 import 'ink.dart';
+import 'ink_controls.dart';
 import 'ink_export.dart';
 import 'ink_layer.dart';
+import 'ink_shapes.dart';
 import 'page_columns.dart';
+import 'page_preview.dart';
 import 'selection.dart';
 
 class AnnotationScreen extends StatefulWidget {
@@ -35,10 +38,14 @@ class AnnotationScreen extends StatefulWidget {
     this.onMove,
     this.onSave,
     this.onPickImage,
+    this.template,
     super.key,
   });
 
   final Future<Uint8List?> Function()? onPickImage;
+
+  /// The paper of a new whiteboard, which further pages continue.
+  final BoardTemplate? template;
   final Uint8List bytes;
   final bool isPdf;
   final int initialPage;
@@ -144,6 +151,83 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
         // Still applies to this editor.
       }
     }());
+  }
+
+  // Large labelled controls and where they sit. Kept per device; until the
+  // teacher chooses, only the separate whiteboard window uses large ones.
+  bool? _largeChoice;
+  ControlDock _dock = ControlDock.bottom;
+  bool _controlsHidden = false;
+  static const _largeKey = 'annotation_large_controls';
+  static const _dockKey = 'annotation_dock';
+
+  // Names of the colors kept in the bar, in the order they were pinned.
+  List<String> _pinned = const [];
+  static const _pinnedKey = 'annotation_pinned_colors';
+
+  static List<String> _knownColors(List<Object?>? names) => [
+    for (final name in names ?? const [])
+      if (name is String && _colors.containsKey(name)) name,
+  ];
+
+  String? get _colorName =>
+      _colors.entries.where((e) => e.value == _color).firstOrNull?.key;
+
+  void _togglePin(String name) {
+    setState(
+      () => _pinned = _pinned.contains(name)
+          ? [
+              for (final other in _pinned)
+                if (other != name) other,
+            ]
+          : [..._pinned, name],
+    );
+    if (!_detached) unawaited(_storeControls());
+  }
+
+  Future<void> _loadControls() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final large = preferences.getBool(_largeKey);
+      final dock = ControlDock.values
+          .asNameMap()[preferences.getString(_dockKey)];
+      final pinned = _knownColors(preferences.getStringList(_pinnedKey));
+      if (!mounted) return;
+      setState(() {
+        if (_pinned.isEmpty) _pinned = pinned;
+        _largeChoice ??= large;
+        _dock = dock ?? _dock;
+      });
+    } catch (_) {
+      // Preferences may be unavailable in a separate window.
+    }
+  }
+
+  void _setControls({bool? large, ControlDock? dock}) {
+    setState(() {
+      _largeChoice = large ?? _largeChoice;
+      _dock = dock ?? _dock;
+    });
+    // The page area changes with the controls; keep the page in view.
+    if (widget.isPdf && _pdf.isReady && !_restoring) {
+      unawaited(_showRow(_currentPage));
+    }
+    // The main window owns the preferences file. It stores the choice once
+    // the drawing returns.
+    if (!_detached) unawaited(_storeControls());
+  }
+
+  Future<void> _storeControls() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (_largeChoice case final large?) {
+        await preferences.setBool(_largeKey, large);
+      }
+      await preferences.setString(_dockKey, _dock.name);
+      await preferences.setStringList(_pinnedKey, _pinned);
+    } catch (_) {
+      // Still applies to this editor.
+    }
   }
 
   void _stylusDetected() {
@@ -304,7 +388,13 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
   Color _marker = _colors['yellow']!;
   double _penWidth = 2;
   double _width = 4;
-  double get _activeWidth => _tool == InkTool.pen ? _penWidth : _width;
+  double _eraserWidth = 4;
+  InkShape _shape = InkShape.line;
+  double get _activeWidth => switch (_tool) {
+    InkTool.pen || InkTool.shape => _penWidth,
+    InkTool.eraser => _eraserWidth,
+    _ => _width,
+  };
   bool _busy = false;
   bool _confirming = false;
   Color get _color => _tool == InkTool.highlighter ? _marker : _pen;
@@ -326,9 +416,15 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       _touchedPage = state['touchedPage'] as int? ?? widget.initialPage;
       _saved = state['saved'] as bool;
       _penOnly = state['penOnly'] == true;
+      _largeChoice = state['large'] as bool?;
+      _pinned = _knownColors(state['pinned'] as List?);
+      _dock = ControlDock.values.asNameMap()[state['dock']] ?? _dock;
+      if (!_detached) unawaited(_storeControls());
       _tool = inkToolByName(state['tool'] as String);
       _penWidth = (state['penWidth'] as num?)?.toDouble() ?? 2;
       _width = (state['width'] as num).toDouble();
+      _shape = InkShape.values.asNameMap()[state['shape']] ?? _shape;
+      _eraserWidth = (state['eraserWidth'] as num?)?.toDouble() ?? _width;
       _pen = Color(state['pen'] as int);
       _marker = Color(state['marker'] as int);
       if (state['image'] case final List matrix) {
@@ -336,7 +432,10 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       }
     }
     _lastSaved = state?['dirty'] == true ? -1 : _revision;
-    if (state == null) unawaited(_loadStylusMode());
+    if (state == null) {
+      unawaited(_loadStylusMode());
+      unawaited(_loadControls());
+    }
     widget.returnRequest?.addListener(_returnToMain);
     HardwareKeyboard.instance.addHandler(_onKey);
     if (_saved && _dirty && widget.onSave != null) _scheduleSave();
@@ -470,7 +569,13 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
         'dirty': _dirty,
         'tool': _tool.name,
         'penOnly': _penOnly,
+        'large': ?_largeChoice,
+        'dock': _dock.name,
+        'pinned': _pinned,
+        'template': ?_paper?.name,
         'width': _width,
+        'eraserWidth': _eraserWidth,
+        'shape': _shape.name,
         'penWidth': _penWidth,
         'pen': _pen.toARGB32(),
         'marker': _marker.toARGB32(),
@@ -793,54 +898,62 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     );
   }
 
-  /// A grid of large page buttons, easy to hit on a classroom board.
+  /// Pictures of all pages, easy to hit on a classroom board.
   Future<void> _choosePage() async {
     if (!_pdf.isReady || _restoring) return;
-    final count = _pdf.pages.length;
-    final current = _currentPage;
-    final boards = _base.length - _boards.length;
-    final page = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('ink_go_to_page'.tr()),
-        content: SizedBox(
-          width: 360,
-          child: GridView.extent(
-            shrinkWrap: true,
-            maxCrossAxisExtent: 72,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            children: [
-              for (var display = 1; display <= count; display++)
-                display == current
-                    ? FilledButton(
-                        onPressed: () => Navigator.pop(context, display),
-                        child: Text('$display'),
-                      )
-                    : OutlinedButton(
-                        onPressed: () => Navigator.pop(context, display),
-                        style: _id(display) > boards
-                            ? OutlinedButton.styleFrom(
-                                // Inserted whiteboard pages.
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                              )
-                            : null,
-                        child: Text('$display'),
-                      ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('cancel'.tr()),
-          ),
-        ],
-      ),
+    final pages = _pdf.pages;
+    final page = await choosePagePreview(
+      context,
+      pages: [
+        for (final (index, page) in pages.indexed) (page, _id(index + 1)),
+      ],
+      ink: _ink,
+      current: _currentPage,
+      title: 'ink_go_to_page'.tr(),
+      cancel: 'cancel'.tr(),
     );
     if (page != null) await _showRow(page);
+  }
+
+  BoardTemplate? get _paper =>
+      widget.template ??
+      BoardTemplate.values.asNameMap()[widget.transfer?['template']];
+
+  final _newPageMenu = MenuController();
+
+  /// Offers the papers for a page after the current one. The paper used last
+  /// is highlighted.
+  Widget _newPageButton() {
+    final last = _templates.lastOrNull ?? _paper;
+    return _menuButton(
+      controller: _newPageMenu,
+      tooltip: 'ink_new_page'.tr(),
+      icon: Icons.note_add_outlined,
+      enabled: _canEditPages,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: SizedBox(
+            width: 272,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final template in BoardTemplate.values)
+                  BoardCard(
+                    template: template,
+                    selected: template == last,
+                    onTap: () {
+                      _newPageMenu.close();
+                      _addBoard(template);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Inserts a board after the current page, or in two columns optionally
@@ -1009,6 +1122,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
           key: _layers.putIfAbsent(page, () => GlobalKey()),
           penOnly: _penOnly,
           eraserMode: _eraserMode,
+          shape: _shape,
           onWheel: widget.isPdf ? _pdf.handlePointerSignalEvent : null,
           onTouch: _touchNavigate,
           onStylus: _stylusDetected,
@@ -1077,56 +1191,58 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     );
   }
 
-  ButtonStyle? _selectedStyle(bool selected) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton.styleFrom(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      backgroundColor: selected ? scheme.primaryContainer : null,
-      foregroundColor: selected ? scheme.onPrimaryContainer : null,
-    );
+  /// Whether the controls are large, given the width of the editor. A phone
+  /// has no room for them.
+  bool _isLarge(double width) =>
+      width >= _phoneWidth && (_largeChoice ?? _detached);
+  static const _phoneWidth = 560.0;
+
+  // Whether the settings of the current tool are open above its button.
+  bool _popup = false;
+
+  void _closePopup() {
+    if (_popup) setState(() => _popup = false);
   }
 
-  Widget _toolButton(InkTool tool, IconData icon) => IconButton(
-    tooltip: 'ink_${tool.name}'.tr(),
-    icon: Icon(icon),
-    isSelected: _tool == tool,
-    style: _selectedStyle(_tool == tool),
-    onPressed: () => _setTool(tool),
+  /// Picks a tool and opens its settings. Pressing it again closes them.
+  void _pressTool(InkTool tool) {
+    final open = tool != _tool || !_popup;
+    _setTool(tool);
+    setState(() => _popup = open);
+  }
+
+  Widget _toolButton(InkTool tool) => ControlButton(
+    tooltip: (tool == InkTool.eraser ? 'ink_eraser' : 'ink_${tool.name}').tr(),
+    icon: switch (tool) {
+      InkTool.navigate => const Icon(Icons.pan_tool_outlined),
+      InkTool.pen => const Icon(Icons.edit_outlined),
+      InkTool.highlighter => const Icon(Icons.brush_outlined),
+      InkTool.shape => _shapeIcon(_shape),
+      InkTool.eraser => _EraserIcon(
+        wholeStrokes: _eraserMode == EraserMode.stroke,
+      ),
+      InkTool.select => const Icon(Icons.highlight_alt),
+      InkTool.space => const Icon(Icons.height),
+      InkTool.laser => const Icon(Icons.flare),
+    },
+    accent: switch (tool) {
+      InkTool.pen || InkTool.shape => _pen,
+      InkTool.highlighter => _marker,
+      _ => null,
+    },
+    selected: _tool == tool,
+    onPressed: () => _pressTool(tool),
   );
 
-  // Like rnote: a second press switches between cutting strokes apart and
-  // removing whole strokes.
-  Widget _eraserButton() {
-    final selected = _tool == InkTool.eraser;
-    final split = _eraserMode == EraserMode.split;
-    return IconButton(
-      tooltip:
-          '${(split ? 'ink_eraser_split' : 'ink_eraser_stroke').tr()}'
-          '${selected ? '\n${'ink_eraser_switch'.tr()}' : ''}',
-      icon: _EraserIcon(wholeStrokes: !split),
-      isSelected: selected,
-      style: _selectedStyle(selected),
-      onPressed: () => setState(() {
-        if (selected) {
-          _eraserMode = split ? EraserMode.stroke : EraserMode.split;
-        } else {
-          _selection.clear();
-          _tool = InkTool.eraser;
-        }
-      }),
-    );
-  }
-
-  final _pageMenu = MenuController();
-
   /// Page actions. All of them can be undone.
-  Widget _pageMenuButton() {
+  List<Widget> _pageMenuItems() {
     final ready = _canEditPages;
     Widget templates({required bool beside}) => SubmenuButton(
       leadingIcon: Icon(beside ? Icons.view_column_outlined : Icons.post_add),
       menuChildren: [
         for (final template in BoardTemplate.values)
           MenuItemButton(
+            leadingIcon: BoardPreview(template, width: 64),
             onPressed: () => _addBoard(template, beside: beside),
             child: Text('ink_${template.name}'.tr()),
           ),
@@ -1135,128 +1251,194 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
     );
     final count = _ink.layout?.order.length ?? 1;
     final position = widget.isPdf && _pdf.isReady ? _currentPage : 1;
-    return MenuAnchor(
-      controller: _pageMenu,
-      menuChildren: [
-        if (widget.isPdf) ...[
-          if (ready) templates(beside: false),
-          if (ready && _columns) templates(beside: true),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.arrow_upward),
-            onPressed: ready && position > 1 ? () => _movePage(-1) : null,
-            child: Text('ink_page_earlier'.tr()),
+    return [
+      if (widget.isPdf) ...[
+        if (ready) templates(beside: false),
+        if (ready && _columns) templates(beside: true),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.arrow_upward),
+          onPressed: ready && position > 1 ? () => _movePage(-1) : null,
+          child: Text('ink_page_earlier'.tr()),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.arrow_downward),
+          onPressed: ready && position < count ? () => _movePage(1) : null,
+          child: Text('ink_page_later'.tr()),
+        ),
+        const Divider(height: 1),
+      ],
+      MenuItemButton(
+        leadingIcon: const Icon(Icons.layers_clear_outlined),
+        onPressed: _clearPage,
+        child: Text('ink_clear_page'.tr()),
+      ),
+      if (widget.isPdf)
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.delete_outline),
+          onPressed: ready && count > 1 ? _removePage : null,
+          child: Text('ink_remove_page'.tr()),
+        ),
+    ];
+  }
+
+  Widget _menuButton({
+    MenuController? controller,
+    bool enabled = true,
+    required String tooltip,
+    required IconData icon,
+    required List<Widget> children,
+  }) => MenuAnchor(
+    controller: controller,
+    menuChildren: children,
+    builder: (context, controller, _) => ControlButton(
+      tooltip: tooltip,
+      icon: Icon(icon),
+      selected: controller.isOpen,
+      onPressed: !enabled || _restoring || _restoreFailed
+          ? null
+          : () => controller.isOpen ? controller.close() : controller.open(),
+    ),
+  );
+
+  /// Everything needed less often, spelled out: a board shows no tooltips.
+  Widget _moreButton({
+    required bool large,
+    required bool phone,
+    required ControlDock current,
+    required List<InkTool> tools,
+  }) {
+    Widget toggle(String key, IconData icon, bool value, VoidCallback change) =>
+        MenuItemButton(
+          leadingIcon: Icon(icon),
+          trailingIcon: value ? const Icon(Icons.check) : null,
+          onPressed: change,
+          child: Text(key.tr()),
+        );
+    return _menuButton(
+      tooltip: 'more'.tr(),
+      icon: Icons.more_horiz,
+      children: [
+        if (!tools.contains(InkTool.laser)) ...[
+          toggle(
+            'ink_menu_laser',
+            Icons.flare,
+            _tool == InkTool.laser,
+            () => _setTool(InkTool.laser),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.arrow_downward),
-            onPressed: ready && position < count ? () => _movePage(1) : null,
-            child: Text('ink_page_later'.tr()),
+          toggle(
+            'ink_menu_space',
+            Icons.height,
+            _tool == InkTool.space,
+            () => _setTool(InkTool.space),
           ),
-          const Divider(height: 1),
         ],
         MenuItemButton(
-          leadingIcon: const Icon(Icons.layers_clear_outlined),
-          onPressed: _clearPage,
-          child: Text('ink_clear_page'.tr()),
+          leadingIcon: const Icon(Icons.add_photo_alternate_outlined),
+          onPressed: _insertImage,
+          child: Text('ink_insert_image'.tr()),
         ),
-        if (widget.isPdf)
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.content_paste),
+          onPressed: () => _insertImage(paste: true),
+          child: Text('ink_menu_paste'.tr()),
+        ),
+        const Divider(height: 1),
+        if (widget.isPdf) ...[
           MenuItemButton(
-            leadingIcon: const Icon(Icons.delete_outline),
-            onPressed: ready && count > 1 ? _removePage : null,
-            child: Text('ink_remove_page'.tr()),
+            leadingIcon: const Icon(Icons.fit_screen_outlined),
+            onPressed: _fitWidth,
+            child: Text('ink_fit_width'.tr()),
           ),
+          toggle(
+            'ink_two_columns',
+            Icons.view_column_outlined,
+            _columns,
+            _toggleColumns,
+          ),
+        ],
+        toggle(
+          'ink_menu_pen_only',
+          Icons.draw_outlined,
+          _penOnly,
+          () => _setStylusMode(!_penOnly),
+        ),
+        const Divider(height: 1),
+        if (!phone) ...[
+          toggle(
+            'ink_large_controls',
+            Icons.touch_app_outlined,
+            large,
+            () => _setControls(large: !large),
+          ),
+          for (final (dock, icon) in const [
+            (ControlDock.left, Icons.align_horizontal_left),
+            (ControlDock.bottom, Icons.align_vertical_bottom),
+            (ControlDock.right, Icons.align_horizontal_right),
+          ])
+            toggle(
+              'ink_dock_${dock.name}',
+              icon,
+              current == dock,
+              () => _setControls(dock: dock),
+            ),
+        ],
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.visibility_off_outlined),
+          onPressed: () => setState(() => _controlsHidden = true),
+          child: Text('ink_hide_controls'.tr()),
+        ),
       ],
-      builder: (context, controller, _) => IconButton(
-        tooltip: 'ink_pages'.tr(),
-        style: _selectedStyle(controller.isOpen),
-        icon: const Icon(Icons.auto_stories_outlined),
-        onPressed: _restoring || _restoreFailed
-            ? null
-            : () => controller.isOpen ? controller.close() : controller.open(),
-      ),
     );
   }
 
-  /// Previous and next page, the page number and fit to width.
-  List<Widget> _pageControls() => [
-    IconButton(
+  /// Previous and next page around the page number.
+  List<Widget> _pageControls(Axis axis) => [
+    ControlButton(
       tooltip: 'ink_previous_page'.tr(),
       icon: const Icon(Icons.keyboard_arrow_up),
       onPressed: () => _stepPage(-1),
     ),
     ValueListenableBuilder(
       valueListenable: _visiblePage,
-      builder: (context, page, _) => TextButton(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(56, 40),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+      builder: (context, _, _) {
+        final metrics = ControlScope.of(context);
+        return SizedBox(
+          width: axis == Axis.vertical ? metrics.extent : _pageNumberWidth,
+          height: axis == Axis.vertical
+              ? _pageNumberExtent
+              : metrics.extent - 4,
+          child: Tooltip(
+            message: 'ink_go_to_page'.tr(),
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _choosePage,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _pdf.isReady && !_restoring
+                      ? '${_currentPage.clamp(1, _pdf.pages.length)} / '
+                            '${_pdf.pages.length}'
+                      : '–',
+                ),
+              ),
+            ),
           ),
-        ),
-        onPressed: _choosePage,
-        child: Tooltip(
-          message: 'ink_go_to_page'.tr(),
-          child: Text(
-            _pdf.isReady && !_restoring
-                ? '${_currentPage.clamp(1, _pdf.pages.length)} / '
-                      '${_pdf.pages.length}'
-                : '–',
-          ),
-        ),
-      ),
+        );
+      },
     ),
-    IconButton(
+    ControlButton(
       tooltip: 'ink_next_page'.tr(),
       icon: const Icon(Icons.keyboard_arrow_down),
       onPressed: () => _stepPage(1),
     ),
-    IconButton(
-      tooltip: 'ink_fit_width'.tr(),
-      icon: const Icon(Icons.fit_screen_outlined),
-      onPressed: _fitWidth,
-    ),
   ];
-
-  /// A floating rounded panel over the page, like rnote's toolbars.
-  Widget _panel({
-    required Widget child,
-    Axis axis = Axis.horizontal,
-    bool scroll = true,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      elevation: 3,
-      color: scheme.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: scroll
-          ? SingleChildScrollView(
-              scrollDirection: axis,
-              padding: const EdgeInsets.all(4),
-              child: child,
-            )
-          : Padding(padding: const EdgeInsets.all(4), child: child),
-    );
-  }
-
-  Widget _divider({bool vertical = true}) {
-    final color = Theme.of(context).colorScheme.outlineVariant;
-    return vertical
-        ? Container(
-            width: 1,
-            height: 24,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            color: color,
-          )
-        : Container(
-            width: 24,
-            height: 1,
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            color: color,
-          );
-  }
+  static const _pageNumberExtent = 40.0;
+  static const _pageNumberWidth = 56.0;
 
   void _pickColor(Color color) {
     if (_recolorSelection(color)) {
@@ -1268,257 +1450,525 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
       if (_tool == InkTool.highlighter) {
         _marker = color;
       } else {
-        _tool = InkTool.pen;
+        if (_tool != InkTool.shape) _tool = InkTool.pen;
         _pen = color;
       }
     });
   }
 
-  final _palette = MenuController();
+  /// Whether the current tool draws with the current color.
+  bool get _drawsColor => switch (_tool) {
+    InkTool.pen || InkTool.highlighter || InkTool.shape => true,
+    _ => false,
+  };
 
-  Widget _swatch(Color color, {double size = 28, bool selected = false}) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size / 4),
-        border: Border.all(
-          width: 2.5,
-          color: selected ? scheme.primary : Colors.transparent,
-        ),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _tool == InkTool.highlighter
-              ? color.withValues(alpha: .6)
-              : color,
-          borderRadius: BorderRadius.circular(size / 4 - 3),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-      ),
+  /// Keeps the current color in the bar, or takes it out again.
+  Widget _pinButton() {
+    final name = _colorName;
+    final pinned = _pinned.contains(name);
+    return ControlButton(
+      tooltip: (pinned ? 'ink_unpin_color' : 'ink_pin_color').tr(),
+      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
+      selected: pinned,
+      onPressed: name == null ? null : () => _togglePin(name),
     );
   }
 
-  /// The current color in the bottom bar. Large swatches open above it, so
-  /// they stay reachable at the lower edge of a classroom board.
-  Widget _colorButton() {
-    final current = _color;
-    return MenuAnchor(
-      controller: _palette,
-      alignmentOffset: const Offset(0, 8),
-      menuChildren: [
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: SizedBox(
-            width: 3 * 64,
-            child: Wrap(
-              children: [
-                for (final MapEntry(key: name, value: color) in _colors.entries)
-                  Tooltip(
-                    message: 'ink_color_$name'.tr(),
-                    child: Semantics(
-                      button: true,
-                      selected: color == current,
-                      label: 'ink_color_$name'.tr(),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          _palette.close();
-                          _pickColor(color);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: _swatch(
-                            color,
-                            size: 56,
-                            selected: color == current,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-      builder: (context, controller, _) => IconButton(
-        tooltip: 'ink_color'.tr(),
-        style: _selectedStyle(controller.isOpen),
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
-        icon: _swatch(current),
-      ),
-    );
-  }
-
-  /// Delete, duplicate and recolor hints for the select tool.
-  List<Widget> _selectionActions() => [
-    ListenableBuilder(
-      listenable: Listenable.merge([_selection, _ink]),
-      builder: (_, _) {
-        final any = _selected != null && !_ink.drawing;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'ink_delete_selection'.tr(),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: any ? _deleteSelection : null,
-            ),
-            IconButton(
-              tooltip: 'ink_duplicate_selection'.tr(),
-              icon: const Icon(Icons.copy_all_outlined),
-              onPressed: any ? _duplicateSelection : null,
-            ),
-          ],
-        );
+  /// A color in the settings, or [pinned] to the bar.
+  Widget _colorButton(String name, {bool pinned = false}) {
+    final color = _colors[name]!;
+    return ControlButton(
+      tooltip: 'ink_color_$name'.tr(),
+      icon: ColorDot(color, selected: _drawsColor && color == _color),
+      onPressed: () {
+        if (pinned) _closePopup();
+        _pickColor(color);
       },
-    ),
-  ];
+    );
+  }
 
-  /// Width settings for drawing tools, and on narrow screens the extras.
-  Widget? _widthBar({required bool compact}) {
+  List<Widget> _widthControls() {
     final scheme = Theme.of(context).colorScheme;
     final value = _activeWidth;
-    final presets = _tool == InkTool.pen ? _penWidths : _widths;
-    final sized = switch (_tool) {
-      InkTool.pen || InkTool.highlighter || InkTool.eraser => true,
-      InkTool.navigate || InkTool.select || InkTool.space => false,
-    };
-    final selecting = _tool == InkTool.select;
-    if (!sized && !selecting && !compact) return null;
+    final presets = _tool == InkTool.pen || _tool == InkTool.shape
+        ? _penWidths
+        : _widths;
     // Preview dots in the ink color, unless it would vanish on the panel.
     final ink = _tool == InkTool.eraser || _color.computeLuminance() > .8
         ? scheme.onSurfaceVariant
         : _color;
     void set(double width) => setState(() {
-      if (_tool == InkTool.pen) {
-        _penWidth = width;
-      } else {
-        _width = width;
+      switch (_tool) {
+        case InkTool.pen || InkTool.shape:
+          _penWidth = width;
+        case InkTool.eraser:
+          _eraserWidth = width;
+        default:
+          _width = width;
       }
     });
-    return _panel(
-      axis: Axis.vertical,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (sized) ...[
-            IconButton(
-              tooltip: 'ink_width_more'.tr(),
-              icon: const Icon(Icons.add),
-              onPressed: value < 20 ? () => set(value + 1) : null,
-            ),
-            Tooltip(
-              message: 'ink_width'.tr(),
-              child: Text(
-                value.toStringAsFixed(0),
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-            IconButton(
-              tooltip: 'ink_width_less'.tr(),
-              icon: const Icon(Icons.remove),
-              onPressed: value > 1 ? () => set(value - 1) : null,
-            ),
-            _divider(vertical: false),
-            for (final preset in presets)
-              IconButton(
-                tooltip: '${'ink_width'.tr()} ${preset.toStringAsFixed(0)}',
-                isSelected: value == preset,
-                style: _selectedStyle(value == preset),
-                onPressed: () => set(preset),
-                icon: Container(
-                  width: 4 + preset * 1.4,
-                  height: 4 + preset * 1.4,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
-                ),
+    return [
+      ControlButton(
+        tooltip: 'ink_width_less'.tr(),
+        icon: const Icon(Icons.remove),
+        onPressed: value > 1 ? () => set(value - 1) : null,
+      ),
+      for (final preset in presets)
+        ControlButton(
+          tooltip: '${'ink_width'.tr()} ${preset.toStringAsFixed(0)}',
+          selected: value == preset,
+          onPressed: () => set(preset),
+          icon: Container(
+            width: 5 + preset * 1.7,
+            height: 5 + preset * 1.7,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+          ),
+        ),
+      ControlButton(
+        tooltip: 'ink_width_more'.tr(),
+        icon: const Icon(Icons.add),
+        onPressed: value < 20 ? () => set(value + 1) : null,
+      ),
+    ];
+  }
+
+  Widget _shapeIcon(InkShape shape) => switch (shape) {
+    InkShape.line => Transform.rotate(
+      angle: -math.pi / 4,
+      child: const Icon(Icons.horizontal_rule),
+    ),
+    InkShape.arrow => const Icon(Icons.north_east),
+    InkShape.rectangle => const Icon(Icons.rectangle_outlined),
+    InkShape.ellipse => const Icon(Icons.circle_outlined),
+  };
+
+  /// The settings of the current tool, or null when it has none to show.
+  Widget? _toolSettings() {
+    final names = _colors.keys.toList();
+    final colors = [
+      names.take(5).map(_colorButton).toList(),
+      [...names.skip(5).map(_colorButton), if (_drawsColor) _pinButton()],
+    ];
+    final List<List<Widget>> rows;
+    switch (_tool) {
+      case InkTool.navigate || InkTool.space || InkTool.laser:
+        return null;
+      case InkTool.pen || InkTool.highlighter:
+        rows = [...colors, _widthControls()];
+      case InkTool.shape:
+        rows = [
+          [
+            for (final shape in InkShape.values)
+              ControlButton(
+                tooltip: 'ink_shape_${shape.name}'.tr(),
+                icon: _shapeIcon(shape),
+                selected: _shape == shape,
+                onPressed: () => setState(() => _shape = shape),
               ),
           ],
-          if (selecting) ..._selectionActions(),
-          if ((sized || selecting) && compact) _divider(vertical: false),
-          if (compact) ..._extras(),
-        ],
+          ...colors,
+          _widthControls(),
+        ];
+      case InkTool.eraser:
+        rows = [
+          [
+            for (final mode in EraserMode.values)
+              ControlButton(
+                tooltip: 'ink_eraser_${mode.name}'.tr(),
+                icon: _EraserIcon(wholeStrokes: mode == EraserMode.stroke),
+                selected: _eraserMode == mode,
+                onPressed: () => setState(() => _eraserMode = mode),
+              ),
+            ControlButton(
+              tooltip: 'ink_clear_page'.tr(),
+              icon: const Icon(Icons.layers_clear_outlined),
+              onPressed: _clearPage,
+            ),
+          ],
+          _widthControls(),
+        ];
+      case InkTool.select:
+        final selected = _selected;
+        if (selected == null) return null;
+        rows = [
+          [
+            ControlButton(
+              tooltip: 'ink_delete_selection'.tr(),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _deleteSelection,
+            ),
+            ControlButton(
+              tooltip: 'ink_duplicate_selection'.tr(),
+              icon: const Icon(Icons.copy_all_outlined),
+              onPressed: _duplicateSelection,
+            ),
+          ],
+          if (selected.items.any((item) => item is InkStroke)) ...colors,
+        ];
+    }
+    return ControlPanel(
+      child: SingleChildScrollView(
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in rows)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: row,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  /// Page and input options. Narrow screens show them in the side panel.
-  List<Widget> _extras() => [
-    PopupMenuButton<String>(
-      tooltip: 'ink_insert_image'.tr(),
-      icon: const Icon(Icons.add_photo_alternate_outlined),
-      onSelected: (action) => _insertImage(paste: action == 'paste'),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: 'file', child: Text('ink_insert_image'.tr())),
-        PopupMenuItem(value: 'paste', child: Text('ink_paste_image'.tr())),
-      ],
-    ),
-    IconButton(
-      tooltip: 'ink_pen_only'.tr(),
-      isSelected: _penOnly,
-      selectedIcon: const Icon(Icons.draw),
-      icon: const Icon(Icons.draw_outlined),
-      style: _selectedStyle(_penOnly),
-      onPressed: () => _setStylusMode(!_penOnly),
-    ),
-    if (widget.isPdf)
-      IconButton(
-        tooltip: (_columns ? 'ink_one_column' : 'ink_two_columns').tr(),
-        icon: Icon(
-          _columns ? Icons.view_agenda_outlined : Icons.view_column_outlined,
-        ),
-        onPressed: _toggleColumns,
-      ),
-  ];
+  /// The tools on one side, then undo, pages and menus on the other. It
+  /// takes two rows when the window is too narrow for one.
+  Widget _toolbar(
+    ControlDock dock, {
+    required List<InkTool> tools,
+    required List<String> pinned,
+    required bool twoRows,
+    required bool large,
+    required bool phone,
+  }) {
+    final axis = dock == ControlDock.bottom ? Axis.horizontal : Axis.vertical;
+    final divider = ControlDivider(axis: axis);
+    return ListenableBuilder(
+      listenable: _ink,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final side = BorderSide(color: scheme.outlineVariant);
+        final history = [
+          ControlButton(
+            tooltip: 'undo'.tr(),
+            icon: const Icon(Icons.undo),
+            onPressed: _ink.canUndo ? _ink.undo : null,
+          ),
+          ControlButton(
+            tooltip: 'ink_redo'.tr(),
+            icon: const Icon(Icons.redo),
+            onPressed: _ink.canRedo ? _ink.redo : null,
+          ),
+        ];
+        final pages = widget.isPdf ? _pageControls(axis) : const <Widget>[];
+        final menus = [
+          if (widget.isPdf) _newPageButton(),
+          _menuButton(
+            tooltip: 'ink_pages'.tr(),
+            icon: Icons.auto_stories_outlined,
+            children: _pageMenuItems(),
+          ),
+          _moreButton(large: large, phone: phone, current: dock, tools: tools),
+        ];
+        final drawing = [for (final tool in tools) _toolButton(tool)];
+        final colors = [
+          for (final name in pinned) _colorButton(name, pinned: true),
+        ];
+        return Material(
+          color: scheme.surfaceContainer,
+          shape: switch (dock) {
+            ControlDock.bottom => Border(top: side),
+            ControlDock.left => Border(right: side),
+            ControlDock.right => Border(left: side),
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(ControlMetrics.padding),
+            child: twoRows
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(children: [...drawing, const Spacer(), ...history]),
+                      Row(
+                        children: [
+                          ...pages,
+                          const Spacer(),
+                          ...colors,
+                          if (colors.isNotEmpty) const Spacer(),
+                          ...menus,
+                        ],
+                      ),
+                    ],
+                  )
+                : Flex(
+                    direction: axis,
+                    children: [
+                      ...drawing,
+                      if (colors.isNotEmpty) divider,
+                      ...colors,
+                      const Spacer(),
+                      ...history,
+                      divider,
+                      ...pages,
+                      if (pages.isNotEmpty) divider,
+                      ...menus,
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
 
-  // Narrow screens wrap the bar onto a second row so undo stays reachable.
-  Widget _toolbar({required bool compact}) => _panel(
-    scroll: false,
-    child: Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
+  /// Menus follow the size of the controls they open from.
+  Widget _themed({required bool large, required Widget child}) {
+    if (!large) return child;
+    const style = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(240, 52)),
+      iconSize: WidgetStatePropertyAll(24),
+    );
+    return Theme(
+      data: Theme.of(context)
+          .copyWith(menuButtonTheme: const MenuButtonThemeData(style: style)),
+      child: child,
+    );
+  }
+
+  /// The page with the bar along one edge. The bar never covers the page.
+  Widget _workspace(BuildContext context, BoxConstraints constraints) {
+    const padding = 2 * ControlMetrics.padding;
+    final phone = constraints.maxWidth < _phoneWidth;
+    final large = _isLarge(constraints.maxWidth);
+    final wanted = large ? ControlMetrics.large : ControlMetrics.normal;
+    // The narrowest phones keep the least used tools in the menu.
+    final tools = [
+      InkTool.navigate,
+      InkTool.pen,
+      InkTool.highlighter,
+      InkTool.shape,
+      InkTool.eraser,
+      InkTool.select,
+      if (constraints.maxWidth >= 10 * wanted.extent + padding) ...[
+        InkTool.space,
+        InkTool.laser,
+      ],
+    ];
+    final buttons = tools.length + 2 + (widget.isPdf ? 5 : 2);
+    double fixed(double pageNumber) =>
+        padding +
+        2 * ControlDivider.extent +
+        (widget.isPdf ? pageNumber : 0) +
+        ControlMetrics.gap;
+    // At a side, the document actions stay clear above the bar.
+    double sideTop(ControlDock dock) => dock == ControlDock.right || !_detached
+        ? wanted.extent + padding + 2 + 2 * ControlMetrics.gap
+        : 0;
+    final sideSpace =
+        (constraints.maxHeight - sideTop(_dock) - fixed(_pageNumberExtent)) /
+        buttons;
+    final dock = phone || sideSpace < 40 ? ControlDock.bottom : _dock;
+    final side = dock != ControlDock.bottom;
+    // Pinned colors take part in one row, or move to the second.
+    final rowSpace =
+        (constraints.maxWidth -
+            fixed(_pageNumberWidth) -
+            (_pinned.isEmpty ? 0 : ControlDivider.extent)) /
+        (buttons + _pinned.length);
+    final twoRows = !side && rowSpace < 40;
+    final metrics = ControlMetrics(
+      math
+          .min(
+            wanted.extent,
+            side
+                ? sideSpace
+                : twoRows
+                ? (constraints.maxWidth - padding) / (tools.length + 2)
+                : rowSpace,
+          )
+          .floorToDouble(),
+    );
+    final top = side ? sideTop(dock) : 0.0;
+    // Show as many of them as fit.
+    final spare = side
+        ? constraints.maxHeight -
+              top -
+              fixed(_pageNumberExtent) -
+              ControlDivider.extent -
+              buttons * metrics.extent
+        : twoRows
+        ? constraints.maxWidth -
+              padding -
+              (widget.isPdf ? _pageNumberWidth : 0) -
+              (widget.isPdf ? 5 : 2) * metrics.extent
+        : double.infinity;
+    final pinned = _pinned
+        .take(
+          spare.isInfinite
+              ? _pinned.length
+              : math.max(0, spare ~/ metrics.extent),
+        )
+        .toList();
+
+    final area = Stack(
       children: [
-        _toolButton(InkTool.navigate, Icons.pan_tool_outlined),
-        _toolButton(InkTool.pen, Icons.edit_outlined),
-        _toolButton(InkTool.highlighter, Icons.border_color_outlined),
-        _eraserButton(),
-        _toolButton(InkTool.select, Icons.highlight_alt),
-        _toolButton(InkTool.space, Icons.height),
-        if (!compact) _divider(),
-        _colorButton(),
-        if (!compact) _divider(),
-        if (!compact) ...[..._extras(), _divider()],
-        if (widget.isPdf) ..._pageControls(),
-        ListenableBuilder(
-          listenable: _ink,
-          builder: (_, _) => _pageMenuButton(),
-        ),
-        if (!compact) _divider(),
-        ListenableBuilder(
-          listenable: _ink,
-          builder: (_, _) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'undo'.tr(),
-                icon: const Icon(Icons.undo),
-                onPressed: _ink.canUndo ? _ink.undo : null,
-              ),
-              IconButton(
-                tooltip: 'ink_redo'.tr(),
-                icon: const Icon(Icons.redo),
-                onPressed: _ink.canRedo ? _ink.redo : null,
-              ),
-            ],
+        Positioned.fill(
+          // Drawing goes on right away and puts the settings aside.
+          child: Listener(
+            onPointerDown: (_) => _closePopup(),
+            child: SizedBox.expand(key: _viewport, child: _viewer()),
           ),
         ),
+        if (_controlsHidden)
+          Positioned(
+            right: ControlMetrics.gap,
+            bottom: ControlMetrics.gap,
+            child: ControlPanel(
+              child: ControlButton(
+                tooltip: 'ink_show_controls'.tr(),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => setState(() => _controlsHidden = false),
+              ),
+            ),
+          )
+        else if (_popup || _tool == InkTool.select)
+          Positioned.fill(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_selection, _ink]),
+              builder: (_, _) {
+                final settings = _ink.drawing ? null : _toolSettings();
+                if (settings == null) return const SizedBox.shrink();
+                return CustomSingleChildLayout(
+                  delegate: ToolPopupLayout(
+                    dock: dock,
+                    anchor:
+                        top +
+                        ControlMetrics.padding +
+                        metrics.extent * (tools.indexOf(_tool) + .5),
+                  ),
+                  child: settings,
+                );
+              },
+            ),
+          ),
       ],
-    ),
-  );
+    );
+    final bar = _controlsHidden
+        ? null
+        : Padding(
+            padding: EdgeInsets.only(top: top),
+            child: _toolbar(
+              dock,
+              tools: tools,
+              pinned: pinned,
+              twoRows: twoRows,
+              large: large,
+              phone: phone,
+            ),
+          );
+    return ControlScope(
+      metrics: metrics,
+      child: _themed(
+        large: large,
+        child: Flex(
+          direction: side ? Axis.horizontal : Axis.vertical,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (dock == ControlDock.left) ?bar,
+            Expanded(key: _areaKey, child: area),
+            if (dock != ControlDock.left) ?bar,
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Keeps the viewer alive when the bar moves to another edge.
+  final _areaKey = GlobalKey();
+
+  /// Back, window, save and export in the upper corners.
+  Widget _documentActions(BuildContext context, BoxConstraints constraints) {
+    final large = _isLarge(constraints.maxWidth);
+    return Padding(
+      padding: const EdgeInsets.all(ControlMetrics.gap),
+      child: ControlScope(
+        metrics: large ? ControlMetrics.large : ControlMetrics.normal,
+        child: Stack(
+          children: [
+            if (!_detached)
+              Align(
+                alignment: Alignment.topLeft,
+                child: ControlPanel(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ControlButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        icon: const BackButtonIcon(),
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.topRight,
+              child: ControlPanel(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.onMove != null)
+                      ControlButton(
+                        tooltip: (_detached ? 'ink_return' : 'ink_open_window')
+                            .tr(),
+                        icon: _moving
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                _detached
+                                    ? Icons.move_to_inbox_outlined
+                                    : Icons.open_in_new,
+                              ),
+                        onPressed: _busy || _moving ? null : _move,
+                      ),
+                    if (_detached)
+                      ControlButton(
+                        tooltip: 'ink_fullscreen'.tr(),
+                        onPressed: _toggleFullScreen,
+                        icon: Icon(
+                          _fullScreen
+                              ? Icons.fullscreen_exit
+                              : Icons.fullscreen,
+                        ),
+                      ),
+                    if (widget.onSave != null)
+                      ListenableBuilder(
+                        listenable: _ink,
+                        builder: (_, _) => _saveButton(),
+                      ),
+                    ListenableBuilder(
+                      listenable: _ink,
+                      builder: (_, _) => ControlButton(
+                        tooltip:
+                            (widget.isPdf ? 'ink_export_pdf' : 'ink_export_png')
+                                .tr(),
+                        icon: const Icon(Icons.download_outlined),
+                        onPressed:
+                            _busy ||
+                                _restoring ||
+                                _restoreFailed ||
+                                _ink.drawing ||
+                                (!_ink.hasInk && _templates.isEmpty && !_saved)
+                            ? null
+                            : _export,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _saveButton() {
     final saving = _pending != null;
@@ -1537,7 +1987,7 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
         !_restoring &&
         !_restoreFailed &&
         !_closing;
-    return IconButton(
+    return ControlButton(
       tooltip: label.tr(),
       icon: Icon(icon),
       onPressed: enabled ? _save : null,
@@ -1574,53 +2024,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
                     ? Center(child: Text('ink_restore_failed'.tr()))
                     : AbsorbPointer(
                         absorbing: _busy || _closing || _restoring,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: SizedBox.expand(
-                                key: _viewport,
-                                child: _viewer(),
-                              ),
-                            ),
-                            // Floating panels leave the page visible around them.
-                            SafeArea(
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Theme(
-                                  data: Theme.of(context).copyWith(
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final compact =
-                                          constraints.maxWidth < 560;
-                                      return Stack(
-                                        children: [
-                                          // Between the top and bottom panels.
-                                          Padding(
-                                            padding: EdgeInsets.only(
-                                              top: 56,
-                                              bottom: compact ? 104 : 56,
-                                            ),
-                                            child: Align(
-                                              alignment: Alignment.centerLeft,
-                                              child:
-                                                  _widthBar(compact: compact) ??
-                                                  const SizedBox.shrink(),
-                                            ),
-                                          ),
-                                          Align(
-                                            alignment: Alignment.bottomCenter,
-                                            child: _toolbar(compact: compact),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        child: SafeArea(
+                          child: LayoutBuilder(builder: _workspace),
                         ),
                       ),
               ),
@@ -1632,96 +2037,8 @@ class _AnnotationScreenState extends State<AnnotationScreen> {
                   right: 0,
                   child: LinearProgressIndicator(minHeight: 3),
                 ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Theme(
-                    data: Theme.of(context)
-                        .copyWith(visualDensity: VisualDensity.compact),
-                    child: Stack(
-                      children: [
-                        if (!_detached)
-                          Align(
-                            alignment: Alignment.topLeft,
-                            child: _panel(
-                              child: BackButton(
-                                onPressed: () => Navigator.maybePop(context),
-                              ),
-                            ),
-                          ),
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: _panel(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.onMove != null)
-                                  IconButton(
-                                    tooltip:
-                                        (_detached
-                                                ? 'ink_return'
-                                                : 'ink_open_window')
-                                            .tr(),
-                                    icon: _moving
-                                        ? const SizedBox.square(
-                                            dimension: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : Icon(
-                                            _detached
-                                                ? Icons.move_to_inbox_outlined
-                                                : Icons.open_in_new,
-                                          ),
-                                    onPressed: _busy || _moving ? null : _move,
-                                  ),
-                                if (_detached)
-                                  IconButton(
-                                    tooltip: 'ink_fullscreen'.tr(),
-                                    onPressed: _toggleFullScreen,
-                                    icon: Icon(
-                                      _fullScreen
-                                          ? Icons.fullscreen_exit
-                                          : Icons.fullscreen,
-                                    ),
-                                  ),
-
-                                if (widget.onSave != null)
-                                  ListenableBuilder(
-                                    listenable: _ink,
-                                    builder: (_, _) => _saveButton(),
-                                  ),
-                                ListenableBuilder(
-                                  listenable: _ink,
-                                  builder: (_, _) => IconButton(
-                                    tooltip:
-                                        (widget.isPdf
-                                                ? 'ink_export_pdf'
-                                                : 'ink_export_png')
-                                            .tr(),
-                                    icon: const Icon(Icons.download_outlined),
-                                    onPressed:
-                                        _busy ||
-                                            _restoring ||
-                                            _restoreFailed ||
-                                            _ink.drawing ||
-                                            (!_ink.hasInk &&
-                                                _templates.isEmpty &&
-                                                !_saved)
-                                        ? null
-                                        : _export,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              if (!_controlsHidden || _restoreFailed)
+                SafeArea(child: LayoutBuilder(builder: _documentActions)),
             ],
           ),
         ),

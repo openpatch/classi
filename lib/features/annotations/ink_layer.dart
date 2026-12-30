@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import 'ink.dart';
+import 'ink_shapes.dart';
+import 'laser_trail.dart';
 import 'selection.dart';
 
 /// Sends a touch to whatever lies beneath the ink layers, such as the PDF
@@ -71,6 +75,7 @@ class InkLayer extends StatefulWidget {
     required this.width,
     this.penOnly = false,
     this.eraserMode = EraserMode.split,
+    this.shape = InkShape.line,
     this.onWheel,
     this.onTouch,
     this.onStylus,
@@ -96,6 +101,7 @@ class InkLayer extends StatefulWidget {
   /// viewer underneath while drawing.
   final void Function(PointerSignalEvent)? onWheel;
   final EraserMode eraserMode;
+  final InkShape shape;
   final InkDocument document;
   final int page;
   final InkTool tool;
@@ -109,7 +115,8 @@ class InkLayer extends StatefulWidget {
 
 enum _Drag { move, resize, lasso, space }
 
-class _InkLayerState extends State<InkLayer> {
+class _InkLayerState extends State<InkLayer>
+    with SingleTickerProviderStateMixin {
   int? _pointer;
   final _guides = SelectionGuides();
   final _ownSelection = InkSelection();
@@ -118,8 +125,39 @@ class _InkLayerState extends State<InkLayer> {
   // Palm erasing uses the contact size instead of the selected width.
   bool _palm = false;
 
+  late final _laser = LaserTrail(this);
+  bool _pointing = false;
+
+  // Keeping the pen still at the end of a stroke straightens it.
+  Timer? _hold;
+  Offset _holdAt = Offset.zero;
+  static const _holdTime = Duration(milliseconds: 600);
+  static const _holdSlop = 6.0;
+
+  void _watchHold(PointerEvent event) {
+    if (_erasing ||
+        (widget.tool != InkTool.pen && widget.tool != InkTool.highlighter)) {
+      return;
+    }
+    if (_hold != null && (event.position - _holdAt).distance <= _holdSlop) {
+      return;
+    }
+    _stopHold();
+    _holdAt = event.position;
+    _hold = Timer(_holdTime, () {
+      if (widget.document.straighten()) HapticFeedback.selectionClick();
+    });
+  }
+
+  void _stopHold() {
+    _hold?.cancel();
+    _hold = null;
+  }
+
   void _cancelGesture() {
     _pointer = null;
+    _pointing = false;
+    _stopHold();
     if (_drag != null) {
       _endDrag(cancel: true);
     } else {
@@ -172,22 +210,26 @@ class _InkLayerState extends State<InkLayer> {
     _startBounds = boundsOf(targets) ?? Rect.zero;
   }
 
-  void _beginSelect(Offset p) {
+  void _beginSelect(Offset p, {required bool touch}) {
     final doc = widget.document;
     final selected = _selection.on(doc, widget.page);
     final bounds = boundsOf(selected);
     if (bounds != null) {
       final box = bounds.inflate(4 * _unit);
-      if ((p - box.bottomRight).distance <= (selectionHandle + 6) * _unit) {
+      if ((p - box.bottomRight).distance <=
+          (selectionHandle + (touch ? 20 : 6)) * _unit) {
         return _start(_Drag.resize, selected);
       }
       if (box.contains(p)) return _start(_Drag.move, selected);
     }
     // Tapping an object selects it, and dragging moves it right away.
-    for (final item in doc.items(widget.page).reversed) {
-      if (item.hits(p, 6 * _unit)) {
-        _selection.select(widget.page, [item]);
-        return _start(_Drag.move, [item]);
+    // Fingers are less precise, so they also reach what is close by.
+    for (final reach in [6.0, if (touch) 18.0]) {
+      for (final item in doc.items(widget.page).reversed) {
+        if (item.hits(p, reach * _unit)) {
+          _selection.select(widget.page, [item]);
+          return _start(_Drag.move, [item]);
+        }
       }
     }
     _selection.clear();
@@ -283,11 +325,16 @@ class _InkLayerState extends State<InkLayer> {
   @override
   void didUpdateWidget(InkLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.tool != oldWidget.tool) _cursor.value = null;
+    if (widget.tool != oldWidget.tool) {
+      _cursor.value = null;
+      _stopHold();
+    }
   }
 
   @override
   void dispose() {
+    _stopHold();
+    _laser.dispose();
     _guides.dispose();
     _ownSelection.dispose();
     _cursor.dispose();
@@ -304,7 +351,9 @@ class _InkLayerState extends State<InkLayer> {
         _erasing || widget.tool == InkTool.eraser || _invertedStylus(e);
     if (!erase &&
         widget.tool != InkTool.pen &&
-        widget.tool != InkTool.highlighter) {
+        widget.tool != InkTool.highlighter &&
+        widget.tool != InkTool.shape &&
+        widget.tool != InkTool.laser) {
       _cursor.value = null;
       return;
     }
@@ -342,6 +391,8 @@ class _InkLayerState extends State<InkLayer> {
           cursor: switch (widget.tool) {
             InkTool.pen ||
             InkTool.highlighter ||
+            InkTool.shape ||
+            InkTool.laser ||
             InkTool.eraser => SystemMouseCursors.none,
             InkTool.space => SystemMouseCursors.resizeUpDown,
             _ => MouseCursor.defer,
@@ -389,7 +440,7 @@ class _InkLayerState extends State<InkLayer> {
                   return;
                 }
               }
-              if (doc.drawing) return;
+              if (doc.drawing || _pointing) return;
               // A flat hand or fist erases, also in stylus mode.
               if (_palmSize(event) case final size?) {
                 _startErasing(event, size);
@@ -409,8 +460,14 @@ class _InkLayerState extends State<InkLayer> {
                       widget.tool == InkTool.space)) {
                 _origin = _point(event);
                 widget.tool == InkTool.select
-                    ? _beginSelect(_origin)
+                    ? _beginSelect(_origin, touch: touch)
                     : _beginSpace(_origin);
+                return;
+              }
+              if (!erase && widget.tool == InkTool.laser) {
+                _pointing = true;
+                _updateCursor(event);
+                _laser.add(event.localPosition, start: true);
                 return;
               }
               final tool = erase ? InkTool.eraser : widget.tool;
@@ -424,6 +481,7 @@ class _InkLayerState extends State<InkLayer> {
                 widget.width,
                 pressure: _pressure(event),
                 eraserMode: widget.eraserMode,
+                shape: widget.shape,
               );
             },
             onPointerMove: (event) {
@@ -439,7 +497,7 @@ class _InkLayerState extends State<InkLayer> {
               }
               // A hand often lands with the fingertips and then presses flat.
               if (_palmSize(event) case final size?) {
-                if (!_palm && _drag == null) {
+                if (!_palm && _drag == null && !_pointing) {
                   _cancelGesture();
                   _startErasing(event, size);
                   _track(event);
@@ -449,8 +507,12 @@ class _InkLayerState extends State<InkLayer> {
               }
               if (_drag != null) {
                 _dragTo(_point(event));
+              } else if (_pointing) {
+                _updateCursor(event);
+                _laser.add(event.localPosition);
               } else {
                 _updateCursor(event);
+                _watchHold(event);
                 doc.move(_point(event), pressure: _pressure(event));
               }
             },
@@ -458,6 +520,8 @@ class _InkLayerState extends State<InkLayer> {
               _release(event);
               if (_pointer != event.pointer) return;
               _pointer = null;
+              _stopHold();
+              if (_pointing) return _end(event);
               if (_drag != null) {
                 _dragTo(_point(event));
                 return _endDrag();
@@ -470,6 +534,8 @@ class _InkLayerState extends State<InkLayer> {
               _release(event);
               if (_pointer != event.pointer) return;
               _pointer = null;
+              _stopHold();
+              if (_pointing) return _end(event);
               if (_drag != null) return _endDrag(cancel: true);
               doc.finish(cancel: true);
               _end(event);
@@ -514,10 +580,15 @@ class _InkLayerState extends State<InkLayer> {
                   ),
                 ),
                 IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: LaserPainter(_laser)),
+                  ),
+                ),
+                IgnorePointer(
                   child: CustomPaint(
                     painter: _CursorPainter(
                       _cursor,
-                      widget.color,
+                      widget.tool == InkTool.laser ? laserColor : widget.color,
                       Theme.of(context).colorScheme.outline,
                     ),
                   ),
@@ -550,6 +621,7 @@ class _InkLayerState extends State<InkLayer> {
   void _end(PointerEvent event) {
     _erasing = false;
     _palm = false;
+    _pointing = false;
     // A lifted stylus may never send another hover or exit event.
     if (event.kind != PointerDeviceKind.mouse || event is PointerCancelEvent) {
       _cursor.value = null;

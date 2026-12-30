@@ -8,8 +8,8 @@ for manual LMS upload. Everything should work offline.
 
 - Open a PDF, PNG or JPEG attachment and choose **Annotate**. Use the hand
   to pan and zoom, then select the pen, highlighter or eraser. The eraser
-  cuts through strokes; press it again to remove whole strokes instead. Its
-  size follows the line width and a circle shows where it will erase.
+  cuts through strokes or removes whole ones, chosen beside it. It has its
+  own size, and a circle shows where it will erase.
   Undo and redo follow edits across pages.
 - New pen strokes round small corners and respond to stylus pressure when
   available. Flip a compatible pen or hold its primary barrel button to
@@ -18,6 +18,12 @@ for manual LMS upload. Everything should work offline.
   fingers pan and zoom like the hand tool. Without it, switch to the hand
   tool to navigate with touch. The mouse wheel scrolls and Ctrl+wheel zooms
   with any tool.
+- **Shapes** draws lines, arrows, rectangles and ellipses by dragging. Nearly
+  level or diagonal lines, squares and circles snap. Holding the pen or
+  highlighter still for a moment at the end of a stroke straightens a line;
+  a large freehand rectangle or ellipse becomes a clean one. The first undo
+  brings the freehand stroke back. Shapes are saved as ordinary strokes.
+- **Pointer** leaves a red trail that fades by itself and is never saved.
 - Choose **Insert image** for PNG, JPEG or WebP files, or paste a clipboard
   image with Ctrl+V (⌘V on Mac). The file picker opens on the main window.
   The new image is selected: drag it to move it or drag the corner handle
@@ -25,24 +31,40 @@ for manual LMS upload. Everything should work offline.
   longer side in the editable copy and includes it in flattened exports.
 - **Select** picks up strokes and images: tap one, or draw a lasso around
   strokes. Drag the selection to move it, drag its corner handle to resize
-  it, tap a color to recolor its strokes, or use Delete and Ctrl+D (also in
-  the side panel). **Vertical space** pushes everything that starts below
+  it, tap a color to recolor its strokes, or use Delete and Ctrl+D (also
+  in the popup). **Vertical space** pushes everything that starts below
   the pointer down, or pulls it up when dragging upwards.
-- The current color sits in the bottom bar, within reach on a classroom
-  board. Tapping it opens large swatches.
+- One slim bar of icons spans the lower edge: tools first, then a gap, then
+  undo, pages and menus. Narrow windows split it into two rows. The bar has
+  its own space and never covers the page.
+- Pressing a tool selects it and opens its settings above the button: colors,
+  line widths, shapes or eraser modes. Drawing or pressing the tool again
+  closes them. A line under the pen, highlighter and shape icons shows the
+  color. With **Select**, colors and actions appear once something is selected.
+- **More → Large controls for the board** enlarges the icons, by default in
+  the separate window. The bar can move to the left or right edge if the
+  window is tall enough. **Hide tools** leaves a single button that brings
+  it back. Size and position are remembered per device; choices made in the
+  separate window are stored when the drawing returns to Classi.
+- **New page** in the bar shows the papers to choose from, with the one used
+  last highlighted. The page number opens pictures of all pages with their
+  annotations.
+- The pin beside the colors keeps the current color in the bar. A pinned
+  color is one tap away with every tool. Pins are remembered per device.
+- Separate windows follow the theme and title bar colors of the main window.
 - Two fingers always pan and zoom: a second finger drops the stroke the
   first finger started. A flat hand or fist erases with its contact size
   on boards whose touch driver reports contact sizes (not every board
   does); in stylus mode only a hand that lands flat erases.
 - PDFs show previous/next page (by row in two columns), the page number
-  (tap for a grid of pages) and fit to width in the bottom bar. The page
+  (tap for pictures of all pages) beside the tools, and fit to width under **More**. The page
   menu inserts boards, moves pages, clears a page's annotations or removes
   a page from the copy. Page changes share the ink undo history. Removed
   pages keep their ink and stable number, so undo restores them.
 - In Lesson Mode, open the attachments folder and choose **Whiteboard**.
   In a PDF or whiteboard, **Insert page after current page** adds a blank,
   squared, ruled or dotted landscape page after the page in view.
-- Choose **Show two columns** in the bottom toolbar to annotate consecutive
+- Choose **Show two columns** under **More** to annotate consecutive
   pages side by side. With the hand tool, tap a worksheet and choose **Add
   whiteboard beside this page**. The worksheet moves to the left and the new
   board appears on the right. Paste targets the last page touched in the

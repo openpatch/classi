@@ -86,6 +86,7 @@ class _AttachmentListState extends ConsumerState<AttachmentList> {
                       context,
                       ref,
                       bytes,
+                      template: template,
                       scope: widget.scope,
                     );
                   },
