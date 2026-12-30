@@ -44,7 +44,7 @@ class ExamStructureTab extends ConsumerWidget {
             )
           : ContentConstraints(
               child: ListView(
-                padding: appScreenPadding.copyWith(bottom: 96),
+                padding: screenPadding(context).copyWith(bottom: 96),
                 children: [
                   if (!_editable)
                     Card(

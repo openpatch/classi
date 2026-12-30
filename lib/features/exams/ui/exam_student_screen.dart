@@ -122,7 +122,7 @@ class ExamStudentScreen extends ConsumerWidget {
       ),
       body: ContentConstraints(
         child: ListView(
-          padding: appScreenPadding,
+          padding: screenPadding(context),
           children: [
             if (!row.present || row.participant?.gradeOverride != null)
               Card(

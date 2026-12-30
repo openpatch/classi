@@ -42,12 +42,7 @@ class SchoolYearDetailScreen extends ConsumerWidget {
           }
           return ContentConstraints(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.large,
-                AppSpacing.large,
-                AppSpacing.large,
-                96,
-              ),
+              padding: screenPadding(context, hasFab: true),
               children: [
                 _TimeframesCard(schoolYear: year),
                 const SizedBox(height: AppSpacing.large),

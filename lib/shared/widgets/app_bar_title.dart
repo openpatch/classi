@@ -21,7 +21,10 @@ class AppBarTitle extends StatelessWidget {
         Text(
           subtitleText,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium,
+          // Many app bars carry a group's color, so the subtitle follows the
+          // bar's foreground instead of the theme's text color.
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: DefaultTextStyle.of(context).style.color),
         ),
       ],
     );

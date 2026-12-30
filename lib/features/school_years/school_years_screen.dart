@@ -50,12 +50,7 @@ class SchoolYearsScreen extends ConsumerWidget {
 
           return ContentConstraints(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.large,
-                AppSpacing.large,
-                AppSpacing.large,
-                96,
-              ),
+              padding: screenPadding(context, hasFab: true),
               children: [
                 // The app's card theme has no margin, so lists space their
                 // own cards. Separators rather than trailing gaps, to keep the

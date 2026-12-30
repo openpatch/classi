@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/widgets/adaptive_layout.dart';
+import '../../shared/theme/app_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -156,8 +158,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   : items;
 
               return ContentConstraints(
+                maxWidth: kWideContentMaxWidth,
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: screenPadding(context, hasFab: true),
                   children: [
                     Card(
                       child: Padding(
@@ -224,28 +227,40 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                         title: 'empty_list_items'.tr(),
                       )
                     else
-                      for (final item in visibleItems)
-                        _ChecklistItemTile(
-                          item: item,
-                          linkedStudents: [
-                            for (final studentId in listItemStudentIds(item))
-                              if (studentsById[studentId] != null)
-                                studentsById[studentId]!,
-                          ],
-                          onChanged: (checked) => ref
-                              .read(listRepositoryProvider)
-                              .toggleItem(itemId: item.id, checked: checked),
-                          onEdit: () => _editItem(
-                            context,
-                            list: list,
-                            item: item,
-                            groups: groups,
-                            students: studentsValue.value ?? const <Student>[],
-                          ),
-                          onDelete: () => ref
-                              .read(listRepositoryProvider)
-                              .deleteItem(item.id),
-                        ),
+                      AdaptiveGrid(
+                        minItemWidth: 380,
+                        children: [
+                          for (final item in visibleItems)
+                            _ChecklistItemTile(
+                              key: ValueKey(item.id),
+                              item: item,
+                              linkedStudents: [
+                                for (final studentId in listItemStudentIds(
+                                  item,
+                                ))
+                                  if (studentsById[studentId] != null)
+                                    studentsById[studentId]!,
+                              ],
+                              onChanged: (checked) => ref
+                                  .read(listRepositoryProvider)
+                                  .toggleItem(
+                                    itemId: item.id,
+                                    checked: checked,
+                                  ),
+                              onEdit: () => _editItem(
+                                context,
+                                list: list,
+                                item: item,
+                                groups: groups,
+                                students:
+                                    studentsValue.value ?? const <Student>[],
+                              ),
+                              onDelete: () => ref
+                                  .read(listRepositoryProvider)
+                                  .deleteItem(item.id),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
               );
@@ -361,6 +376,7 @@ class _ChecklistItemTile extends ConsumerWidget {
     required this.onChanged,
     required this.onEdit,
     required this.onDelete,
+    super.key,
   });
 
   final ChecklistItem item;

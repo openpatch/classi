@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../shared/widgets/adaptive_layout.dart';
+import '../../shared/theme/app_ui.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/security/security_preferences_service.dart';
 import '../../core/session/app_session_controller.dart';
@@ -38,129 +40,180 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text('settings'.tr())),
       body: ContentConstraints(
+        maxWidth: kWideContentMaxWidth,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
-            _SectionCard(
-              title: 'sort_students'.tr(),
-              child: SegmentedButton<StudentSortField>(
-                segments: [
-                  ButtonSegment(
-                    value: StudentSortField.lastName,
-                    label: Text('sort_by_last_name'.tr()),
+            AdaptivePanes(
+              equalColumns: true,
+              panes: [
+                AdaptivePane(
+                  id: 'sorting',
+                  child: _SectionCard(
+                    title: 'sort_students'.tr(),
+                    child: SegmentedButton<StudentSortField>(
+                      segments: [
+                        ButtonSegment(
+                          value: StudentSortField.lastName,
+                          label: Text('sort_by_last_name'.tr()),
+                        ),
+                        ButtonSegment(
+                          value: StudentSortField.firstName,
+                          label: Text('sort_by_first_name'.tr()),
+                        ),
+                      ],
+                      selected: {ref.watch(studentSortFieldProvider)},
+                      onSelectionChanged: (selection) => ref
+                          .read(studentSortControllerProvider)
+                          .setSortField(selection.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: StudentSortField.firstName,
-                    label: Text('sort_by_first_name'.tr()),
+                ),
+                AdaptivePane(
+                  id: 'theme',
+                  child: _SectionCard(
+                    title: 'theme'.tr(),
+                    child: _ThemeModeSection(),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'grade-systems',
+                  child: const _SectionCard(
+                    title: '',
+                    child: _GradeSystemsSection(),
+                  ),
+                ),
+                if (TypstService.isSupportedPlatform) ...[
+                  AdaptivePane(
+                    id: 'typst',
+                    side: true,
+                    child: _SectionCard(
+                      title: 'typst_settings'.tr(),
+                      child: const TypstSettingsSection(),
+                    ),
+                  ),
+                  AdaptivePane(
+                    id: 'material-folder',
+                    side: true,
+                    child: _SectionCard(
+                      title: 'material_folder'.tr(),
+                      child: const MaterialSettingsSection(),
+                    ),
                   ),
                 ],
-                selected: {ref.watch(studentSortFieldProvider)},
-                onSelectionChanged: (selection) => ref
-                    .read(studentSortControllerProvider)
-                    .setSortField(selection.first),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(title: 'theme'.tr(), child: _ThemeModeSection()),
-            const SizedBox(height: 16),
-            const _SectionCard(title: '', child: _GradeSystemsSection()),
-            const SizedBox(height: 16),
-            if (TypstService.isSupportedPlatform) ...[
-              _SectionCard(
-                title: 'typst_settings'.tr(),
-                child: const TypstSettingsSection(),
-              ),
-              const SizedBox(height: 16),
-              _SectionCard(
-                title: 'material_folder'.tr(),
-                child: const MaterialSettingsSection(),
-              ),
-              const SizedBox(height: 16),
-            ],
-            _SectionCard(
-              title: 'school_years'.tr(),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('manage_school_years'.tr()),
-                subtitle: Text('school_years_hint'.tr()),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/years'),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'change_passphrase'.tr(),
-              child: _ChangePassphraseForm(),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'database_management'.tr(),
-              child: _DatabaseSection(session: session),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'backups'.tr(),
-              child: _BackupsSection(session: session),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'webuntis'.tr(),
-              child: const WebUntisSettingsSection(),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'app_lock'.tr(),
-              child: _SecuritySection(session: session),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'sidecars'.tr(),
-              child: FutureBuilder<List<String>>(
-                future: session.sidecarPaths(),
-                builder: (context, snapshot) {
-                  final paths = snapshot.data ?? const <String>[];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [for (final path in paths) SelectableText(path)],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'version'.tr(),
-              child: FutureBuilder<DateTime?>(
-                future: database?.lastModified(),
-                builder: (context, snapshot) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(database?.databasePath ?? ''),
-                      if (database != null) ...[
-                        const SizedBox(height: 12),
-                        FutureBuilder<int>(
-                          future: database.fileSizeBytes(),
-                          builder: (context, sizeSnapshot) =>
-                              Text('${sizeSnapshot.data ?? 0} bytes'),
-                        ),
-                        if (snapshot.data != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Text(
-                              '${'last_modified'.tr()}: '
-                              '${DateFormat.yMMMd(context.locale.toLanguageTag()).add_Hm().format(snapshot.data!)}',
-                            ),
-                          ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'app_version'.tr(),
-              child: const _AppInfoSection(),
+                AdaptivePane(
+                  id: 'school-years',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'school_years'.tr(),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('manage_school_years'.tr()),
+                      subtitle: Text('school_years_hint'.tr()),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/years'),
+                    ),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'passphrase',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'change_passphrase'.tr(),
+                    child: _ChangePassphraseForm(),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'database',
+                  child: _SectionCard(
+                    title: 'database_management'.tr(),
+                    child: _DatabaseSection(session: session),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'backups',
+                  child: _SectionCard(
+                    title: 'backups'.tr(),
+                    child: _BackupsSection(session: session),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'webuntis',
+                  child: _SectionCard(
+                    title: 'webuntis'.tr(),
+                    child: const WebUntisSettingsSection(),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'app-lock',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'app_lock'.tr(),
+                    child: _SecuritySection(session: session),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'sidecars',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'sidecars'.tr(),
+                    child: FutureBuilder<List<String>>(
+                      future: session.sidecarPaths(),
+                      builder: (context, snapshot) {
+                        final paths = snapshot.data ?? const <String>[];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final path in paths) SelectableText(path),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'library-version',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'version'.tr(),
+                    child: FutureBuilder<DateTime?>(
+                      future: database?.lastModified(),
+                      builder: (context, snapshot) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(database?.databasePath ?? ''),
+                            if (database != null) ...[
+                              const SizedBox(height: 12),
+                              FutureBuilder<int>(
+                                future: database.fileSizeBytes(),
+                                builder: (context, sizeSnapshot) =>
+                                    Text('${sizeSnapshot.data ?? 0} bytes'),
+                              ),
+                              if (snapshot.data != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    '${'last_modified'.tr()}: '
+                                    '${DateFormat.yMMMd(context.locale.toLanguageTag()).add_Hm().format(snapshot.data!)}',
+                                  ),
+                                ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                AdaptivePane(
+                  id: 'app-version',
+                  side: true,
+                  child: _SectionCard(
+                    title: 'app_version'.tr(),
+                    child: const _AppInfoSection(),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -250,7 +303,7 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: appCardPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

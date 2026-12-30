@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/widgets/adaptive_layout.dart';
+import '../../shared/theme/app_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -114,7 +116,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
               length: 2,
               child: Column(
                 children: [
-                  TabBar(
+                  AdaptiveTabBar(
                     tabs: [
                       Tab(text: 'all'.tr()),
                       Tab(text: 'archived'.tr()),
@@ -289,6 +291,7 @@ class _ListsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ContentConstraints(
+      maxWidth: kWideContentMaxWidth,
       child: listsValue.when(
         data: (lists) {
           if (lists.isEmpty) {
@@ -303,16 +306,17 @@ class _ListsList extends StatelessWidget {
               group.id: group,
           };
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
+          return AdaptiveCardList(
+            padding: screenPadding(context, hasFab: true),
+            minItemWidth: 340,
             itemCount: lists.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final list = lists[index];
               final groupId = list.groupId;
               final group = groupId != null ? groups[groupId] : null;
               final tile = Card(
                 child: ListTile(
+                  contentPadding: _cardTilePadding,
                   onTap: () => context.push(listPathBuilder(list)),
                   title: Text(
                     '${list.name} (${(progress[list.id]?.checked ?? 0)}/${(progress[list.id]?.total ?? 0)})',
@@ -434,6 +438,13 @@ class _ListsList extends StatelessWidget {
     );
   }
 }
+
+const EdgeInsets _cardTilePadding = EdgeInsets.fromLTRB(
+  AppSpacing.large,
+  AppSpacing.small,
+  AppSpacing.small,
+  AppSpacing.small,
+);
 
 enum _GlobalListAction { archive, unarchive, delete }
 

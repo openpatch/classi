@@ -229,8 +229,9 @@ class _TimeframeTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
-      padding: appScreenPadding,
+      padding: screenPadding(context),
       child: ContentConstraints(
+        maxWidth: kDataContentMaxWidth,
         child: Card(
           clipBehavior: Clip.antiAlias,
           child: Padding(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../attachments/ui/attachment_list.dart';
+import '../../shared/widgets/adaptive_layout.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
@@ -184,41 +185,11 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                   : '${group.name} · $sessionLabel',
             ),
             actions: [
-              IconButton(
-                onPressed: () => showLessonAttachmentsSheet(
-                  context,
-                  groupId: widget.groupId,
-                  date: _selectedDate,
-                ),
-                icon: const Icon(Icons.folder_outlined),
-                tooltip: 'attachments_lesson'.tr(),
-              ),
-              IconButton(
-                onPressed: () => showReviewSheet(
-                  context,
-                  ref,
-                  groupId: widget.groupId,
-                  groupName: group.name,
-                  date: _selectedDate,
-                  periodStart: _periodStart,
-                  topic: sessionLabel,
-                ),
-                icon: const Icon(Icons.rate_review_outlined),
-                tooltip: 'review'.tr(),
-              ),
-              IconButton(
-                onPressed: studentsValue.hasValue
-                    ? () => _openGroupBuilder(context)
-                    : null,
-                icon: const Icon(Icons.groups_outlined),
-                tooltip: 'group_builder'.tr(),
-              ),
-              IconButton(
-                onPressed: studentsValue.hasValue
-                    ? () => _openStudentPicker(context)
-                    : null,
-                icon: const Icon(Icons.casino_outlined),
-                tooltip: 'random_student'.tr(),
+              ..._secondaryActions(
+                context,
+                groupName: group.name,
+                topic: sessionLabel,
+                hasStudents: studentsValue.hasValue,
               ),
               IconButton(
                 onPressed: () async {
@@ -315,296 +286,320 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                 }
               }
 
-              // Add extra bottom padding when the FAB is visible so the last
-              // list item is not obscured by it.
-              // 56dp is the standard Material extended FAB height.
-              const kExtendedFabHeight = 56.0;
-              final hasFab = gradeCategories.length > 1;
-              final listPadding = hasFab
-                  ? appScreenPadding.copyWith(
-                      bottom:
-                          appScreenPadding.bottom +
-                          kFloatingActionButtonMargin +
-                          kExtendedFabHeight,
-                    )
-                  : appScreenPadding;
-
               return ContentConstraints(
+                maxWidth: kWideContentMaxWidth,
                 child: ListView(
-                  padding: listPadding,
+                  padding: screenPadding(
+                    context,
+                    hasFab: gradeCategories.length > 1,
+                  ),
                   children: [
-                    LessonContextCard(
-                      sessionController: _sessionController,
-                      selectedDate: _selectedDate,
-                      onSessionChanged: (_) => setState(() {}),
-                      onPickDate: _pickDate,
-                      lessonSelector: LessonPicker(
-                        lessons:
-                            ref
-                                .watch(
-                                  lessonsOnDateProvider((
-                                    widget.groupId,
-                                    _selectedDate,
-                                  )),
-                                )
-                                .value ??
-                            const [],
-                        selected: _periods,
-                        weekday: _selectedDate.weekday,
-                        bellTimes:
-                            ref.watch(bellTimesProvider).value ?? const {},
-                        onSelected: _selectLesson,
-                      ),
-                      topicSource: switch (WebUntisGroupLink.ofGroup(group)) {
-                        final link? => WebUntisLessonPanel(
-                          link: link,
-                          date: _selectedDate,
-                          periods: _periods,
-                          localTopic: _sessionController.text,
-                          onApplyTopic: (topic) =>
-                              setState(() => _sessionController.text = topic),
-                          students: students,
-                          absentStudents: absentStudents,
-                          excusedStudents: excusedStudents,
-                          lateStudents: lateStudents,
-                          activityStudents: activityStudents,
-                          examStudents: examStudents,
-                        ),
-                        null => null,
-                      },
-                      action: absentStudents.isNotEmpty
-                          ? OutlinedButton.icon(
-                              onPressed: () => _clearAbsencesForDate(context),
-                              icon: const Icon(Icons.person_off_outlined),
-                              label: Text('clear_absences_for_date'.tr()),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .error,
+                    AdaptivePanes(
+                      panes: [
+                        AdaptivePane(
+                          id: 'context',
+                          side: true,
+                          child: LessonContextCard(
+                            sessionController: _sessionController,
+                            selectedDate: _selectedDate,
+                            onSessionChanged: (_) => setState(() {}),
+                            onPickDate: _pickDate,
+                            lessonSelector: LessonPicker(
+                              lessons:
+                                  ref
+                                      .watch(
+                                        lessonsOnDateProvider((
+                                          widget.groupId,
+                                          _selectedDate,
+                                        )),
+                                      )
+                                      .value ??
+                                  const [],
+                              selected: _periods,
+                              weekday: _selectedDate.weekday,
+                              bellTimes:
+                                  ref.watch(bellTimesProvider).value ??
+                                  const {},
+                              onSelected: _selectLesson,
+                            ),
+                            topicSource: switch (WebUntisGroupLink.ofGroup(
+                              group,
+                            )) {
+                              final link? => WebUntisLessonPanel(
+                                link: link,
+                                date: _selectedDate,
+                                periods: _periods,
+                                localTopic: _sessionController.text,
+                                onApplyTopic: (topic) => setState(
+                                  () => _sessionController.text = topic,
+                                ),
+                                students: students,
+                                absentStudents: absentStudents,
+                                excusedStudents: excusedStudents,
+                                lateStudents: lateStudents,
+                                activityStudents: activityStudents,
+                                examStudents: examStudents,
                               ),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.large),
-                    LessonSummaryCard(
-                      absentCount: absentStudents.length,
-                      gradeCount: gradeSelections.length,
-                      homeworkCount: homeworkSelections.length,
-                      materialCount: materialSelections.length,
-                      totalStudents: students.length,
-                      onAbsentTap: absentStudents.isNotEmpty
-                          ? () => _showAbsentStudents(
+                              null => null,
+                            },
+                            action: absentStudents.isNotEmpty
+                                ? OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _clearAbsencesForDate(context),
+                                    icon: const Icon(Icons.person_off_outlined),
+                                    label: Text('clear_absences_for_date'.tr()),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ),
+                        AdaptivePane(
+                          id: 'summary',
+                          side: true,
+                          child: LessonSummaryCard(
+                            absentCount: absentStudents.length,
+                            gradeCount: gradeSelections.length,
+                            homeworkCount: homeworkSelections.length,
+                            materialCount: materialSelections.length,
+                            totalStudents: students.length,
+                            onAbsentTap: absentStudents.isNotEmpty
+                                ? () => _showAbsentStudents(
+                                    context: context,
+                                    students: students,
+                                    absentStudents: absentStudents,
+                                    excusedStudents: excusedStudents,
+                                    activityStudents: activityStudents,
+                                    examStudents: examStudents,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        AdaptivePane(
+                          id: 'grades',
+                          side: true,
+                          child: _LessonGradesCard(
+                            category: selectedCategory,
+                            gradeSelections: gradeSelections,
+                            gradeScale: gradeScaleEntries,
+                            onStartRound: () => _startGradeRound(
                               context: context,
                               students: students,
                               absentStudents: absentStudents,
-                              excusedStudents: excusedStudents,
-                              activityStudents: activityStudents,
-                              examStudents: examStudents,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.large),
-                    _LessonGradesCard(
-                      category: selectedCategory,
-                      gradeSelections: gradeSelections,
-                      gradeScale: gradeScaleEntries,
-                      onStartRound: () => _startGradeRound(
-                        context: context,
-                        students: students,
-                        absentStudents: absentStudents,
-                        gradeSelections: gradeSelections,
-                        gradeScale: gradeScaleEntries,
-                        category: selectedCategory,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.large),
-                    LessonNotesCard(
-                      notes: lessonNotes,
-                      students: students,
-                      onAddGroupNote: () => _addGroupNote(
-                        context: context,
-                        group: group,
-                        students: students,
-                      ),
-                      onEditNote: (note) => _editNote(
-                        context: context,
-                        group: group,
-                        students: students,
-                        note: note,
-                      ),
-                      onDeleteNote: (note) =>
-                          _deleteNote(context: context, note: note),
-                    ),
-                    const SizedBox(height: AppSpacing.large),
-                    _LessonViewToggle(
-                      viewMode: _viewMode,
-                      onChanged: (mode) => setState(() => _viewMode = mode),
-                    ),
-                    const SizedBox(height: AppSpacing.medium),
-                    if (_viewMode == _LessonViewMode.list)
-                      LessonStudentsTable(
-                        students: students,
-                        absentStudents: absentStudents,
-                        excusedStudents: excusedStudents,
-                        lateStudents: lateStudents,
-                        activityStudents: activityStudents,
-                        examStudents: examStudents,
-                        materialSelections: materialSelections,
-                        homeworkSelections: homeworkSelections,
-                        gradeSelections: gradeSelections,
-                        noteCountsByStudent: noteCountsByStudent,
-                        onOpenStudent: (student) =>
-                            context.push('/students/${student.id}'),
-                        onSwipeAbsent: (student) => _setAttendance(
-                          context: context,
-                          group: group,
-                          student: student,
-                          from: _attendanceOf(
-                            student,
-                            absentStudents,
-                            lateStudents,
+                              gradeSelections: gradeSelections,
+                              gradeScale: gradeScaleEntries,
+                              category: selectedCategory,
+                            ),
                           ),
-                          to: absentStudents.contains(student.id)
-                              ? AttendanceState.present
-                              : AttendanceState.absent,
                         ),
-                        onSwipeLate: (student) => _setAttendance(
-                          context: context,
-                          group: group,
-                          student: student,
-                          from: _attendanceOf(
-                            student,
-                            absentStudents,
-                            lateStudents,
+                        AdaptivePane(
+                          id: 'notes',
+                          side: true,
+                          child: LessonNotesCard(
+                            notes: lessonNotes,
+                            students: students,
+                            onAddGroupNote: () => _addGroupNote(
+                              context: context,
+                              group: group,
+                              students: students,
+                            ),
+                            onEditNote: (note) => _editNote(
+                              context: context,
+                              group: group,
+                              students: students,
+                              note: note,
+                            ),
+                            onDeleteNote: (note) =>
+                                _deleteNote(context: context, note: note),
                           ),
-                          to: lateStudents.contains(student.id)
-                              ? AttendanceState.present
-                              : AttendanceState.late,
                         ),
-                        onToggleExcused: (student, excused) => _toggleExcused(
-                          studentId: student.id,
-                          excused: excused,
-                        ),
-                        onToggleActivity: (student, activity) =>
-                            _toggleActivity(
-                              studentId: student.id,
-                              activity: activity,
-                            ),
-                        onToggleExam: (student, exam) => _toggleActivity(
-                          studentId: student.id,
-                          activity: exam,
-                          exam: true,
-                        ),
-                        onMaterialChanged: (student, value) =>
-                            _setMaterialValue(
-                              studentId: student.id,
-                              value: value,
-                            ),
-                        onHomeworkChanged: (student, value) =>
-                            _setHomeworkValue(
-                              studentId: student.id,
-                              value: value,
-                            ),
-                        onPickGrade: (student) => _pickGrade(
-                          studentId: student.id,
-                          category: selectedCategory,
-                          currentValue:
-                              gradeSelections[student.id] ??
-                              _noGradeSelectionValue,
-                          gradeScaleEntries: gradeScaleEntries,
-                        ),
-                        onOpenNotes: (student) => _showStudentNotes(
-                          context: context,
-                          group: group,
-                          students: students,
-                          student: student,
-                        ),
-                        onAddQuickNote: (student) => _addQuickNote(
-                          context: context,
-                          group: group,
-                          student: student,
-                        ),
-                      )
-                    else
-                      LessonSeatingView(
-                        groupId: widget.groupId,
-                        students: students,
-                        absentStudents: absentStudents,
-                        excusedStudents: excusedStudents,
-                        activityStudents: activityStudents,
-                        examStudents: examStudents,
-                        materialSelections: materialSelections,
-                        homeworkSelections: homeworkSelections,
-                        gradeSelections: gradeSelections,
-                        noteCountsByStudent: noteCountsByStudent,
-                        onSetAbsent: (student) => _setAttendance(
-                          context: context,
-                          group: group,
-                          student: student,
-                          from: _attendanceOf(
-                            student,
-                            absentStudents,
-                            lateStudents,
+                        AdaptivePane(
+                          id: 'students',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _LessonViewToggle(
+                                viewMode: _viewMode,
+                                onChanged: (mode) =>
+                                    setState(() => _viewMode = mode),
+                              ),
+                              const SizedBox(height: AppSpacing.medium),
+                              if (_viewMode == _LessonViewMode.list)
+                                LessonStudentsTable(
+                                  students: students,
+                                  absentStudents: absentStudents,
+                                  excusedStudents: excusedStudents,
+                                  lateStudents: lateStudents,
+                                  activityStudents: activityStudents,
+                                  examStudents: examStudents,
+                                  materialSelections: materialSelections,
+                                  homeworkSelections: homeworkSelections,
+                                  gradeSelections: gradeSelections,
+                                  noteCountsByStudent: noteCountsByStudent,
+                                  onOpenStudent: (student) =>
+                                      context.push('/students/${student.id}'),
+                                  onSwipeAbsent: (student) => _setAttendance(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                    from: _attendanceOf(
+                                      student,
+                                      absentStudents,
+                                      lateStudents,
+                                    ),
+                                    to: absentStudents.contains(student.id)
+                                        ? AttendanceState.present
+                                        : AttendanceState.absent,
+                                  ),
+                                  onSwipeLate: (student) => _setAttendance(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                    from: _attendanceOf(
+                                      student,
+                                      absentStudents,
+                                      lateStudents,
+                                    ),
+                                    to: lateStudents.contains(student.id)
+                                        ? AttendanceState.present
+                                        : AttendanceState.late,
+                                  ),
+                                  onToggleExcused: (student, excused) =>
+                                      _toggleExcused(
+                                        studentId: student.id,
+                                        excused: excused,
+                                      ),
+                                  onToggleActivity: (student, activity) =>
+                                      _toggleActivity(
+                                        studentId: student.id,
+                                        activity: activity,
+                                      ),
+                                  onToggleExam: (student, exam) =>
+                                      _toggleActivity(
+                                        studentId: student.id,
+                                        activity: exam,
+                                        exam: true,
+                                      ),
+                                  onMaterialChanged: (student, value) =>
+                                      _setMaterialValue(
+                                        studentId: student.id,
+                                        value: value,
+                                      ),
+                                  onHomeworkChanged: (student, value) =>
+                                      _setHomeworkValue(
+                                        studentId: student.id,
+                                        value: value,
+                                      ),
+                                  onPickGrade: (student) => _pickGrade(
+                                    studentId: student.id,
+                                    category: selectedCategory,
+                                    currentValue:
+                                        gradeSelections[student.id] ??
+                                        _noGradeSelectionValue,
+                                    gradeScaleEntries: gradeScaleEntries,
+                                  ),
+                                  onOpenNotes: (student) => _showStudentNotes(
+                                    context: context,
+                                    group: group,
+                                    students: students,
+                                    student: student,
+                                  ),
+                                  onAddQuickNote: (student) => _addQuickNote(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                  ),
+                                )
+                              else
+                                LessonSeatingView(
+                                  groupId: widget.groupId,
+                                  students: students,
+                                  absentStudents: absentStudents,
+                                  excusedStudents: excusedStudents,
+                                  activityStudents: activityStudents,
+                                  examStudents: examStudents,
+                                  materialSelections: materialSelections,
+                                  homeworkSelections: homeworkSelections,
+                                  gradeSelections: gradeSelections,
+                                  noteCountsByStudent: noteCountsByStudent,
+                                  onSetAbsent: (student) => _setAttendance(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                    from: _attendanceOf(
+                                      student,
+                                      absentStudents,
+                                      lateStudents,
+                                    ),
+                                    to: AttendanceState.absent,
+                                  ),
+                                  onSetPresent: (student) => _setAttendance(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                    from: _attendanceOf(
+                                      student,
+                                      absentStudents,
+                                      lateStudents,
+                                    ),
+                                    to: AttendanceState.present,
+                                  ),
+                                  onToggleExcused: (student, excused) =>
+                                      _toggleExcused(
+                                        studentId: student.id,
+                                        excused: excused,
+                                      ),
+                                  onToggleActivity: (student, activity) =>
+                                      _toggleActivity(
+                                        studentId: student.id,
+                                        activity: activity,
+                                      ),
+                                  onToggleExam: (student, exam) =>
+                                      _toggleActivity(
+                                        studentId: student.id,
+                                        activity: exam,
+                                        exam: true,
+                                      ),
+                                  onMaterialChanged: (student, value) =>
+                                      _setMaterialValue(
+                                        studentId: student.id,
+                                        value: value,
+                                      ),
+                                  onHomeworkChanged: (student, value) =>
+                                      _setHomeworkValue(
+                                        studentId: student.id,
+                                        value: value,
+                                      ),
+                                  onPickGrade: (student) => _pickGrade(
+                                    studentId: student.id,
+                                    category: selectedCategory,
+                                    currentValue:
+                                        gradeSelections[student.id] ??
+                                        _noGradeSelectionValue,
+                                    gradeScaleEntries: gradeScaleEntries,
+                                  ),
+                                  onOpenNotes: (student) => _showStudentNotes(
+                                    context: context,
+                                    group: group,
+                                    students: students,
+                                    student: student,
+                                  ),
+                                  onAddQuickNote: (student) => _addQuickNote(
+                                    context: context,
+                                    group: group,
+                                    student: student,
+                                  ),
+                                  onOpenStudent: (student) =>
+                                      context.push('/students/${student.id}'),
+                                ),
+                            ],
                           ),
-                          to: AttendanceState.absent,
                         ),
-                        onSetPresent: (student) => _setAttendance(
-                          context: context,
-                          group: group,
-                          student: student,
-                          from: _attendanceOf(
-                            student,
-                            absentStudents,
-                            lateStudents,
-                          ),
-                          to: AttendanceState.present,
-                        ),
-                        onToggleExcused: (student, excused) => _toggleExcused(
-                          studentId: student.id,
-                          excused: excused,
-                        ),
-                        onToggleActivity: (student, activity) =>
-                            _toggleActivity(
-                              studentId: student.id,
-                              activity: activity,
-                            ),
-                        onToggleExam: (student, exam) => _toggleActivity(
-                          studentId: student.id,
-                          activity: exam,
-                          exam: true,
-                        ),
-                        onMaterialChanged: (student, value) =>
-                            _setMaterialValue(
-                              studentId: student.id,
-                              value: value,
-                            ),
-                        onHomeworkChanged: (student, value) =>
-                            _setHomeworkValue(
-                              studentId: student.id,
-                              value: value,
-                            ),
-                        onPickGrade: (student) => _pickGrade(
-                          studentId: student.id,
-                          category: selectedCategory,
-                          currentValue:
-                              gradeSelections[student.id] ??
-                              _noGradeSelectionValue,
-                          gradeScaleEntries: gradeScaleEntries,
-                        ),
-                        onOpenNotes: (student) => _showStudentNotes(
-                          context: context,
-                          group: group,
-                          students: students,
-                          student: student,
-                        ),
-                        onAddQuickNote: (student) => _addQuickNote(
-                          context: context,
-                          group: group,
-                          student: student,
-                        ),
-                        onOpenStudent: (student) =>
-                            context.push('/students/${student.id}'),
-                      ),
+                      ],
+                    ),
                   ],
                 ),
               );
@@ -620,6 +615,81 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
+  }
+
+  /// The tools next to "save": icons where there is room, otherwise a menu so
+  /// the title stays readable on a phone.
+  List<Widget> _secondaryActions(
+    BuildContext context, {
+    required String groupName,
+    required String topic,
+    required bool hasStudents,
+  }) {
+    final actions = <({IconData icon, String label, VoidCallback? onPressed})>[
+      (
+        icon: Icons.folder_outlined,
+        label: 'attachments_lesson'.tr(),
+        onPressed: () => showLessonAttachmentsSheet(
+          context,
+          groupId: widget.groupId,
+          date: _selectedDate,
+        ),
+      ),
+      (
+        icon: Icons.rate_review_outlined,
+        label: 'review'.tr(),
+        onPressed: () => showReviewSheet(
+          context,
+          ref,
+          groupId: widget.groupId,
+          groupName: groupName,
+          date: _selectedDate,
+          periodStart: _periodStart,
+          topic: topic,
+        ),
+      ),
+      (
+        icon: Icons.groups_outlined,
+        label: 'group_builder'.tr(),
+        onPressed: hasStudents ? () => _openGroupBuilder(context) : null,
+      ),
+      (
+        icon: Icons.casino_outlined,
+        label: 'random_student'.tr(),
+        onPressed: hasStudents ? () => _openStudentPicker(context) : null,
+      ),
+    ];
+
+    if (MediaQuery.sizeOf(context).width > kWideWindowMinWidth) {
+      return [
+        for (final action in actions)
+          IconButton(
+            onPressed: action.onPressed,
+            icon: Icon(action.icon),
+            tooltip: action.label,
+          ),
+      ];
+    }
+    return [
+      PopupMenuButton<VoidCallback>(
+        tooltip: 'more'.tr(),
+        onSelected: (onPressed) => onPressed(),
+        itemBuilder: (_) => [
+          for (final action in actions)
+            PopupMenuItem(
+              value: action.onPressed,
+              enabled: action.onPressed != null,
+              child: Row(
+                children: [
+                  Icon(action.icon),
+                  const SizedBox(width: AppSpacing.medium),
+                  Text(action.label),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ];
   }
 
   GradeCategory _resolveSelectedCategory(List<GradeCategory> categories) {

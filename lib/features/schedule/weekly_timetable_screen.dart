@@ -83,6 +83,7 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
         ],
       ),
       body: ContentConstraints(
+        maxWidth: kWideContentMaxWidth,
         child: timetableValue.when(
           data: (timetable) => _TimetableBody(
             timetable: timetable,
@@ -198,7 +199,7 @@ class _TimetableBody extends StatelessWidget {
   Widget build(BuildContext context) {
     if (timetable.isEmpty) {
       return ListView(
-        padding: appScreenPadding,
+        padding: screenPadding(context),
         children: [
           const OpenReviewsCard(),
           EmptyState(
@@ -213,12 +214,28 @@ class _TimetableBody extends StatelessWidget {
     final unplannedCount = timetable.unplanned.length;
 
     return ListView(
-      padding: appScreenPadding,
+      padding: screenPadding(context),
       children: [
         const OpenReviewsCard(),
-        _WeekLabel(timetable: timetable),
-        const SizedBox(height: AppSpacing.small),
-        const _Legend(),
+        LayoutBuilder(
+          builder: (context, constraints) =>
+              constraints.maxWidth >= _gridMinWidth
+              ? Row(
+                  children: [
+                    Expanded(child: _WeekLabel(timetable: timetable)),
+                    const SizedBox(width: AppSpacing.large),
+                    const _Legend(),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _WeekLabel(timetable: timetable),
+                    const SizedBox(height: AppSpacing.small),
+                    const _Legend(),
+                  ],
+                ),
+        ),
         if (unplannedCount > 0) ...[
           const SizedBox(height: AppSpacing.medium),
           _UnplannedBanner(count: unplannedCount),

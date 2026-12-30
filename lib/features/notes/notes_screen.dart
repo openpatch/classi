@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/widgets/adaptive_layout.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/theme/app_ui.dart';
@@ -102,7 +103,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                 onPressed: _startSearch,
               ),
           ],
-          bottom: TabBar(
+          bottom: AdaptiveTabBar(
             tabs: [
               Tab(text: 'all'.tr()),
               Tab(text: 'todos'.tr()),
@@ -197,6 +198,7 @@ class _NotesList extends ConsumerWidget {
     final groupsValue = ref.watch(activeGroupsProvider);
 
     return ContentConstraints(
+      maxWidth: kWideContentMaxWidth,
       child: notesValue.when(
         data: (allNotes) {
           final notes = searchQuery.isEmpty
@@ -230,10 +232,10 @@ class _NotesList extends ConsumerWidget {
           final studentList = studentsValue.value ?? const <Student>[];
           final dateFormat = DateFormat.yMMMd(context.locale.toLanguageTag());
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
+          return AdaptiveCardList(
+            padding: screenPadding(context, hasFab: true),
+            minItemWidth: 420,
             itemCount: notes.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final note = notes[index];
               final linkedStudents = [

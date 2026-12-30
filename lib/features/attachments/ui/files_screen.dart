@@ -16,7 +16,7 @@ class FilesScreen extends StatelessWidget {
       appBar: AppBar(title: Text('attachments_general'.tr())),
       body: ContentConstraints(
         child: SingleChildScrollView(
-          padding: appScreenPadding,
+          padding: screenPadding(context),
           child: const AttachmentsCard(scope: GeneralAttachments()),
         ),
       ),

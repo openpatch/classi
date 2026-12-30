@@ -81,8 +81,9 @@ class ExamAnalysisTab extends StatelessWidget {
 
     final tasks = analysis.tasks;
     return ContentConstraints(
+      maxWidth: kDataContentMaxWidth,
       child: ListView(
-        padding: appScreenPadding,
+        padding: screenPadding(context),
         children: [
           Align(alignment: AlignmentDirectional.centerStart, child: csvButton),
           section('exam_analysis_tasks'.tr(), 'exam_analysis_tasks_hint'.tr(), [

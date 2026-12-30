@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/database/app_database.dart';
 import '../../../shared/theme/app_ui.dart';
 import '../../../shared/utils/formatting.dart';
+import '../../../shared/widgets/adaptive_layout.dart';
 import '../../../shared/widgets/app_bar_title.dart';
 import '../../../shared/widgets/content_constraints.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -259,9 +260,8 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
               ],
             ),
           ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
+          bottom: AdaptiveTabBar(
+            alwaysScrollable: true,
             tabs: [
               Tab(text: 'exam_tab_results'.tr()),
               Tab(text: 'exam_tab_points'.tr()),
@@ -466,8 +466,9 @@ class ExamResultsTab extends ConsumerWidget {
     final maxPoints = snapshot.calculator.maxPoints;
 
     return ContentConstraints(
+      maxWidth: kDataContentMaxWidth,
       child: ListView(
-        padding: appScreenPadding,
+        padding: screenPadding(context),
         children: [
           Card(
             child: Padding(

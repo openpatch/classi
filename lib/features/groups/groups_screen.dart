@@ -11,6 +11,8 @@ import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
 import '../../shared/utils/formatting.dart';
+import '../../shared/theme/app_ui.dart';
+import '../../shared/widgets/adaptive_layout.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/content_constraints.dart';
@@ -80,7 +82,7 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen>
               tooltip: 'webuntis_import_groups'.tr(),
             ),
         ],
-        bottom: TabBar(
+        bottom: AdaptiveTabBar(
           controller: _tabController,
           tabs: [
             Tab(text: 'active'.tr()),
@@ -199,6 +201,7 @@ class _GroupsList extends ConsumerWidget {
     final studentCountsValue = ref.watch(groupStudentCountsProvider);
 
     return ContentConstraints(
+      maxWidth: kWideContentMaxWidth,
       child: groupsValue.when(
         data: (groups) {
           if (groups.isEmpty) {
@@ -209,12 +212,12 @@ class _GroupsList extends ConsumerWidget {
           }
           final studentCounts = studentCountsValue.value ?? const <int, int>{};
           return GridView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: screenPadding(context, hasFab: !archived),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 400,
               mainAxisExtent: 76,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+              crossAxisSpacing: AppSpacing.medium,
+              mainAxisSpacing: AppSpacing.medium,
             ),
             itemCount: groups.length,
             itemBuilder: (context, index) {
@@ -222,56 +225,63 @@ class _GroupsList extends ConsumerWidget {
               final groupColor = colorFromHex(group.colorHex);
               final studentCount = studentCounts[group.id] ?? 0;
               return Card(
-                child: ListTile(
-                  onTap: () => context.go('/groups/${group.id}'),
-                  leading: CircleAvatar(
-                    radius: 12,
-                    backgroundColor: groupColor.withValues(alpha: 0.18),
-                    child: CircleAvatar(radius: 5, backgroundColor: groupColor),
-                  ),
-                  title: WebUntisLinkedTitle(
-                    title: Text(
-                      '${group.name} ($studentCount)',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    linked:
-                        group.webuntisKlasseId != null ||
-                        group.webuntisLessonIds != null,
-                    tooltip: 'webuntis_group_linked',
-                  ),
-                  trailing: PopupMenuButton<_GroupAction>(
-                    onSelected: (action) => _handleAction(
-                      context: context,
-                      ref: ref,
-                      group: group,
-                      action: action,
-                    ),
-                    itemBuilder: (context) => [
-                      if (!archived)
-                        PopupMenuItem(
-                          value: _GroupAction.edit,
-                          child: Text('edit'.tr()),
-                        ),
-                      if (!archived)
-                        PopupMenuItem(
-                          value: _GroupAction.clone,
-                          child: Text('clone_group'.tr()),
-                        ),
-                      PopupMenuItem(
-                        value: archived
-                            ? _GroupAction.unarchive
-                            : _GroupAction.archive,
-                        child: Text(
-                          archived
-                              ? 'unarchive_group'.tr()
-                              : 'archive_group'.tr(),
-                        ),
+                child: Center(
+                  child: ListTile(
+                    onTap: () => context.go('/groups/${group.id}'),
+                    leading: CircleAvatar(
+                      radius: 12,
+                      backgroundColor: groupColor.withValues(alpha: 0.18),
+                      child: CircleAvatar(
+                        radius: 5,
+                        backgroundColor: groupColor,
                       ),
-                      PopupMenuItem(
-                        value: _GroupAction.delete,
-                        child: Text('delete'.tr()),
+                    ),
+                    title: WebUntisLinkedTitle(
+                      title: Text(
+                        group.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
+                      linked:
+                          group.webuntisKlasseId != null ||
+                          group.webuntisLessonIds != null,
+                      tooltip: 'webuntis_group_linked',
+                    ),
+                    subtitle: Text('$studentCount ${'students'.tr()}'),
+                    trailing: PopupMenuButton<_GroupAction>(
+                      onSelected: (action) => _handleAction(
+                        context: context,
+                        ref: ref,
+                        group: group,
+                        action: action,
+                      ),
+                      itemBuilder: (context) => [
+                        if (!archived)
+                          PopupMenuItem(
+                            value: _GroupAction.edit,
+                            child: Text('edit'.tr()),
+                          ),
+                        if (!archived)
+                          PopupMenuItem(
+                            value: _GroupAction.clone,
+                            child: Text('clone_group'.tr()),
+                          ),
+                        PopupMenuItem(
+                          value: archived
+                              ? _GroupAction.unarchive
+                              : _GroupAction.archive,
+                          child: Text(
+                            archived
+                                ? 'unarchive_group'.tr()
+                                : 'archive_group'.tr(),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: _GroupAction.delete,
+                          child: Text('delete'.tr()),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

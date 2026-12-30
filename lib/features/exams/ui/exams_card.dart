@@ -37,12 +37,14 @@ class ExamsCard extends ConsumerWidget {
                 Expanded(
                   child: Text('exams'.tr(), style: theme.textTheme.titleMedium),
                 ),
-                if (!archived)
+                if (!archived) ...[
+                  const SizedBox(width: AppSpacing.medium),
                   FilledButton.tonalIcon(
                     onPressed: () => createExam(context, ref, group),
                     icon: const Icon(Icons.add),
                     label: Text('exam_add'.tr()),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.medium),

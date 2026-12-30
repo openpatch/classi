@@ -93,20 +93,26 @@ class LessonNotesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            // The button moves below the heading where both do not fit.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.medium,
+                runSpacing: AppSpacing.small,
+                children: [
+                  Text(
                     'session_notes'.tr(),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: onAddGroupNote,
-                  icon: const Icon(Icons.add),
-                  label: Text('add_group_note'.tr()),
-                ),
-              ],
+                  FilledButton.tonalIcon(
+                    onPressed: onAddGroupNote,
+                    icon: const Icon(Icons.add),
+                    label: Text('add_group_note'.tr()),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.medium),
             if (displayedNotes.isEmpty)
@@ -167,6 +173,10 @@ class LessonNotesCard extends StatelessWidget {
   }
 }
 
+/// Below this the table's columns are too narrow for a name, so each student
+/// gets two lines instead.
+const double _compactLessonTableWidth = 560;
+
 class LessonStudentsTable extends StatelessWidget {
   const LessonStudentsTable({
     required this.students,
@@ -225,59 +235,69 @@ class LessonStudentsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            ),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.large,
-                vertical: AppSpacing.medium,
-              ),
-              child: Row(
-                children: [
-                  _LessonTableHeaderCell(label: 'name', flex: 5),
-                  _LessonTableHeaderCell(label: 'grade', flex: 2),
-                  _LessonTableHeaderCell(label: 'material', flex: 2),
-                  _LessonTableHeaderCell(label: 'homework', flex: 2),
-                  _LessonTableHeaderCell(label: 'notes', flex: 2),
-                ],
-              ),
-            ),
-          ),
-          for (var index = 0; index < students.length; index++) ...[
-            _LessonStudentRow(
-              student: students[index],
-              absent: absentStudents.contains(students[index].id),
-              excused: excusedStudents.contains(students[index].id),
-              late: lateStudents.contains(students[index].id),
-              activity: activityStudents.contains(students[index].id),
-              exam: examStudents.contains(students[index].id),
-              materialValue: materialSelections[students[index].id],
-              homeworkValue: homeworkSelections[students[index].id],
-              gradeValue: gradeSelections[students[index].id],
-              noteCount: noteCountsByStudent[students[index].id] ?? 0,
-              onOpenStudent: () => onOpenStudent(students[index]),
-              onSwipeAbsent: () => onSwipeAbsent(students[index]),
-              onSwipeLate: () => onSwipeLate(students[index]),
-              onToggleExcused: (excused) =>
-                  onToggleExcused(students[index], excused),
-              onToggleActivity: (activity) =>
-                  onToggleActivity(students[index], activity),
-              onToggleExam: (exam) => onToggleExam(students[index], exam),
-              onMaterialChanged: (value) =>
-                  onMaterialChanged(students[index], value),
-              onHomeworkChanged: (value) =>
-                  onHomeworkChanged(students[index], value),
-              onPickGrade: () => onPickGrade(students[index]),
-              onOpenNotes: () => onOpenNotes(students[index]),
-              onAddQuickNote: () => onAddQuickNote(students[index]),
-            ),
-            if (index < students.length - 1) const Divider(height: 1),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < _compactLessonTableWidth;
+          return Column(
+            children: [
+              // Compact rows label their own fields.
+              if (!compact)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.large,
+                      vertical: AppSpacing.medium,
+                    ),
+                    child: Row(
+                      children: [
+                        _LessonTableHeaderCell(label: 'name', flex: 5),
+                        _LessonTableHeaderCell(label: 'grade', flex: 2),
+                        _LessonTableHeaderCell(label: 'material', flex: 2),
+                        _LessonTableHeaderCell(label: 'homework', flex: 2),
+                        _LessonTableHeaderCell(label: 'notes', flex: 2),
+                      ],
+                    ),
+                  ),
+                ),
+              for (var index = 0; index < students.length; index++) ...[
+                _LessonStudentRow(
+                  compact: compact,
+                  student: students[index],
+                  absent: absentStudents.contains(students[index].id),
+                  excused: excusedStudents.contains(students[index].id),
+                  late: lateStudents.contains(students[index].id),
+                  activity: activityStudents.contains(students[index].id),
+                  exam: examStudents.contains(students[index].id),
+                  materialValue: materialSelections[students[index].id],
+                  homeworkValue: homeworkSelections[students[index].id],
+                  gradeValue: gradeSelections[students[index].id],
+                  noteCount: noteCountsByStudent[students[index].id] ?? 0,
+                  onOpenStudent: () => onOpenStudent(students[index]),
+                  onSwipeAbsent: () => onSwipeAbsent(students[index]),
+                  onSwipeLate: () => onSwipeLate(students[index]),
+                  onToggleExcused: (excused) =>
+                      onToggleExcused(students[index], excused),
+                  onToggleActivity: (activity) =>
+                      onToggleActivity(students[index], activity),
+                  onToggleExam: (exam) => onToggleExam(students[index], exam),
+                  onMaterialChanged: (value) =>
+                      onMaterialChanged(students[index], value),
+                  onHomeworkChanged: (value) =>
+                      onHomeworkChanged(students[index], value),
+                  onPickGrade: () => onPickGrade(students[index]),
+                  onOpenNotes: () => onOpenNotes(students[index]),
+                  onAddQuickNote: () => onAddQuickNote(students[index]),
+                ),
+                if (index < students.length - 1) const Divider(height: 1),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -456,6 +476,7 @@ class _LessonTableHeaderCell extends StatelessWidget {
 
 class _LessonStudentRow extends StatelessWidget {
   const _LessonStudentRow({
+    required this.compact,
     required this.student,
     required this.absent,
     required this.excused,
@@ -479,6 +500,7 @@ class _LessonStudentRow extends StatelessWidget {
     required this.onAddQuickNote,
   });
 
+  final bool compact;
   final Student student;
   final bool absent;
   final bool excused;
@@ -504,6 +526,37 @@ class _LessonStudentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final name = _LessonNameCell(
+      student: student,
+      absent: absent,
+      excused: excused,
+      late: late,
+      activity: activity,
+      exam: exam,
+      onOpenStudent: onOpenStudent,
+      onToggleExcused: absent ? onToggleExcused : null,
+      onToggleActivity: absent ? onToggleActivity : null,
+      onToggleExam: absent ? onToggleExam : null,
+    );
+    final grade = _LessonGradeCell(
+      gradeValue: gradeValue,
+      onPressed: onPickGrade,
+    );
+    final material = _LessonTriStateCheckboxCell(
+      value: materialValue,
+      enabled: !absent,
+      onChanged: onMaterialChanged,
+    );
+    final homework = _LessonTriStateCheckboxCell(
+      value: homeworkValue,
+      enabled: !absent,
+      onChanged: onHomeworkChanged,
+    );
+    final notes = _LessonNoteCell(
+      noteCount: noteCount,
+      onPressed: onOpenNotes,
+      onAdd: onAddQuickNote,
+    );
 
     return Dismissible(
       key: ValueKey('lesson-student-${student.id}'),
@@ -560,56 +613,77 @@ class _LessonStudentRow extends StatelessWidget {
           horizontal: AppSpacing.large,
           vertical: AppSpacing.medium,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 5,
-              child: _LessonNameCell(
-                student: student,
-                absent: absent,
-                excused: excused,
-                late: late,
-                activity: activity,
-                exam: exam,
-                onOpenStudent: onOpenStudent,
-                onToggleExcused: absent ? onToggleExcused : null,
-                onToggleActivity: absent ? onToggleActivity : null,
-                onToggleExam: absent ? onToggleExam : null,
+        child: compact
+            ? Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: name),
+                      notes,
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xSmall),
+                  Row(
+                    children: [
+                      Expanded(child: grade),
+                      const SizedBox(width: AppSpacing.medium),
+                      _CompactField(
+                        icon: Icons.backpack_outlined,
+                        label: 'material'.tr(),
+                        child: material,
+                      ),
+                      const SizedBox(width: AppSpacing.small),
+                      _CompactField(
+                        icon: Icons.fact_check_outlined,
+                        label: 'homework'.tr(),
+                        child: homework,
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(flex: 5, child: name),
+                  Expanded(flex: 2, child: grade),
+                  Expanded(flex: 2, child: material),
+                  Expanded(flex: 2, child: homework),
+                  Expanded(flex: 2, child: Center(child: notes)),
+                ],
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: _LessonGradeCell(
-                gradeValue: gradeValue,
-                onPressed: onPickGrade,
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: _LessonTriStateCheckboxCell(
-                value: materialValue,
-                enabled: !absent,
-                onChanged: onMaterialChanged,
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: _LessonTriStateCheckboxCell(
-                value: homeworkValue,
-                enabled: !absent,
-                onChanged: onHomeworkChanged,
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: _LessonNoteCell(
-                noteCount: noteCount,
-                onPressed: onOpenNotes,
-                onAdd: onAddQuickNote,
-              ),
-            ),
-          ],
-        ),
+      ),
+    );
+  }
+}
+
+/// A field of a compact lesson row, labelled by an icon in place of the table
+/// header.
+class _CompactField extends StatelessWidget {
+  const _CompactField({
+    required this.icon,
+    required this.label,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 18,
+            semanticLabel: label,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          child,
+        ],
       ),
     );
   }

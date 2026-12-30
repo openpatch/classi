@@ -14,6 +14,7 @@ import '../attachments/ui/attachment_list.dart';
 import '../exams/exam_providers.dart';
 import '../exams/ui/exam_actions.dart' show examLocation;
 import '../exams/ui/student_exam_results_card.dart';
+import '../../shared/widgets/adaptive_layout.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../features/attendance/attendance_state.dart';
@@ -304,9 +305,9 @@ class StudentDetailScreen extends ConsumerWidget {
                   tooltip: 'edit'.tr(),
                 ),
               ],
-              bottom: TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
+              bottom: AdaptiveTabBar(
+                alwaysScrollable: true,
+                foregroundColor: groupForeground,
                 tabs: [
                   Tab(text: 'attendance'.tr()),
                   Tab(text: 'grades'.tr()),
@@ -320,9 +321,13 @@ class StudentDetailScreen extends ConsumerWidget {
             ),
             body: Column(
               children: [
-                _DateFilterChips(studentId: studentId),
+                ContentConstraints(
+                  maxWidth: kDataContentMaxWidth,
+                  child: _DateFilterChips(studentId: studentId),
+                ),
                 Expanded(
                   child: ContentConstraints(
+                    maxWidth: kDataContentMaxWidth,
                     child: TabBarView(
                       children: [
                         _AttendanceTab(
@@ -363,7 +368,7 @@ class StudentDetailScreen extends ConsumerWidget {
                           listItemsValue: listItemsValue,
                         ),
                         ListView(
-                          padding: const EdgeInsets.all(16),
+                          padding: screenPadding(context),
                           children: [
                             AttachmentList(
                               scope: StudentAttachments(student.id),
@@ -496,10 +501,13 @@ class _DateFilterChips extends ConsumerWidget {
     final timeframesValue = ref.watch(studentTimeframesProvider(studentId));
 
     return SizedBox(
-      height: 48,
+      height: 56,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: screenPadding(context).left,
+          vertical: AppSpacing.small,
+        ),
         children: [
           // All
           Padding(
@@ -734,7 +742,7 @@ class _GradesTabState extends ConsumerState<_GradesTab> {
         );
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             Align(
               alignment: Alignment.centerRight,
@@ -993,36 +1001,47 @@ class _GradesTable extends StatelessWidget {
     final dateFormat = DateFormat.yMMMd(context.locale.toLanguageTag());
 
     return Card(
-      child: Column(
-        children: [
-          const _GradeTableHeader(),
-          const Divider(height: 1),
-          for (var index = 0; index < grades.length; index++) ...[
-            _GradeTableRow(
-              grade: grades[index],
-              categoryLabel: categoryNameFor(
-                categoryId: grades[index].categoryId,
-                categories: categories,
-                fallbackName: grades[index].categoryName,
-              ),
-              categoryColor: colorForCategoryId(
-                categoryId: grades[index].categoryId,
-                categories: categories,
-              ),
-              dateLabel: dateFormat.format(grades[index].date),
-              onTap: () => onEdit(grades[index]),
-              onAction: (action) => onAction(action, grades[index]),
-            ),
-            if (index != grades.length - 1) const Divider(height: 1),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 560;
+          return Column(
+            children: [
+              _GradeTableHeader(compact: compact),
+              const Divider(height: 1),
+              for (var index = 0; index < grades.length; index++) ...[
+                _GradeTableRow(
+                  compact: compact,
+                  grade: grades[index],
+                  categoryLabel: categoryNameFor(
+                    categoryId: grades[index].categoryId,
+                    categories: categories,
+                    fallbackName: grades[index].categoryName,
+                  ),
+                  categoryColor: colorForCategoryId(
+                    categoryId: grades[index].categoryId,
+                    categories: categories,
+                  ),
+                  dateLabel: dateFormat.format(grades[index].date),
+                  onTap: () => onEdit(grades[index]),
+                  onAction: (action) => onAction(action, grades[index]),
+                ),
+                if (index != grades.length - 1) const Divider(height: 1),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+/// Fits a medium date and the row's menu button.
+const double _gradeDateColumnWidth = 152;
+
 class _GradeTableHeader extends StatelessWidget {
-  const _GradeTableHeader();
+  const _GradeTableHeader({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1040,15 +1059,17 @@ class _GradeTableHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: Text(
-              'grade_category'.tr(),
-              style: Theme.of(context).textTheme.labelLarge,
-              overflow: TextOverflow.ellipsis,
+          if (!compact) ...[
+            Expanded(
+              flex: 2,
+              child: Text(
+                'grade_category'.tr(),
+                style: Theme.of(context).textTheme.labelLarge,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             flex: 3,
             child: Text(
@@ -1058,15 +1079,17 @@ class _GradeTableHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 128,
-            child: Text(
-              'date'.tr(),
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.labelLarge,
+          if (!compact) ...[
+            const SizedBox(width: 12),
+            SizedBox(
+              width: _gradeDateColumnWidth,
+              child: Text(
+                'date'.tr(),
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1075,6 +1098,7 @@ class _GradeTableHeader extends StatelessWidget {
 
 class _GradeTableRow extends StatelessWidget {
   const _GradeTableRow({
+    required this.compact,
     required this.grade,
     required this.categoryLabel,
     required this.categoryColor,
@@ -1083,6 +1107,8 @@ class _GradeTableRow extends StatelessWidget {
     required this.onAction,
   });
 
+  /// Puts the category below the label instead of in its own column.
+  final bool compact;
   final GradeEntry grade;
   final String categoryLabel;
   final Color categoryColor;
@@ -1092,6 +1118,15 @@ class _GradeTableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badge = _GradeCategoryBadge(
+      label: categoryLabel,
+      color: categoryColor,
+    );
+    final label = Text(
+      _gradeLabelText(grade.sessionLabel),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -1120,36 +1155,52 @@ class _GradeTableRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: _GradeCategoryBadge(
-                label: categoryLabel,
-                color: categoryColor,
+            if (compact)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    label,
+                    const SizedBox(height: AppSpacing.xSmall),
+                    Wrap(
+                      spacing: AppSpacing.small,
+                      runSpacing: AppSpacing.xSmall,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        badge,
+                        Text(
+                          dateLabel,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Expanded(
+                flex: 2,
+                child: Align(alignment: Alignment.centerLeft, child: badge),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 3,
-              child: Text(
-                _gradeLabelText(grade.sessionLabel),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(flex: 3, child: label),
+            ],
             const SizedBox(width: 12),
             SizedBox(
-              width: 128,
+              width: compact ? null : _gradeDateColumnWidth,
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: Text(
-                      dateLabel,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  if (!compact)
+                    Expanded(
+                      child: Text(
+                        dateLabel,
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
                   PopupMenuButton<_GradeRowAction>(
                     onSelected: onAction,
                     itemBuilder: (context) => [
@@ -1305,6 +1356,7 @@ class _GradeChartCard extends StatelessWidget {
                   maxY: maxPlot + 0.4,
                   borderData: FlBorderData(show: false),
                   gridData: FlGridData(
+                    verticalInterval: 1,
                     horizontalInterval: math.max(
                       1,
                       ((maxPlot - minPlot).abs() / 4).ceilToDouble(),
@@ -1317,6 +1369,9 @@ class _GradeChartCard extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 40,
+                        // The padded ends would repeat the outermost grade.
+                        minIncluded: false,
+                        maxIncluded: false,
                         getTitlesWidget: (value, meta) {
                           final restored = shouldInvert
                               ? _flipValue(minRaw, maxRaw, value)
@@ -1335,6 +1390,8 @@ class _GradeChartCard extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 32,
+                        // One step per grade; anything finer repeats dates.
+                        interval: 1,
                         getTitlesWidget: (value, meta) {
                           final index = value.round();
                           if (index < 0 || index >= numericGrades.length) {
@@ -1516,7 +1573,7 @@ class _MaterialTab extends ConsumerWidget {
             : ((hadMaterialCount / logs.length) * 100).round();
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             Card(
               child: Padding(
@@ -1693,7 +1750,7 @@ class _HomeworkTab extends ConsumerWidget {
             : ((hadHomeworkCount / logs.length) * 100).round();
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             Card(
               child: Padding(
@@ -1876,7 +1933,7 @@ class _StudentNotesTab extends ConsumerWidget {
           for (final student in students) student.id: student,
         };
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             Align(
               alignment: Alignment.centerRight,
@@ -2137,7 +2194,7 @@ class _ListsTab extends ConsumerWidget {
         }
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             for (final entry in entries)
               Padding(
@@ -2213,7 +2270,7 @@ class _AttendanceTab extends ConsumerWidget {
         final unexcusedCount = absentLogs.length - excusedCount;
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             Card(
               child: Padding(

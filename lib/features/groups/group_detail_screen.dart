@@ -7,6 +7,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use, table_calendar has not moved to material_ui
+import 'package:flutter/material.dart' as legacy show Material, MaterialType;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,7 @@ import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
 import '../../shared/utils/file_dialogs.dart';
 import '../../shared/utils/formatting.dart';
+import '../../shared/widgets/adaptive_layout.dart';
 import '../../shared/widgets/app_bar_title.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../../shared/widgets/confirm_dialog.dart';
@@ -267,12 +270,13 @@ class GroupDetailScreen extends ConsumerWidget {
                   ),
                 ),
           body: ContentConstraints(
+            maxWidth: kWideContentMaxWidth,
             child: SingleChildScrollView(
-              padding: appScreenPadding,
+              padding: screenPadding(context, hasFab: !archived),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (archived && archivedDate != null)
+                  if (archived && archivedDate != null) ...[
                     Card(
                       color: Theme.of(context).colorScheme.secondaryContainer,
                       child: ListTile(
@@ -287,240 +291,294 @@ class GroupDetailScreen extends ConsumerWidget {
                             .unarchiveGroup(group.id),
                       ),
                     ),
-                  Card(
-                    child: Padding(
-                      padding: appCardPadding,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 10,
-                                backgroundColor: groupColor.withValues(
-                                  alpha: 0.18,
-                                ),
-                                child: CircleAvatar(
-                                  radius: 5,
-                                  backgroundColor: groupColor,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  group.name,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.medium),
-                          Wrap(
-                            spacing: AppSpacing.small,
-                            runSpacing: AppSpacing.small,
-                            children: [
-                              Chip(
-                                avatar: const Icon(
-                                  Icons.people_outline,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  '${students.length} ${'students'.tr()}',
-                                ),
-                              ),
-                              Chip(
-                                avatar: const Icon(
-                                  Icons.category_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  '${categories.length} ${'grade_categories'.tr()}',
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            title: Text('grades'.tr()),
-                            childrenPadding: const EdgeInsets.only(
-                              bottom: AppSpacing.small,
-                            ),
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Wrap(
+                    const SizedBox(height: AppSpacing.large),
+                  ],
+                  AdaptivePanes(
+                    panes: [
+                      AdaptivePane(
+                        id: 'overview',
+                        side: true,
+                        child: Card(
+                          child: Padding(
+                            padding: appCardPadding,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
                                   spacing: AppSpacing.small,
                                   runSpacing: AppSpacing.small,
                                   children: [
-                                    for (final grade in parseGradeScale(
-                                      group.gradeScaleJson,
-                                    ))
-                                      Chip(label: Text(grade)),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.medium),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Wrap(
-                                  spacing: AppSpacing.small,
-                                  runSpacing: AppSpacing.small,
-                                  children: [
-                                    for (final category in categories)
-                                      Chip(
-                                        avatar: CircleAvatar(
-                                          radius: 8,
-                                          backgroundColor: colorForCategory(
-                                            category,
-                                          ),
-                                        ),
-                                        label: Text(
-                                          '${categoryPathName(category, categories)} (${formatNumber(category.weight)})',
-                                        ),
+                                    Chip(
+                                      avatar: const Icon(
+                                        Icons.people_outline,
+                                        size: 18,
                                       ),
+                                      label: Text(
+                                        '${students.length} ${'students'.tr()}',
+                                      ),
+                                    ),
+                                    Chip(
+                                      avatar: const Icon(
+                                        Icons.category_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        '${categories.length} ${'grade_categories'.tr()}',
+                                      ),
+                                    ),
                                   ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: AppSpacing.small),
+                                ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  title: Text('grades'.tr()),
+                                  childrenPadding: const EdgeInsets.only(
+                                    bottom: AppSpacing.small,
+                                  ),
+                                  children: [
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Wrap(
+                                        spacing: AppSpacing.small,
+                                        runSpacing: AppSpacing.small,
+                                        children: [
+                                          for (final grade in parseGradeScale(
+                                            group.gradeScaleJson,
+                                          ))
+                                            Chip(label: Text(grade)),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.medium),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Wrap(
+                                        spacing: AppSpacing.small,
+                                        runSpacing: AppSpacing.small,
+                                        children: [
+                                          for (final category in categories)
+                                            Chip(
+                                              avatar: CircleAvatar(
+                                                radius: 8,
+                                                backgroundColor:
+                                                    colorForCategory(category),
+                                              ),
+                                              label: Text(
+                                                '${categoryPathName(category, categories)} (${formatNumber(category.weight)})',
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  ExamsCard(group: group, archived: archived),
-                  const SizedBox(height: AppSpacing.large),
-                  _TimeframesCard(
-                    groupId: group.id,
-                    schoolYearId: group.schoolYearId,
-                    archived: archived,
-                    gradeScaleEntries: gradeScaleEntries,
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  _LessonScheduleCard(
-                    groupId: group.id,
-                    schoolYearId: group.schoolYearId,
-                    categories: categories,
-                    archived: archived,
-                    onSyncWebUntis: archived || !webUntisConnected
-                        ? null
-                        : () => _syncWebUntisLessons(context, ref, group),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  _LessonCalendarCard(
-                    groupId: group.id,
-                    groupColor: groupColor,
-                    categories: categories,
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  _SessionsOverviewCard(
-                    groupId: group.id,
-                    categories: categories,
-                    gradeScaleEntries: gradeScaleEntries,
-                    sessionSummariesValue: sessionSummariesValue,
-                    archived: archived,
-                    onAddSession: archived
-                        ? null
-                        : () => _addSession(context, ref, group.id, categories),
-                    onSyncWebUntis: archived || !webUntisConnected
-                        ? null
-                        : () => _syncWebUntisLessons(context, ref, group),
-                    onEditSession: archived
-                        ? null
-                        : (summary) =>
-                              _editSession(context, ref, summary.session),
-                    onDeleteSession: archived
-                        ? null
-                        : (summary) =>
-                              _deleteSession(context, ref, summary.session),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  GroupAttendanceCard(groupId: group.id, students: students),
-                  const SizedBox(height: AppSpacing.large),
-                  studentsValue.when(
-                    data: (loadedStudents) => _StudentsSection(
-                      students: loadedStudents,
-                      sortField: sortField,
-                      gradeScaleEntries: gradeScaleEntries,
-                      categories: categories,
-                      averagesValue: averagesValue,
-                      categoryAveragesValue: categoryAveragesValue,
-                      groupId: group.id,
-                      groupName: group.name,
-                      onAddStudent: archived
-                          ? null
-                          : () => _addStudent(context, ref, group.id),
-                      onBatchCreateStudents: archived
-                          ? null
-                          : () => _batchCreateStudents(context, ref, group.id),
-                      onImportStudents: archived
-                          ? null
-                          : () =>
-                                _importWebUntisStudents(context, ref, group.id),
-                      onCopyStudents: archived
-                          ? null
-                          : () =>
-                                _copyStudentsFromGroup(context, ref, group.id),
-                      onSyncWebUntisStudents: archived || !webUntisConnected
-                          ? null
-                          : () => _syncWebUntisStudents(context, ref, group),
-                      webUntisLink: WebUntisGroupLink.ofGroup(group),
-                      onChangeWebUntisLink: archived || !webUntisConnected
-                          ? null
-                          : () => _relinkWebUntis(context, ref, group),
-                    ),
-                    error: (error, stackTrace) =>
-                        AppErrorText(error: error, stackTrace: stackTrace),
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  _GroupListsCard(
-                    groupId: group.id,
-                    activeListsValue: listsValue,
-                    archivedListsValue: archivedListsValue,
-                    progress:
-                        listProgressValue.value ?? const <int, ListProgress>{},
-                    onAddList: archived
-                        ? null
-                        : () => _createList(context, ref, group),
-                    onEditList: (list) => _editList(context, ref, list),
-                    onArchiveList: (list) =>
-                        ref.read(listRepositoryProvider).archiveList(list.id),
-                    onUnarchiveList: (list) =>
-                        ref.read(listRepositoryProvider).unarchiveList(list.id),
-                    onDeleteList: (list) => _deleteList(context, ref, list),
-                    onDeleteListDirect: (list) =>
-                        ref.read(listRepositoryProvider).deleteList(list.id),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  _GroupNotesCard(
-                    activeNotesValue: notesValue,
-                    archivedNotesValue: archivedNotesValue,
-                    students: students,
-                    onEditNote: (note) =>
-                        _editNote(context, ref, group, students, note),
-                    onToggleNote: (note) => ref
-                        .read(noteRepositoryProvider)
-                        .toggleTodo(note, !note.todoDone),
-                    onArchiveNote: (note) =>
-                        ref.read(noteRepositoryProvider).archiveNote(note.id),
-                    onUnarchiveNote: (note) =>
-                        ref.read(noteRepositoryProvider).unarchiveNote(note.id),
-                    onDeleteNote: (note) => _deleteNote(context, ref, note),
-                    onDeleteNoteDirect: (note) =>
-                        ref.read(noteRepositoryProvider).deleteNote(note.id),
-                    onAddNote: archived
-                        ? null
-                        : () => _addGroupNote(context, ref, group, students),
-                  ),
-                  const SizedBox(height: AppSpacing.large),
-                  AttachmentsCard(
-                    scope: GroupAttachments(group.id),
-                    readOnly: archived,
+                      AdaptivePane(
+                        id: 'exams',
+                        priority: 1,
+                        child: ExamsCard(group: group, archived: archived),
+                      ),
+                      AdaptivePane(
+                        id: 'timeframes',
+                        side: true,
+                        child: _TimeframesCard(
+                          groupId: group.id,
+                          schoolYearId: group.schoolYearId,
+                          archived: archived,
+                          gradeScaleEntries: gradeScaleEntries,
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'schedule',
+                        side: true,
+                        child: _LessonScheduleCard(
+                          groupId: group.id,
+                          schoolYearId: group.schoolYearId,
+                          categories: categories,
+                          archived: archived,
+                          onSyncWebUntis: archived || !webUntisConnected
+                              ? null
+                              : () => _syncWebUntisLessons(context, ref, group),
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'calendar',
+                        side: true,
+                        child: _LessonCalendarCard(
+                          groupId: group.id,
+                          groupColor: groupColor,
+                          categories: categories,
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'sessions',
+                        child: _SessionsOverviewCard(
+                          groupId: group.id,
+                          categories: categories,
+                          gradeScaleEntries: gradeScaleEntries,
+                          sessionSummariesValue: sessionSummariesValue,
+                          archived: archived,
+                          onAddSession: archived
+                              ? null
+                              : () => _addSession(
+                                  context,
+                                  ref,
+                                  group.id,
+                                  categories,
+                                ),
+                          onSyncWebUntis: archived || !webUntisConnected
+                              ? null
+                              : () => _syncWebUntisLessons(context, ref, group),
+                          onEditSession: archived
+                              ? null
+                              : (summary) =>
+                                    _editSession(context, ref, summary.session),
+                          onDeleteSession: archived
+                              ? null
+                              : (summary) => _deleteSession(
+                                  context,
+                                  ref,
+                                  summary.session,
+                                ),
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'attendance',
+                        side: true,
+                        child: GroupAttendanceCard(
+                          groupId: group.id,
+                          students: students,
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'students',
+                        priority: 2,
+                        child: studentsValue.when(
+                          data: (loadedStudents) => _StudentsSection(
+                            students: loadedStudents,
+                            sortField: sortField,
+                            gradeScaleEntries: gradeScaleEntries,
+                            categories: categories,
+                            averagesValue: averagesValue,
+                            categoryAveragesValue: categoryAveragesValue,
+                            groupId: group.id,
+                            groupName: group.name,
+                            onAddStudent: archived
+                                ? null
+                                : () => _addStudent(context, ref, group.id),
+                            onBatchCreateStudents: archived
+                                ? null
+                                : () => _batchCreateStudents(
+                                    context,
+                                    ref,
+                                    group.id,
+                                  ),
+                            onImportStudents: archived
+                                ? null
+                                : () => _importWebUntisStudents(
+                                    context,
+                                    ref,
+                                    group.id,
+                                  ),
+                            onCopyStudents: archived
+                                ? null
+                                : () => _copyStudentsFromGroup(
+                                    context,
+                                    ref,
+                                    group.id,
+                                  ),
+                            onSyncWebUntisStudents:
+                                archived || !webUntisConnected
+                                ? null
+                                : () => _syncWebUntisStudents(
+                                    context,
+                                    ref,
+                                    group,
+                                  ),
+                            webUntisLink: WebUntisGroupLink.ofGroup(group),
+                            onChangeWebUntisLink: archived || !webUntisConnected
+                                ? null
+                                : () => _relinkWebUntis(context, ref, group),
+                          ),
+                          error: (error, stackTrace) => AppErrorText(
+                            error: error,
+                            stackTrace: stackTrace,
+                          ),
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'lists',
+                        child: _GroupListsCard(
+                          groupId: group.id,
+                          activeListsValue: listsValue,
+                          archivedListsValue: archivedListsValue,
+                          progress:
+                              listProgressValue.value ??
+                              const <int, ListProgress>{},
+                          onAddList: archived
+                              ? null
+                              : () => _createList(context, ref, group),
+                          onEditList: (list) => _editList(context, ref, list),
+                          onArchiveList: (list) => ref
+                              .read(listRepositoryProvider)
+                              .archiveList(list.id),
+                          onUnarchiveList: (list) => ref
+                              .read(listRepositoryProvider)
+                              .unarchiveList(list.id),
+                          onDeleteList: (list) =>
+                              _deleteList(context, ref, list),
+                          onDeleteListDirect: (list) => ref
+                              .read(listRepositoryProvider)
+                              .deleteList(list.id),
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'notes',
+                        child: _GroupNotesCard(
+                          activeNotesValue: notesValue,
+                          archivedNotesValue: archivedNotesValue,
+                          students: students,
+                          onEditNote: (note) =>
+                              _editNote(context, ref, group, students, note),
+                          onToggleNote: (note) => ref
+                              .read(noteRepositoryProvider)
+                              .toggleTodo(note, !note.todoDone),
+                          onArchiveNote: (note) => ref
+                              .read(noteRepositoryProvider)
+                              .archiveNote(note.id),
+                          onUnarchiveNote: (note) => ref
+                              .read(noteRepositoryProvider)
+                              .unarchiveNote(note.id),
+                          onDeleteNote: (note) =>
+                              _deleteNote(context, ref, note),
+                          onDeleteNoteDirect: (note) => ref
+                              .read(noteRepositoryProvider)
+                              .deleteNote(note.id),
+                          onAddNote: archived
+                              ? null
+                              : () => _addGroupNote(
+                                  context,
+                                  ref,
+                                  group,
+                                  students,
+                                ),
+                        ),
+                      ),
+                      AdaptivePane(
+                        id: 'attachments',
+                        side: true,
+                        child: AttachmentsCard(
+                          scope: GroupAttachments(group.id),
+                          readOnly: archived,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1915,6 +1973,8 @@ class _LessonCalendarCardState extends ConsumerState<_LessonCalendarCard> {
     );
     final lessonEntryCategories =
         lessonEntryCategoriesValue.value ?? const <DateTime, Set<String>>{};
+    final weekdayStyle = Theme.of(context).textTheme.labelMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
     return Card(
       child: Padding(
@@ -1949,88 +2009,108 @@ class _LessonCalendarCardState extends ConsumerState<_LessonCalendarCard> {
               ],
             ),
             const SizedBox(height: AppSpacing.medium),
-            TableCalendar<String>(
-              locale: context.locale.toLanguageTag(),
-              firstDay: DateTime.utc(2020),
-              lastDay: DateTime.utc(2100, 12, 31),
-              focusedDay: _focusedDay,
-              availableCalendarFormats: const {CalendarFormat.month: 'Month'},
-              selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-              eventLoader: (day) => [
-                for (final category in _categoriesForDay(
-                  lessonEntryCategories: lessonEntryCategories,
-                  day: day,
-                ))
-                  category.id,
-              ],
-              calendarFormat: CalendarFormat.month,
-              headerStyle: const HeaderStyle(
-                formatButtonVisible: false,
-                titleCentered: true,
-              ),
-              calendarBuilders: CalendarBuilders<String>(
-                markerBuilder: (context, day, events) {
-                  if (events.isEmpty) {
-                    return null;
-                  }
-
-                  final categoriesForDay = _categoriesForDay(
+            // table_calendar's ink needs an ancestor from the legacy material
+            // library; the card around it is material_ui's.
+            legacy.Material(
+              type: legacy.MaterialType.transparency,
+              child: TableCalendar<String>(
+                locale: context.locale.toLanguageTag(),
+                firstDay: DateTime.utc(2020),
+                lastDay: DateTime.utc(2100, 12, 31),
+                focusedDay: _focusedDay,
+                startingDayOfWeek: _firstDayOfWeek(context),
+                daysOfWeekStyle: DaysOfWeekStyle(
+                  weekdayStyle: weekdayStyle,
+                  weekendStyle: weekdayStyle,
+                ),
+                availableCalendarFormats: const {CalendarFormat.month: 'Month'},
+                selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+                eventLoader: (day) => [
+                  for (final category in _categoriesForDay(
                     lessonEntryCategories: lessonEntryCategories,
                     day: day,
-                  );
-                  return Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 4,
-                        children: [
-                          for (final category in categoriesForDay)
-                            _LessonCalendarMarker(
-                              color: colorForCategoryId(
-                                categoryId: category.id,
-                                categories: widget.categories,
+                  ))
+                    category.id,
+                ],
+                calendarFormat: CalendarFormat.month,
+                headerStyle: const HeaderStyle(
+                  formatButtonVisible: false,
+                  titleCentered: true,
+                ),
+                calendarBuilders: CalendarBuilders<String>(
+                  markerBuilder: (context, day, events) {
+                    if (events.isEmpty) {
+                      return null;
+                    }
+
+                    final categoriesForDay = _categoriesForDay(
+                      lessonEntryCategories: lessonEntryCategories,
+                      day: day,
+                    );
+                    return Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 4,
+                          children: [
+                            for (final category in categoriesForDay)
+                              _LessonCalendarMarker(
+                                color: colorForCategoryId(
+                                  categoryId: category.id,
+                                  categories: widget.categories,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                    );
+                  },
+                ),
+                calendarStyle: CalendarStyle(
+                  outsideDaysVisible: false,
+                  canMarkersOverflow: false,
+                  selectedDecoration: BoxDecoration(
+                    color: widget.groupColor,
+                    shape: BoxShape.circle,
+                  ),
+                  todayDecoration: BoxDecoration(
+                    color: widget.groupColor.withValues(alpha: 0.22),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                onPageChanged: (focusedDay) {
+                  setState(() => _focusedDay = normalizeLessonDate(focusedDay));
+                },
+                onDaySelected: (selectedDay, focusedDay) async {
+                  final normalizedSelectedDay = normalizeLessonDate(
+                    selectedDay,
+                  );
+                  setState(() {
+                    _selectedDay = normalizedSelectedDay;
+                    _focusedDay = normalizeLessonDate(focusedDay);
+                  });
+                  await _openLessonForDay(
+                    context: context,
+                    selectedDay: normalizedSelectedDay,
+                    lessonEntryCategories: lessonEntryCategories,
                   );
                 },
               ),
-              calendarStyle: CalendarStyle(
-                outsideDaysVisible: false,
-                canMarkersOverflow: false,
-                selectedDecoration: BoxDecoration(
-                  color: widget.groupColor,
-                  shape: BoxShape.circle,
-                ),
-                todayDecoration: BoxDecoration(
-                  color: widget.groupColor.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              onPageChanged: (focusedDay) {
-                setState(() => _focusedDay = normalizeLessonDate(focusedDay));
-              },
-              onDaySelected: (selectedDay, focusedDay) async {
-                final normalizedSelectedDay = normalizeLessonDate(selectedDay);
-                setState(() {
-                  _selectedDay = normalizedSelectedDay;
-                  _focusedDay = normalizeLessonDate(focusedDay);
-                });
-                await _openLessonForDay(
-                  context: context,
-                  selectedDay: normalizedSelectedDay,
-                  lessonEntryCategories: lessonEntryCategories,
-                );
-              },
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// The locale's first day of the week, which [TableCalendar] does not look
+  /// up by itself.
+  StartingDayOfWeek _firstDayOfWeek(BuildContext context) {
+    final sundayBased = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+    // StartingDayOfWeek starts on Monday, the localizations on Sunday.
+    return StartingDayOfWeek.values[(sundayBased + 6) % 7];
   }
 
   List<GradeCategory> _categoriesForDay({
@@ -3008,90 +3088,93 @@ class _StudentsSectionState extends ConsumerState<_StudentsSection> {
               if (widget.students.isEmpty)
                 Text('empty_students'.tr())
               else
-                for (final student in widget.students)
-                  Builder(
-                    builder: (context) {
-                      final average = averages[student.id];
-                      final perCategory =
-                          categoryAverages[student.id] ?? const {};
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: AppSpacing.small,
-                        ),
-                        child: SurfaceListTile(
-                          onTap: () => context.push('/students/${student.id}'),
-                          leading: StudentAvatar(student: student),
-                          title: WebUntisLinkedTitle(
-                            title: Text(
-                              studentDisplayName(
-                                firstName: student.firstName,
-                                lastName: student.lastName,
-                                callName: student.callName,
-                                sortField: widget.sortField,
+                AdaptiveGrid(
+                  minItemWidth: 380,
+                  children: [
+                    for (final student in widget.students)
+                      Builder(
+                        builder: (context) {
+                          final average = averages[student.id];
+                          final perCategory =
+                              categoryAverages[student.id] ?? const {};
+                          return SurfaceListTile(
+                            onTap: () =>
+                                context.push('/students/${student.id}'),
+                            leading: StudentAvatar(student: student),
+                            title: WebUntisLinkedTitle(
+                              title: Text(
+                                studentDisplayName(
+                                  firstName: student.firstName,
+                                  lastName: student.lastName,
+                                  callName: student.callName,
+                                  sortField: widget.sortField,
+                                ),
                               ),
+                              linked: student.webuntisStudentId != null,
+                              tooltip: 'webuntis_student_linked',
                             ),
-                            linked: student.webuntisStudentId != null,
-                            tooltip: 'webuntis_student_linked',
-                          ),
-                          subtitle:
-                              student.originNote == null && perCategory.isEmpty
-                              ? null
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (student.originNote != null)
-                                      Text(student.originNote!),
-                                    if (perCategory.isNotEmpty) ...[
+                            subtitle:
+                                student.originNote == null &&
+                                    perCategory.isEmpty
+                                ? null
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
                                       if (student.originNote != null)
-                                        const SizedBox(height: 6),
-                                      Wrap(
-                                        spacing: AppSpacing.small,
-                                        runSpacing: AppSpacing.small,
-                                        children: [
-                                          for (final category
-                                              in widget.categories)
-                                            if (perCategory[category.id]
-                                                case final value?)
-                                              _CategoryAverageChip(
-                                                label:
-                                                    '${category.name}: ${gradeLabelForNumericValue(value, widget.gradeScaleEntries)}',
-                                                color: colorForCategory(
-                                                  category,
+                                        Text(student.originNote!),
+                                      if (perCategory.isNotEmpty) ...[
+                                        if (student.originNote != null)
+                                          const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: AppSpacing.small,
+                                          runSpacing: AppSpacing.small,
+                                          children: [
+                                            for (final category
+                                                in widget.categories)
+                                              if (perCategory[category.id]
+                                                  case final value?)
+                                                _CategoryAverageChip(
+                                                  label:
+                                                      '${category.name}: ${gradeLabelForNumericValue(value, widget.gradeScaleEntries)}',
+                                                  color: colorForCategory(
+                                                    category,
+                                                  ),
                                                 ),
-                                              ),
-                                        ],
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                            trailing: average == null
+                                ? null
+                                : Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        'average'.tr(),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
+                                      Text(
+                                        gradeLabelForNumericValue(
+                                          average,
+                                          widget.gradeScaleEntries,
+                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
                                       ),
                                     ],
-                                  ],
-                                ),
-                          trailing: average == null
-                              ? null
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'average'.tr(),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall,
-                                    ),
-                                    Text(
-                                      gradeLabelForNumericValue(
-                                        average,
-                                        widget.gradeScaleEntries,
-                                      ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      );
-                    },
-                  ),
+                                  ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
             ] else ...[
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3404,10 +3487,17 @@ class _CategoryAverageChip extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: AppSpacing.small),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: color),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                // The dot carries the category's color; as text it can be
+                // unreadable on a dark theme.
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
           ),
         ],
       ),

@@ -38,7 +38,7 @@ class ExamSchemeTab extends ConsumerWidget {
 
     return ContentConstraints(
       child: ListView(
-        padding: appScreenPadding,
+        padding: screenPadding(context),
         children: [
           if (!_editable)
             Card(

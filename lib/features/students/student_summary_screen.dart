@@ -106,7 +106,7 @@ class StudentSummaryScreen extends ConsumerWidget {
           ),
           body: ContentConstraints(
             child: ListView(
-              padding: appScreenPadding,
+              padding: screenPadding(context, hasFab: true),
               children: [
                 _SummaryHeader(
                   student: student,

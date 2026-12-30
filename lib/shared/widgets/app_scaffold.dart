@@ -11,6 +11,7 @@ import '../../core/storage/library_backup_service.dart';
 import '../../features/school_years/school_year_switcher.dart';
 import '../../features/settings/backup_conflict_screen.dart';
 import '../../features/settings/merge_conflicts_screen.dart';
+import '../theme/app_ui.dart';
 import 'library_health_banner.dart';
 
 class AppScaffold extends ConsumerWidget {
@@ -26,7 +27,9 @@ class AppScaffold extends ConsumerWidget {
     final isBlockingExport = ref.watch(
       appSessionProvider.select((s) => s.isBlockingExport),
     );
-    final isWide = MediaQuery.sizeOf(context).width > 700 || Platform.isWindows;
+    final isWide =
+        MediaQuery.sizeOf(context).width > kWideWindowMinWidth ||
+        Platform.isWindows;
     final isExtended = MediaQuery.sizeOf(context).width > 1200;
     final selectedIndex = _selectedIndex(context);
     final destinations = [
@@ -62,6 +65,7 @@ class AppScaffold extends ConsumerWidget {
       ),
     ];
 
+    final theme = Theme.of(context);
     final Widget scaffold;
     if (isWide) {
       scaffold = Scaffold(
@@ -99,7 +103,17 @@ class AppScaffold extends ConsumerWidget {
               child: Column(
                 children: [
                   const LibraryHealthBanner(),
-                  Expanded(child: child),
+                  Expanded(
+                    // Lines titles up with the content's edge below them.
+                    child: Theme(
+                      data: theme.copyWith(
+                        appBarTheme: theme.appBarTheme.copyWith(
+                          titleSpacing: AppSpacing.xxLarge,
+                        ),
+                      ),
+                      child: child,
+                    ),
+                  ),
                 ],
               ),
             ),
