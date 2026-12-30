@@ -3,6 +3,8 @@ import 'package:classi/features/attendance/attendance_repository.dart';
 import 'package:classi/core/security/key_service.dart';
 import 'package:classi/core/storage/database_path_service.dart';
 import 'package:classi/features/groups/group_repository.dart';
+import 'package:classi/features/reviews/lesson_review.dart';
+import 'package:classi/features/reviews/lesson_review_repository.dart';
 import 'package:classi/features/schedule/lesson_schedule.dart';
 import 'package:classi/features/schedule/lesson_slot_repository.dart';
 import 'package:classi/features/sessions/session_repository.dart';
@@ -116,6 +118,17 @@ class _FakeService extends WebUntisService {
 
   @override
   Future<void> markSynced() async => syncs++;
+
+  bool connected = true;
+
+  @override
+  Future<WebUntisConnectionSettings?> connectionSettings() async => connected
+      ? const WebUntisConnectionSettings(
+          server: 'example.webuntis.com',
+          school: 'School',
+          username: 'Teacher',
+        )
+      : null;
 }
 
 void main() {
@@ -251,6 +264,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 1,
           updated: 0,
+          cancelled: 0,
           skipped: 0,
         ));
         final imported = (await sessions.sessionsForGroup(groupId)).single;
@@ -258,6 +272,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 0,
           updated: 0,
+          cancelled: 0,
           skipped: 1,
         ));
         expect(await sessions.sessionsForGroup(groupId), hasLength(1));
@@ -292,6 +307,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 0,
           updated: 0,
+          cancelled: 0,
           skipped: 1,
         ));
         expect(preview.lessons.single.alreadyExists, isTrue);
@@ -350,6 +366,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 3,
           updated: 0,
+          cancelled: 0,
           skipped: 1,
         ));
       },
@@ -379,6 +396,7 @@ void main() {
       expect(await sync.importLessons(preview.lessons), (
         added: 1,
         updated: 0,
+        cancelled: 0,
         skipped: 1,
       ));
       expect(await sessions.sessionsForGroup(groupId), hasLength(2));
@@ -438,6 +456,7 @@ void main() {
       expect(await sync.importLessons(preview.lessons), (
         added: 2,
         updated: 0,
+        cancelled: 0,
         skipped: 0,
       ));
       expect(await sessions.sessionsForGroup(groupId), hasLength(1));
@@ -456,6 +475,7 @@ void main() {
       );
       final valid = preview.lessons.single;
       final invalid = (
+        change: valid.change,
         groupId: 99999,
         groupName: 'Deleted group',
         lesson: valid.lesson,
@@ -506,6 +526,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 0,
           updated: 2,
+          cancelled: 0,
           skipped: 0,
         ));
         final rows = await sessions.watchGroupSessionSummaries(groupId).first;
@@ -602,6 +623,7 @@ void main() {
       expect(await sync.importLessons(preview.lessons), (
         added: 0,
         updated: 1,
+        cancelled: 0,
         skipped: 0,
       ));
       final updated = (await sessions.sessionsForGroup(groupId)).single;
@@ -632,6 +654,7 @@ void main() {
       expect(await sync.importLessons(preview.lessons), (
         added: 0,
         updated: 0,
+        cancelled: 0,
         skipped: 1,
       ));
       expect(service.syncs, 2);
@@ -672,6 +695,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 0,
           updated: 0,
+          cancelled: 0,
           skipped: 1,
         ));
         expect(
@@ -715,6 +739,7 @@ void main() {
         expect(await sync.importLessons(preview.lessons), (
           added: 1,
           updated: 0,
+          cancelled: 0,
           skipped: 0,
         ));
         expect(service.requestedRegisters, containsAll([1, 2]));
@@ -747,5 +772,202 @@ void main() {
         expect(service.loads, 0);
       },
     );
+
+    group('cancelled lessons', () {
+      late LessonReviewRepository reviews;
+
+      WebUntisTimetable timetable(List<WebUntisPeriod> periods) =>
+          WebUntisTimetable(periods: periods, timeGrid: _grid);
+
+      Future<Set<CancelledLesson>> marked() async =>
+          cancelledLessons(await reviews.watchAll().first);
+
+      Future<List<WebUntisLessonImport>> preview() async => (await sync.load(
+        start: _monday,
+        end: _monday,
+        groupId: groupId,
+      )).lessons;
+
+      Future<Session> plan({int start = 1, int end = 2, String label = ''}) =>
+          sessions.upsertSession(
+            groupId: groupId,
+            date: _monday,
+            periodStart: start,
+            periodEnd: end,
+            categoryId: 'sonstige-mitarbeit',
+            categoryName: 'Participation',
+            label: label,
+          );
+
+      setUp(() {
+        reviews = LessonReviewRepository(database);
+        service.timetable = timetable([
+          _period(cancelled: true),
+          _period(id: 2, start: 530, end: 575, cancelled: true),
+        ]);
+      });
+
+      test('a planned lesson is marked, not deleted, and only once', () async {
+        final session = await plan(label: 'Prozentwert');
+        final item = (await preview()).single;
+        expect(item.change, WebUntisLessonChange.cancel);
+        expect(item.existing?.id, session.id);
+        expect(await marked(), isEmpty);
+
+        final result = await sync.importLessons([item]);
+        expect(result, (added: 0, updated: 0, cancelled: 1, skipped: 0));
+        expect(await marked(), {(groupId, _monday, 1)});
+        final kept = (await sessions.sessionsForGroup(groupId)).single;
+        expect(kept.label, 'Prozentwert');
+        expect(service.requestedRegisters, isEmpty);
+        expect(await preview(), isEmpty);
+      });
+
+      test('a whole-day record is cancelled only with the whole day', () async {
+        await plan(start: 0, end: 0);
+        expect((await preview()).single.change, WebUntisLessonChange.cancel);
+        service.timetable = timetable([
+          _period(cancelled: true),
+          _period(id: 2, start: 530, end: 575),
+        ]);
+        expect((await preview()).single.change, WebUntisLessonChange.update);
+      });
+
+      test('a half cancelled or replaced lesson still takes place', () async {
+        await plan();
+        service.timetable = timetable([
+          _period(cancelled: true),
+          _period(id: 2, start: 530, end: 575),
+        ]);
+        expect((await preview()).map((item) => item.change), [
+          WebUntisLessonChange.update,
+        ]);
+        service.timetable = timetable([
+          _period(cancelled: true),
+          _period(id: 3),
+        ]);
+        expect((await preview()).map((item) => item.change), [
+          WebUntisLessonChange.update,
+        ]);
+      });
+
+      test('a held lesson outside the bell times cancels nothing', () async {
+        await plan();
+        service.timetable = timetable([
+          _period(cancelled: true),
+          _period(id: 2, start: 900, end: 945),
+        ]);
+        expect(await preview(), isEmpty);
+      });
+
+      test('a lesson WebUntis does not know is left alone', () async {
+        await plan(start: 5, end: 5);
+        final changes = {
+          for (final item in await preview())
+            item.lesson.periodStart: item.change,
+        };
+        expect(changes.containsKey(5), isFalse);
+      });
+
+      test('a reviewed lesson was held and keeps its review', () async {
+        await plan();
+        final item = (await preview()).single;
+        await reviews.save(
+          groupId: groupId,
+          date: _monday,
+          periodStart: 1,
+          rating: LessonRating.good,
+          progress: LessonProgress.done,
+        );
+        expect(await preview(), isEmpty);
+        // Written between the preview and the sync.
+        final result = await sync.importLessons([item]);
+        expect(result.cancelled, 0);
+        expect((await reviews.watchAll().first).single.rating, 'good');
+      });
+
+      test('unplanned slots are marked at the slot, others ignored', () async {
+        await slots.replaceSlots(
+          groupId: groupId,
+          drafts: const [
+            LessonSlotDraft(
+              weekday: DateTime.monday,
+              periodStart: 1,
+              periodEnd: 1,
+              categoryId: 'sonstige-mitarbeit',
+            ),
+            LessonSlotDraft(
+              weekday: DateTime.monday,
+              periodStart: 2,
+              periodEnd: 2,
+              categoryId: 'sonstige-mitarbeit',
+            ),
+          ],
+        );
+        service.timetable = timetable([
+          _period(end: 575, cancelled: true),
+          _period(id: 4, start: 700, end: 745, cancelled: true),
+        ]);
+        expect((await preview()).map((item) => item.lesson.periodStart), [
+          1,
+          2,
+        ]);
+        await sync.markUnplannedCancellations(
+          groupId: groupId,
+          start: _monday,
+          end: _monday,
+        );
+        expect(await marked(), {(groupId, _monday, 1), (groupId, _monday, 2)});
+        expect(await sessions.sessionsForGroup(groupId), isEmpty);
+      });
+
+      test('planning marks no lesson that is already in Classi', () async {
+        await plan();
+        await sync.markUnplannedCancellations(
+          groupId: groupId,
+          start: _monday,
+          end: _monday,
+        );
+        expect(await marked(), isEmpty);
+      });
+
+      test('a lesson that takes place after all loses its mark', () async {
+        await plan();
+        await reviews.markCancelled(
+          groupId: groupId,
+          date: _monday,
+          periodStart: 1,
+        );
+        service.timetable = timetable([
+          _period(),
+          _period(id: 2, start: 530, end: 575),
+        ]);
+        service.registers = {1: _register(1, topic: 'Addition')};
+        final item = (await preview()).single;
+        expect(item.change, WebUntisLessonChange.reinstate);
+        final result = await sync.importLessons([item]);
+        expect(result, (added: 0, updated: 1, cancelled: 0, skipped: 0));
+        expect(await marked(), isEmpty);
+        expect(
+          (await sessions.sessionsForGroup(groupId)).single.label,
+          'Addition',
+        );
+      });
+
+      test('a single lesson is looked up only when connected', () async {
+        Future<bool> lookUp(int period) => sync.isCancelled(
+          groupId: groupId,
+          date: _monday,
+          periodStart: period,
+          periodEnd: period,
+        );
+        expect(await lookUp(1), isTrue);
+        expect(await lookUp(5), isFalse);
+        service.connected = false;
+        final loads = service.loads;
+        expect(await lookUp(1), isFalse);
+        expect(service.loads, loads);
+      });
+    });
   });
 }

@@ -106,6 +106,36 @@ void main() {
       expect(timetable.unplanned, [wednesday]);
     });
 
+    test('a cancelled slot is shown, but not as still to be planned', () {
+      final timetable = buildWeeklyTimetable(
+        weekStart: _weekMonday,
+        groups: [
+          _group(
+            slots: [
+              _slot(weekday: _monday),
+              _slot(weekday: _wednesday, periodStart: 3, periodEnd: 4),
+            ],
+          ),
+        ],
+        sessions: [
+          _session(date: _weekWednesday, periodStart: 3, periodEnd: 4),
+        ],
+        cancelled: {
+          (1, _weekMonday, 1),
+          (1, _weekWednesday, 3),
+          (2, _weekWednesday, 1),
+        },
+      );
+      expect(
+        [
+          for (final l in timetable.lessons)
+            (l.weekday, l.planned, l.cancelled),
+        ],
+        [(_monday, false, true), (_wednesday, true, true)],
+      );
+      expect(timetable.unplanned, isEmpty);
+    });
+
     test('a session without a period covers any slot that day', () {
       final timetable = buildWeeklyTimetable(
         weekStart: _weekMonday,

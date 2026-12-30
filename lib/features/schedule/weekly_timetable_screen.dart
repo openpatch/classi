@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:math' as math;
 
@@ -16,6 +17,7 @@ import '../lessons/lesson_periods.dart';
 import '../lessons/lesson_support.dart';
 import '../reviews/open_reviews_card.dart';
 import '../webuntis/webuntis_lesson_sync_sheet.dart';
+import 'lesson_cancellation.dart';
 import 'lesson_schedule.dart';
 import 'lesson_schedule_editor_sheet.dart';
 import 'weekly_timetable.dart';
@@ -128,7 +130,12 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('plan_lesson_question'.tr()),
+        title: Text(
+          (lesson.cancelled
+                  ? 'lesson_takes_place_question'
+                  : 'plan_lesson_question')
+              .tr(),
+        ),
         content: Text(detail),
         actions: [
           TextButton(
@@ -137,12 +144,26 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('plan_lesson'.tr()),
+            child: Text(
+              (lesson.cancelled ? 'lesson_takes_place' : 'plan_lesson').tr(),
+            ),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
+    if (lesson.cancelled) {
+      // Back to an open slot, which can then be planned like any other.
+      await setLessonCancelled(
+        context: context,
+        ref: ref,
+        groupId: lesson.groupId,
+        date: lesson.date,
+        periodStart: lesson.periodStart,
+        cancelled: false,
+      );
+      return;
+    }
 
     try {
       await ref
@@ -163,6 +184,16 @@ class _WeeklyTimetableScreenState extends ConsumerState<WeeklyTimetableScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('lesson_planned'.tr())));
+        unawaited(
+          checkPlannedLessonInWebUntis(
+            context: context,
+            ref: ref,
+            groupId: lesson.groupId,
+            date: lesson.date,
+            periodStart: lesson.periodStart,
+            periodEnd: lesson.periodEnd,
+          ),
+        );
       }
     } catch (e, st) {
       developer.log(
@@ -339,6 +370,14 @@ class _Legend extends StatelessWidget {
             ),
           ),
         ),
+        _LegendItem(
+          label: 'lesson_cancelled'.tr(),
+          swatch: Icon(
+            Icons.event_busy_outlined,
+            size: 16,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }
@@ -381,7 +420,7 @@ class _UnplannedBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.event_busy_outlined,
+            Icons.edit_calendar_outlined,
             size: 18,
             color: theme.colorScheme.onTertiaryContainer,
           ),
@@ -718,6 +757,28 @@ class _GridLinesPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
+/// The second line of a lesson: its topic, else its category, led by the
+/// fact that it was cancelled.
+String _lessonDetail(TimetableLesson lesson) => [
+  if (lesson.cancelled) 'lesson_cancelled'.tr(),
+  if (lesson.label.isNotEmpty)
+    lesson.label
+  else if (!lesson.cancelled)
+    lesson.categoryName,
+].join(' · ');
+
+/// [style], struck through and muted for a cancelled lesson.
+TextStyle? _cancelledStyle(
+  BuildContext context,
+  TimetableLesson lesson,
+  TextStyle? style,
+) => lesson.cancelled
+    ? (style ?? const TextStyle()).copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        decoration: TextDecoration.lineThrough,
+      )
+    : style;
+
 class _LessonBlock extends StatelessWidget {
   const _LessonBlock({required this.lesson, required this.onTap});
 
@@ -730,10 +791,16 @@ class _LessonBlock extends StatelessWidget {
     final groupColor = colorFromHex(lesson.groupColorHex);
     // The block's row span already shows the periods, so the second line
     // carries the lesson's label, falling back to its category.
-    final detail = lesson.label.isNotEmpty ? lesson.label : lesson.categoryName;
+    final detail = _lessonDetail(lesson);
 
     final BoxDecoration decoration;
-    if (lesson.planned) {
+    if (lesson.cancelled) {
+      decoration = BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(AppRadii.small / 2),
+      );
+    } else if (lesson.planned) {
       decoration = BoxDecoration(
         color: groupColor.withValues(alpha: 0.16),
         border: Border.all(color: groupColor.withValues(alpha: 0.55)),
@@ -777,10 +844,20 @@ class _LessonBlock extends StatelessWidget {
                       lesson.groupName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium,
+                      style: _cancelledStyle(
+                        context,
+                        lesson,
+                        theme.textTheme.labelMedium,
+                      ),
                     ),
                   ),
-                  if (!lesson.planned)
+                  if (lesson.cancelled)
+                    Icon(
+                      Icons.event_busy_outlined,
+                      size: 14,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )
+                  else if (!lesson.planned)
                     Icon(
                       Icons.add,
                       size: 14,
@@ -795,7 +872,7 @@ class _LessonBlock extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: lesson.label.isNotEmpty
+                    color: lesson.label.isNotEmpty && !lesson.cancelled
                         ? theme.colorScheme.onSurface
                         : theme.colorScheme.onSurfaceVariant,
                   ),
@@ -911,7 +988,7 @@ class _AgendaRow extends StatelessWidget {
     final theme = Theme.of(context);
     final groupColor = colorFromHex(lesson.groupColorHex);
     final periods = formatPeriodRange(lesson.periodStart, lesson.periodEnd);
-    final detail = lesson.label.isNotEmpty ? lesson.label : lesson.categoryName;
+    final detail = _lessonDetail(lesson);
 
     return InkWell(
       onTap: onTap,
@@ -955,7 +1032,11 @@ class _AgendaRow extends StatelessWidget {
                           lesson.groupName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
+                          style: _cancelledStyle(
+                            context,
+                            lesson,
+                            theme.textTheme.titleSmall,
+                          ),
                         ),
                       ),
                     ],
@@ -966,7 +1047,7 @@ class _AgendaRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: lesson.label.isNotEmpty
+                      color: lesson.label.isNotEmpty && !lesson.cancelled
                           ? theme.colorScheme.onSurface
                           : theme.colorScheme.onSurfaceVariant,
                     ),
@@ -976,9 +1057,13 @@ class _AgendaRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.small),
             Icon(
-              lesson.planned ? Icons.check_circle : Icons.add_circle_outline,
+              lesson.cancelled
+                  ? Icons.event_busy_outlined
+                  : lesson.planned
+                  ? Icons.check_circle
+                  : Icons.add_circle_outline,
               size: 20,
-              color: lesson.planned
+              color: lesson.planned && !lesson.cancelled
                   ? groupColor
                   : theme.colorScheme.onSurfaceVariant,
             ),
@@ -1003,6 +1088,7 @@ class _LessonChip extends StatelessWidget {
       avatar: CircleAvatar(backgroundColor: groupColor, radius: 7),
       label: Text(
         '${shortWeekdayName(context, lesson.weekday)} · ${lesson.groupName}',
+        style: _cancelledStyle(context, lesson, null),
       ),
       onPressed: onTap,
       side: lesson.planned ? null : BorderSide(color: groupColor, width: 1.5),

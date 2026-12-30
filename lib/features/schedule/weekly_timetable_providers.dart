@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
+import '../reviews/review_providers.dart';
 import 'lesson_schedule.dart';
 import 'weekly_timetable.dart';
 
@@ -29,6 +30,7 @@ final _timetableSessionsProvider = StreamProvider.autoDispose
 final weeklyTimetableProvider = Provider.autoDispose
     .family<AsyncValue<WeeklyTimetable>, DateTime>((ref, weekStart) {
       final monday = mondayOf(weekStart);
+      final cancelled = ref.watch(cancelledLessonsProvider);
       final groupsValue = ref.watch(_timetableGroupsProvider);
       final slotsValue = ref.watch(lessonSlotsByGroupProvider);
       final sessionsValue = ref.watch(_timetableSessionsProvider(monday));
@@ -57,6 +59,7 @@ final weeklyTimetableProvider = Provider.autoDispose
           weekStart: monday,
           groups: timetableGroups,
           sessions: sessions,
+          cancelled: cancelled,
         );
       });
     });

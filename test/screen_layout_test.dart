@@ -15,6 +15,7 @@ import 'package:classi/features/grades/grade_repository.dart';
 import 'package:classi/features/groups/group_repository.dart';
 import 'package:classi/features/lists/list_repository.dart';
 import 'package:classi/features/notes/note_repository.dart';
+import 'package:classi/features/reviews/lesson_review_repository.dart';
 import 'package:classi/features/schedule/lesson_schedule.dart';
 import 'package:classi/features/schedule/lesson_slot_repository.dart';
 import 'package:classi/features/school_years/school_year_repository.dart';
@@ -209,6 +210,17 @@ void main() {
           );
         }
       }
+      // Cancelled: today's lesson, and a slot of every weekday.
+      final reviews = LessonReviewRepository(db);
+      await reviews.markCancelled(groupId: g, date: now, periodStart: 0);
+      for (var i = 1; i < gids.length; i++) {
+        final weekday = (i + 2) % 5 + 1;
+        await reviews.markCancelled(
+          groupId: gids[i],
+          date: DateTime(now.year, now.month, now.day - now.weekday + weekday),
+          periodStart: 5,
+        );
+      }
       await AttendanceRepository(db).markAbsent(
         studentId: ids[2],
         date: DateTime(now.year, now.month, now.day),
@@ -313,6 +325,12 @@ void main() {
           }
           if (name == 'group') {
             expect(find.textContaining('Lovelace'), findsWidgets);
+          }
+          if (name == 'timetable') {
+            expect(find.byIcon(Icons.event_busy_outlined), findsWidgets);
+          }
+          if (name == 'lesson') {
+            expect(find.text('Findet doch statt'), findsOneWidget);
           }
           if (name == 'student') {
             await tester.tap(find.byType(Tab).at(1));

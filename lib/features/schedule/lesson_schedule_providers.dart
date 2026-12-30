@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../reviews/lesson_review.dart';
+import '../reviews/review_providers.dart';
 import 'lesson_schedule.dart';
 
 /// A group's weekly timetable: the slots it saved, or — when it has none —
@@ -34,25 +36,27 @@ final upcomingLessonSuggestionsProvider = Provider.autoDispose
       final scheduleValue = ref.watch(groupScheduleProvider(groupId));
       final sessionsValue = ref.watch(groupSessionsProvider(groupId));
 
-      return scheduleValue.whenData((slots) {
-        if (slots.isEmpty) return const <PlannedLesson>[];
+      final cancelled = ref.watch(groupCancelledLessonsProvider(groupId));
 
-        final anchor = suggestionAnchor(
+      return scheduleValue.whenData(
+        (slots) => suggestLessons(
+          slots,
           plannedDates: [
             for (final session in sessionsValue.value ?? const []) session.date,
           ],
+          cancelled: cancelled,
           today: DateTime.now(),
-        );
-
-        // Every slot yields one date per week, so looking suggestionCount
-        // weeks ahead always covers the wanted number of suggestions.
-        return upcomingLessons(
-          slots,
-          from: anchor,
-          weeks: suggestionCount,
-        ).take(suggestionCount).toList();
-      });
+          count: suggestionCount,
+        ),
+      );
     });
+
+/// The day and first period of the group's cancelled lessons.
+final groupCancelledLessonsProvider = Provider.autoDispose
+    .family<Set<(DateTime, int)>, int>(
+      (ref, groupId) =>
+          cancelledOfGroup(ref.watch(cancelledLessonsProvider), groupId),
+    );
 
 /// How many upcoming lessons the quick-add offers as one-tap chips.
 const int suggestionCount = 4;

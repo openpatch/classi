@@ -452,6 +452,7 @@ class WebUntisLessonDay {
     this.exam = const {},
     this.lessons = const [],
     this.matchedPeriods = false,
+    this.cancelled = false,
   });
 
   /// Reads a day out of its [lessons] and their registers, keyed by period
@@ -572,6 +573,15 @@ class WebUntisLessonDay {
     absences: {},
   );
 
+  /// WebUntis had lessons with the group here, and all were cancelled.
+  static const allCancelled = WebUntisLessonDay(
+    lessonCount: 0,
+    topics: [],
+    attendanceTaken: false,
+    absences: {},
+    cancelled: true,
+  );
+
   /// How many of the teacher's lessons with the group fall on the day.
   final int lessonCount;
 
@@ -602,6 +612,10 @@ class WebUntisLessonDay {
   /// Whether [lessons] were narrowed to the periods of one Classi lesson,
   /// rather than being every lesson with the group that day.
   final bool matchedPeriods;
+
+  /// Whether WebUntis had lessons for the group here and cancelled them all,
+  /// as opposed to having none in the first place.
+  final bool cancelled;
 
   /// This day narrowed to the periods of one Classi lesson.
   WebUntisLessonDay asMatched() => WebUntisLessonDay(

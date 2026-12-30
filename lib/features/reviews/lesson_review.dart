@@ -38,12 +38,47 @@ class OpenReview {
   int get periodStart => periods?.start ?? 0;
 }
 
+/// A lesson slot that did not take place: the group, the day at midnight and
+/// the first period, 0 for a whole-day entry.
+typedef CancelledLesson = (int groupId, DateTime date, int periodStart);
+
+/// The lessons marked as cancelled among [reviews]. The mark lives in the
+/// review rather than in the session, so it also covers a slot of the weekly
+/// schedule nothing was planned for, and planning can leave it out.
+Set<CancelledLesson> cancelledLessons(Iterable<LessonReview> reviews) => {
+  for (final review in reviews)
+    if (review.cancelled)
+      (review.groupId, _day(review.date), review.periodStart),
+};
+
+/// Whether the group's lesson starting in [periodStart] on [date] is among
+/// [cancelled], either itself or because its whole day is.
+bool isLessonCancelled(
+  Set<CancelledLesson> cancelled, {
+  required int groupId,
+  required DateTime date,
+  required int periodStart,
+}) =>
+    cancelled.contains((groupId, _day(date), periodStart)) ||
+    cancelled.contains((groupId, _day(date), 0));
+
+/// Day and first period of [groupId]'s lessons among [cancelled].
+Set<(DateTime, int)> cancelledOfGroup(
+  Set<CancelledLesson> cancelled,
+  int groupId,
+) => {
+  for (final (group, date, periodStart) in cancelled)
+    if (group == groupId) (date, periodStart),
+};
+
 /// The day reviews are asked for from: a week before the first review was
 /// ever written, or a week before [now] while there is none. Lessons from
-/// before the teacher started with reviews never pile up as open.
+/// before the teacher started with reviews never pile up as open. Cancelled
+/// lessons do not count as a start: a WebUntis sync marks them too.
 DateTime reviewsStart(List<LessonReview> reviews, DateTime now) {
   var first = now;
   for (final review in reviews) {
+    if (review.cancelled) continue;
     if (review.createdAt.isBefore(first)) first = review.createdAt;
   }
   return DateTime(first.year, first.month, first.day - 7);
@@ -66,6 +101,7 @@ List<OpenReview> openReviews({
   final reviewed = {
     for (final r in reviews) (r.groupId, _day(r.date), r.periodStart),
   };
+  final cancelled = cancelledLessons(reviews);
   final withPeriods = {
     for (final s in sessions)
       if (s.periodStart > 0) (s.groupId, _day(s.date)),
@@ -79,7 +115,13 @@ List<OpenReview> openReviews({
     if (group == null ||
         date.isBefore(start) ||
         date.isAfter(today) ||
-        reviewed.contains(key)) {
+        reviewed.contains(key) ||
+        isLessonCancelled(
+          cancelled,
+          groupId: session.groupId,
+          date: date,
+          periodStart: session.periodStart,
+        )) {
       continue;
     }
     LessonPeriods? periods;

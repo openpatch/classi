@@ -388,11 +388,8 @@ class WebUntisService {
       masterDataTimestamp: user.masterDataTimestamp,
     );
 
-    var lessons =
-        timetable
-            .where((period) => !period.cancelled && link.includes(period))
-            .toList()
-          ..sort((a, b) => a.startDateTime.compareTo(b.startDateTime));
+    var lessons = timetable.where(link.includes).toList()
+      ..sort((a, b) => a.startDateTime.compareTo(b.startDateTime));
 
     // Without a time grid there is nothing to match periods against, and the
     // whole day is the best that can be done.
@@ -405,8 +402,15 @@ class WebUntisService {
             lesson,
       ];
     }
+    final anyCancelled = lessons.any((lesson) => lesson.cancelled);
+    lessons = [
+      for (final lesson in lessons)
+        if (!lesson.cancelled) lesson,
+    ];
     if (lessons.isEmpty) {
-      return WebUntisLessonDay.empty;
+      return anyCancelled
+          ? WebUntisLessonDay.allCancelled
+          : WebUntisLessonDay.empty;
     }
 
     final data = await api.fetchPeriodData(

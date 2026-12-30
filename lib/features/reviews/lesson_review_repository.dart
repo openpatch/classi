@@ -74,6 +74,28 @@ class LessonReviewRepository {
     ),
   );
 
+  /// Takes the cancelled mark off the lessons starting in [periodStart] to
+  /// [periodEnd]: they take place after all. A mark for the whole day goes
+  /// too, since it would still cover them. Written reviews stay.
+  Future<void> clearCancelled({
+    required int groupId,
+    required DateTime date,
+    required int periodStart,
+    int? periodEnd,
+  }) =>
+      (_db.delete(_db.lessonReviewsTable)..where(
+            (t) =>
+                t.cancelled.equals(true) &
+                t.groupId.equals(groupId) &
+                t.date.equals(DateTime(date.year, date.month, date.day)) &
+                (t.periodStart.equals(0) |
+                    t.periodStart.isBetweenValues(
+                      periodStart,
+                      periodEnd ?? periodStart,
+                    )),
+          ))
+          .go();
+
   Future<void> _upsert(LessonReviewsTableCompanion row) => _db
       .into(_db.lessonReviewsTable)
       .insert(

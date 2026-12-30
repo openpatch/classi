@@ -168,6 +168,7 @@ class WebUntisLessonPanel extends ConsumerWidget {
     this.lateStudents = const {},
     this.activityStudents = const {},
     this.examStudents = const {},
+    this.onMarkCancelled,
     super.key,
   });
 
@@ -185,6 +186,10 @@ class WebUntisLessonPanel extends ConsumerWidget {
   final Set<int> lateStudents;
   final Set<int> activityStudents;
   final Set<int> examStudents;
+
+  /// Marks the lesson as cancelled in Classi, offered when WebUntis cancelled
+  /// it; `null` when it already is.
+  final VoidCallback? onMarkCancelled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,6 +232,22 @@ class WebUntisLessonPanel extends ConsumerWidget {
         ],
       ),
       data: (lessonDay) {
+        if (lessonDay.cancelled) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('lesson_cancelled_in_webuntis'.tr()),
+              if (onMarkCancelled != null) ...[
+                const SizedBox(height: AppSpacing.small),
+                OutlinedButton.icon(
+                  onPressed: onMarkCancelled,
+                  icon: const Icon(Icons.event_busy_outlined),
+                  label: Text('mark_lesson_cancelled'.tr()),
+                ),
+              ],
+            ],
+          );
+        }
         if (lessonDay.lessonCount == 0) {
           return Text('webuntis_lesson_none'.tr(), style: muted);
         }

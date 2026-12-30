@@ -1,5 +1,6 @@
 import '../../core/database/app_database.dart';
 import '../lessons/lesson_support.dart';
+import '../reviews/lesson_review.dart';
 import 'lesson_schedule.dart';
 
 /// An active group shown in the timetable, with any recurring weekly slots.
@@ -29,6 +30,7 @@ class TimetableLesson {
     required this.categoryName,
     required this.label,
     required this.planned,
+    this.cancelled = false,
   });
 
   final int groupId;
@@ -51,6 +53,9 @@ class TimetableLesson {
 
   /// Whether a session already exists for this slot in the shown week.
   final bool planned;
+
+  /// Whether the lesson was cancelled, planned or not.
+  final bool cancelled;
 }
 
 /// Saved lessons and unplanned weekly slots for one week, with the grid
@@ -81,7 +86,7 @@ class WeeklyTimetable {
 
   List<TimetableLesson> get unplanned => [
     for (final lesson in lessons)
-      if (!lesson.planned) lesson,
+      if (!lesson.planned && !lesson.cancelled) lesson,
   ];
 
   List<TimetableLesson> lessonsOn(int weekday) => [
@@ -96,11 +101,13 @@ const int minVisiblePeriods = 6;
 
 /// Builds the timetable for the week [weekStart] falls in from each group's
 /// weekly [slots][TimetableGroup.slots] and the [sessions] already on the
-/// books for that week (any group).
+/// books for that week (any group). Lessons in [cancelled] are kept, marked as
+/// such, so the teacher sees what fell through rather than a gap.
 WeeklyTimetable buildWeeklyTimetable({
   required DateTime weekStart,
   required List<TimetableGroup> groups,
   required List<Session> sessions,
+  Set<CancelledLesson> cancelled = const {},
 }) {
   final monday = mondayOf(weekStart);
 
@@ -143,6 +150,12 @@ WeeklyTimetable buildWeeklyTimetable({
               slot.categoryId,
           label: covering?.label ?? '',
           planned: covering != null,
+          cancelled: isLessonCancelled(
+            cancelled,
+            groupId: group.id,
+            date: date,
+            periodStart: covering?.periodStart ?? slot.periodStart,
+          ),
         ),
       );
     }
@@ -166,6 +179,12 @@ WeeklyTimetable buildWeeklyTimetable({
             categoryName: session.categoryName,
             label: session.label,
             planned: true,
+            cancelled: isLessonCancelled(
+              cancelled,
+              groupId: group.id,
+              date: day.key,
+              periodStart: session.periodStart,
+            ),
           ),
         );
       }

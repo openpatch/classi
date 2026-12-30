@@ -72,6 +72,9 @@ class _FakeSync extends WebUntisLessonSync {
           ? [
               for (final period in [1, 5])
                 (
+                  change: existingPeriods.contains(period)
+                      ? WebUntisLessonChange.update
+                      : WebUntisLessonChange.create,
                   groupId: 1,
                   groupName: 'Maths 10a',
                   lesson: (
@@ -108,7 +111,12 @@ class _FakeSync extends WebUntisLessonSync {
   ) async {
     imported = lessons;
     final updated = lessons.where((lesson) => lesson.alreadyExists).length;
-    return (added: lessons.length - updated, updated: updated, skipped: 0);
+    return (
+      added: lessons.length - updated,
+      updated: updated,
+      cancelled: 0,
+      skipped: 0,
+    );
   }
 }
 

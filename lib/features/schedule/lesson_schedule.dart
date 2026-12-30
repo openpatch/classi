@@ -148,6 +148,37 @@ DateTime suggestionAnchor({
   return anchor;
 }
 
+/// The next [count] lessons to offer for planning: what [slots] call for from
+/// [suggestionAnchor] on, without those among [cancelled], given as day and
+/// first period (0 for the whole day).
+List<PlannedLesson> suggestLessons(
+  Iterable<LessonSlotDraft> slots, {
+  required Iterable<DateTime> plannedDates,
+  required Set<(DateTime, int)> cancelled,
+  required DateTime today,
+  required int count,
+}) {
+  final anchor = suggestionAnchor(plannedDates: plannedDates, today: today);
+  final ahead = cancelled.where((mark) => !mark.$1.isBefore(anchor)).length;
+  // Every slot yields one date per week, so looking one week further for each
+  // wanted and each cancelled lesson always finds enough of them.
+  return withoutCancelled(
+    upcomingLessons(slots, from: anchor, weeks: count + ahead),
+    cancelled,
+  ).take(count).toList();
+}
+
+/// [lessons] without the ones marked as cancelled in [cancelled].
+List<PlannedLesson> withoutCancelled(
+  Iterable<PlannedLesson> lessons,
+  Set<(DateTime, int)> cancelled,
+) => [
+  for (final lesson in lessons)
+    if (!cancelled.contains((lesson.date, lesson.periodStart)) &&
+        !cancelled.contains((lesson.date, 0)))
+      lesson,
+];
+
 /// Every lesson the schedule calls for between [start] and [end], inclusive,
 /// ordered by date and period. Used to fill a whole term in one go.
 List<PlannedLesson> lessonsInRange(

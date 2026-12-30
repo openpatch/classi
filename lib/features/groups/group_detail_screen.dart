@@ -47,6 +47,7 @@ import '../lessons/lesson_support.dart';
 import '../lessons/lesson_widgets.dart';
 import '../notes/note_editor.dart';
 import '../notes/note_links.dart';
+import '../schedule/lesson_cancellation.dart';
 import '../schedule/lesson_planning.dart';
 import '../schedule/lesson_schedule.dart';
 import '../schedule/lesson_schedule_editor_sheet.dart';
@@ -444,6 +445,19 @@ class GroupDetailScreen extends ConsumerWidget {
                                   ref,
                                   summary.session,
                                 ),
+                          onSetCancelled: archived
+                              ? null
+                              : (summary, cancelled) => setLessonCancelled(
+                                  context: context,
+                                  ref: ref,
+                                  groupId: group.id,
+                                  date: summary.session.date,
+                                  periodStart: summary.session.periodStart,
+                                  cancelled: cancelled,
+                                ),
+                          cancelled: ref.watch(
+                            groupCancelledLessonsProvider(group.id),
+                          ),
                         ),
                       ),
                       AdaptivePane(
@@ -3523,6 +3537,8 @@ class _SessionsOverviewCard extends StatelessWidget {
     required this.onAddSession,
     required this.onEditSession,
     required this.onDeleteSession,
+    required this.onSetCancelled,
+    required this.cancelled,
     this.onSyncWebUntis,
   });
 
@@ -3538,6 +3554,10 @@ class _SessionsOverviewCard extends StatelessWidget {
   final VoidCallback? onSyncWebUntis;
   final ValueChanged<SessionSummary>? onEditSession;
   final ValueChanged<SessionSummary>? onDeleteSession;
+  final void Function(SessionSummary summary, bool cancelled)? onSetCancelled;
+
+  /// Day and first period of the group's cancelled lessons.
+  final Set<(DateTime, int)> cancelled;
 
   @override
   Widget build(BuildContext context) {
@@ -3599,6 +3619,8 @@ class _SessionsOverviewCard extends StatelessWidget {
                       gradeScaleEntries: gradeScaleEntries,
                       onEdit: onEditSession,
                       onDelete: onDeleteSession,
+                      onSetCancelled: onSetCancelled,
+                      cancelled: cancelled,
                     ),
               error: (error, stackTrace) =>
                   AppErrorText(error: error, stackTrace: stackTrace),
@@ -3619,6 +3641,8 @@ class _SessionsTable extends StatelessWidget {
     required this.gradeScaleEntries,
     required this.onEdit,
     required this.onDelete,
+    required this.onSetCancelled,
+    required this.cancelled,
   });
 
   final int groupId;
@@ -3627,6 +3651,8 @@ class _SessionsTable extends StatelessWidget {
   final List<GradeScaleEntry> gradeScaleEntries;
   final ValueChanged<SessionSummary>? onEdit;
   final ValueChanged<SessionSummary>? onDelete;
+  final void Function(SessionSummary summary, bool cancelled)? onSetCancelled;
+  final Set<(DateTime, int)> cancelled;
 
   @override
   Widget build(BuildContext context) {
@@ -3646,6 +3672,14 @@ class _SessionsTable extends StatelessWidget {
     final session = summary.session;
     final locale = context.locale.toLanguageTag();
     final periods = formatPeriodRange(session.periodStart, session.periodEnd);
+    final isCancelled =
+        cancelled.contains((session.date, session.periodStart)) ||
+        cancelled.contains((session.date, 0));
+    final mutedStyle = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    // Nobody could attend a cancelled lesson, so it has no share to show.
+    double? share(double? value) => isCancelled ? null : value;
 
     return InkWell(
       onTap: () => context.push(
@@ -3672,6 +3706,11 @@ class _SessionsTable extends StatelessWidget {
                     DateFormat.yMMMd(locale).format(session.date),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: isCancelled
+                        ? mutedStyle.copyWith(
+                            decoration: TextDecoration.lineThrough,
+                          )
+                        : null,
                   ),
                   if (periods.isNotEmpty)
                     Text(
@@ -3691,13 +3730,33 @@ class _SessionsTable extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isCancelled)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.event_busy_outlined,
+                          size: 14,
+                          color: mutedStyle.color,
+                        ),
+                        const SizedBox(width: AppSpacing.xSmall),
+                        Flexible(
+                          child: Text(
+                            'lesson_cancelled'.tr(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mutedStyle,
+                          ),
+                        ),
+                      ],
+                    ),
                   if (session.label.isNotEmpty)
                     Text(
                       session.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: isCancelled ? mutedStyle : null,
                     )
-                  else
+                  else if (!isCancelled)
                     Text(
                       'no_label'.tr(),
                       maxLines: 1,
@@ -3730,15 +3789,15 @@ class _SessionsTable extends StatelessWidget {
             ),
             _SessionsTableCell(
               flex: 1,
-              child: _PercentCell(value: summary.attendancePercent),
+              child: _PercentCell(value: share(summary.attendancePercent)),
             ),
             _SessionsTableCell(
               flex: 1,
-              child: _PercentCell(value: summary.homeworkPercent),
+              child: _PercentCell(value: share(summary.homeworkPercent)),
             ),
             _SessionsTableCell(
               flex: 1,
-              child: _PercentCell(value: summary.materialPercent),
+              child: _PercentCell(value: share(summary.materialPercent)),
             ),
             _SessionsTableCell(
               flex: 1,
@@ -3757,6 +3816,8 @@ class _SessionsTable extends StatelessWidget {
                 summary: summary,
                 onEdit: onEdit,
                 onDelete: onDelete,
+                cancelled: isCancelled,
+                onSetCancelled: onSetCancelled,
               ),
             ),
           ],
@@ -3843,11 +3904,15 @@ class _SessionRowActions extends StatelessWidget {
     required this.summary,
     required this.onEdit,
     required this.onDelete,
+    required this.cancelled,
+    required this.onSetCancelled,
   });
 
   final SessionSummary summary;
   final ValueChanged<SessionSummary>? onEdit;
   final ValueChanged<SessionSummary>? onDelete;
+  final bool cancelled;
+  final void Function(SessionSummary summary, bool cancelled)? onSetCancelled;
 
   @override
   Widget build(BuildContext context) {
@@ -3856,6 +3921,8 @@ class _SessionRowActions extends StatelessWidget {
         switch (action) {
           case _SessionAction.edit:
             onEdit?.call(summary);
+          case _SessionAction.toggleCancelled:
+            onSetCancelled?.call(summary, !cancelled);
           case _SessionAction.delete:
             onDelete?.call(summary);
         }
@@ -3865,6 +3932,13 @@ class _SessionRowActions extends StatelessWidget {
           PopupMenuItem(
             value: _SessionAction.edit,
             child: Text('edit_session'.tr()),
+          ),
+        if (onSetCancelled != null)
+          PopupMenuItem(
+            value: _SessionAction.toggleCancelled,
+            child: Text(
+              (cancelled ? 'lesson_takes_place' : 'mark_lesson_cancelled').tr(),
+            ),
           ),
         if (onDelete != null)
           PopupMenuItem(
@@ -3876,4 +3950,4 @@ class _SessionRowActions extends StatelessWidget {
   }
 }
 
-enum _SessionAction { edit, delete }
+enum _SessionAction { edit, toggleCancelled, delete }

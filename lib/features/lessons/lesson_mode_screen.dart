@@ -23,7 +23,10 @@ import '../grades/grade_picker_dialog.dart';
 import '../grades/grade_round_screen.dart';
 import '../notes/note_editor.dart';
 import '../notes/note_links.dart';
+import '../reviews/lesson_review.dart';
+import '../reviews/review_providers.dart';
 import '../reviews/review_sheet.dart';
+import '../schedule/lesson_cancellation.dart';
 import '../seating_plan/lesson_seating_view.dart';
 import '../webuntis/webuntis_lesson_day.dart';
 import '../webuntis/webuntis_link.dart';
@@ -286,6 +289,13 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                 }
               }
 
+              final cancelled = isLessonCancelled(
+                ref.watch(cancelledLessonsProvider),
+                groupId: widget.groupId,
+                date: _selectedDate,
+                periodStart: _periodStart,
+              );
+
               return ContentConstraints(
                 maxWidth: kWideContentMaxWidth,
                 child: ListView(
@@ -294,6 +304,12 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                     hasFab: gradeCategories.length > 1,
                   ),
                   children: [
+                    if (cancelled) ...[
+                      _CancelledBanner(
+                        onTakesPlace: () => _setCancelled(false),
+                      ),
+                      const SizedBox(height: AppSpacing.large),
+                    ],
                     AdaptivePanes(
                       panes: [
                         AdaptivePane(
@@ -339,6 +355,9 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
                                 lateStudents: lateStudents,
                                 activityStudents: activityStudents,
                                 examStudents: examStudents,
+                                onMarkCancelled: cancelled
+                                    ? null
+                                    : () => _setCancelled(true),
                               ),
                               null => null,
                             },
@@ -750,7 +769,24 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
     final bellTimes = await ref
         .read(webUntisSettingsServiceProvider)
         .readBellTimes();
-    final lessons = lessonsOnDate(date: date, slots: slots, sessions: sessions);
+    final reviews = await ref
+        .read(lessonReviewRepositoryProvider)
+        .watchAll()
+        .first;
+    final cancelled = cancelledLessons(reviews);
+    final all = lessonsOnDate(date: date, slots: slots, sessions: sessions);
+    final held = [
+      for (final lesson in all)
+        if (!isLessonCancelled(
+          cancelled,
+          groupId: widget.groupId,
+          date: date,
+          periodStart: lesson.start,
+        ))
+          lesson,
+    ];
+    // A cancelled lesson is only opened on a day that has no other.
+    final lessons = held.isEmpty ? all : held;
     if (!mounted || _selectedDate != date) return;
     final picked = pickCurrentLesson(
       lessons: lessons,
@@ -762,6 +798,15 @@ class _LessonModeScreenState extends ConsumerState<LessonModeScreen> {
       setState(() => _periods = picked);
     }
   }
+
+  Future<void> _setCancelled(bool cancelled) => setLessonCancelled(
+    context: context,
+    ref: ref,
+    groupId: widget.groupId,
+    date: _selectedDate,
+    periodStart: _periodStart,
+    cancelled: cancelled,
+  );
 
   /// Switches to another lesson of the same day.
   Future<void> _selectLesson(LessonPeriods? periods) async {
@@ -1489,6 +1534,44 @@ class _LessonViewToggle extends StatelessWidget {
       selected: {viewMode},
       onSelectionChanged: (modes) => onChanged(modes.first),
       showSelectedIcon: false,
+    );
+  }
+}
+
+/// Says that the opened lesson was cancelled, with the way back.
+class _CancelledBanner extends StatelessWidget {
+  const _CancelledBanner({required this.onTakesPlace});
+
+  final VoidCallback onTakesPlace;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.medium),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadii.medium),
+      ),
+      child: OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        spacing: AppSpacing.medium,
+        overflowSpacing: AppSpacing.small,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.event_busy_outlined, size: 20),
+              const SizedBox(width: AppSpacing.small),
+              Flexible(child: Text('lesson_marked_cancelled'.tr())),
+            ],
+          ),
+          TextButton(
+            onPressed: onTakesPlace,
+            child: Text('lesson_takes_place'.tr()),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -34,13 +34,19 @@ Future<void> showWebUntisLessonSyncSheet({
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'webuntis_lessons_synced'.tr(
-            namedArgs: {
-              'added': '${result.added}',
-              'updated': '${result.updated}',
-              'skipped': '${result.skipped}',
-            },
-          ),
+          [
+            'webuntis_lessons_synced'.tr(
+              namedArgs: {
+                'added': '${result.added}',
+                'updated': '${result.updated}',
+                'skipped': '${result.skipped}',
+              },
+            ),
+            if (result.cancelled > 0)
+              'webuntis_lessons_marked_cancelled'.tr(
+                namedArgs: {'count': '${result.cancelled}'},
+              ),
+          ].join('\n'),
         ),
       ),
     );
@@ -107,8 +113,11 @@ class _WebUntisLessonSyncSheetState
         _preview = preview;
         // Existing lessons are selected too: updating one only takes over
         // what its WebUntis register says, and does nothing when it is empty.
+        // A lesson marked as cancelled may be the teacher's own decision, so
+        // taking that back is left to them.
         _selected.addAll([
-          for (var index = 0; index < preview.lessons.length; index++) index,
+          for (final (index, item) in preview.lessons.indexed)
+            if (item.change != WebUntisLessonChange.reinstate) index,
         ]);
       });
     } catch (error, stackTrace) {
@@ -335,36 +344,62 @@ class _WebUntisLessonSyncSheetState
             children: [
               Text(item.groupName),
               const SizedBox(height: AppSpacing.xSmall),
-              Chip(
-                avatar: Icon(
-                  item.alreadyExists ? Icons.sync : Icons.add_circle_outline,
-                  size: 18,
-                ),
-                label: Text(
-                  (item.alreadyExists
-                          ? 'webuntis_lesson_update'
-                          : 'webuntis_lesson_create')
-                      .tr(),
-                ),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: item.alreadyExists
-                    ? Theme.of(context).colorScheme.surfaceContainerHighest
-                    : Theme.of(context).colorScheme.primaryContainer,
-                side: BorderSide.none,
-              ),
+              _ChangeChip(change: item.change),
             ],
           ),
           subtitle: Text(
             [
               MaterialLocalizations.of(context)
                   .formatFullDate(item.lesson.date),
-              'periods_short'.tr(namedArgs: {'periods': periods}),
+              if (periods.isNotEmpty)
+                'periods_short'.tr(namedArgs: {'periods': periods}),
               item.categoryName,
             ].join(' · '),
           ),
           controlAffinity: ListTileControlAffinity.leading,
         );
       },
+    );
+  }
+}
+
+/// Says what syncing a lesson will do to it.
+class _ChangeChip extends StatelessWidget {
+  const _ChangeChip({required this.change});
+
+  final WebUntisLessonChange change;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (icon, label, color) = switch (change) {
+      WebUntisLessonChange.create => (
+        Icons.add_circle_outline,
+        'webuntis_lesson_create',
+        colors.primaryContainer,
+      ),
+      WebUntisLessonChange.update => (
+        Icons.sync,
+        'webuntis_lesson_update',
+        colors.surfaceContainerHighest,
+      ),
+      WebUntisLessonChange.cancel => (
+        Icons.event_busy_outlined,
+        'mark_lesson_cancelled',
+        colors.errorContainer,
+      ),
+      WebUntisLessonChange.reinstate => (
+        Icons.event_available_outlined,
+        'lesson_takes_place',
+        colors.tertiaryContainer,
+      ),
+    };
+    return Chip(
+      avatar: Icon(icon, size: 18),
+      label: Text(label.tr()),
+      visualDensity: VisualDensity.compact,
+      backgroundColor: color,
+      side: BorderSide.none,
     );
   }
 }

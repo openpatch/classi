@@ -19,6 +19,11 @@ final _reviewsProvider = StreamProvider.autoDispose<List<LessonReview>>(
   (ref) => ref.watch(lessonReviewRepositoryProvider).watchAll(),
 );
 
+/// Every lesson marked as cancelled, across all groups.
+final cancelledLessonsProvider = Provider.autoDispose<Set<CancelledLesson>>(
+  (ref) => cancelledLessons(ref.watch(_reviewsProvider).value ?? const []),
+);
+
 final _reviewGroupsProvider = StreamProvider.autoDispose<List<Group>>(
   (ref) => ref
       .watch(groupRepositoryProvider)

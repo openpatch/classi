@@ -8,6 +8,8 @@ import '../../core/providers/app_providers.dart';
 import '../../shared/utils/grade_categories.dart';
 import '../groups/group_repository.dart';
 import '../lessons/lesson_support.dart';
+import '../reviews/lesson_review_repository.dart';
+import '../schedule/lesson_schedule.dart';
 import '../schedule/lesson_slot_repository.dart';
 import '../sessions/session_repository.dart';
 import '../attendance/attendance_repository.dart';
@@ -24,7 +26,24 @@ final webUntisLessonSyncProvider = Provider<WebUntisLessonSync>(
   ),
 );
 
+/// What syncing a lesson does to it in Classi.
+enum WebUntisLessonChange {
+  /// Classi has no such lesson yet.
+  create,
+
+  /// Classi has the lesson and takes over what the register says.
+  update,
+
+  /// WebUntis cancelled the lesson, so it is marked as cancelled here too.
+  cancel,
+
+  /// The lesson is marked as cancelled in Classi, but WebUntis has it as
+  /// taking place.
+  reinstate,
+}
+
 typedef WebUntisLessonImport = ({
+  WebUntisLessonChange change,
   int groupId,
   String groupName,
   WebUntisScheduledLesson lesson,
@@ -44,7 +63,12 @@ extension WebUntisLessonImportState on WebUntisLessonImport {
   bool get alreadyExists => existing != null;
 }
 
-typedef WebUntisLessonSyncResult = ({int added, int updated, int skipped});
+typedef WebUntisLessonSyncResult = ({
+  int added,
+  int updated,
+  int cancelled,
+  int skipped,
+});
 
 typedef WebUntisLessonPreview = ({
   List<WebUntisLessonImport> lessons,
@@ -58,7 +82,8 @@ class WebUntisLessonSync {
       _groups = GroupRepository(database),
       _slots = LessonSlotRepository(database),
       _sessions = SessionRepository(database),
-      _attendance = AttendanceRepository(database);
+      _attendance = AttendanceRepository(database),
+      _reviews = LessonReviewRepository(database);
 
   final WebUntisService _service;
   final AppDatabase _database;
@@ -66,6 +91,7 @@ class WebUntisLessonSync {
   final LessonSlotRepository _slots;
   final SessionRepository _sessions;
   final AttendanceRepository _attendance;
+  final LessonReviewRepository _reviews;
 
   Future<WebUntisLessonPreview> load({
     required DateTime start,
@@ -105,6 +131,12 @@ class WebUntisLessonSync {
           .putIfAbsent((session.groupId, session.date), () => [])
           .add(session);
     }
+    // (group, day, period) -> whether the lesson there is marked cancelled;
+    // `false` stands for a written review, so the lesson was held.
+    final reviews = {
+      for (final review in await _reviews.watchAll().first)
+        (review.groupId, review.date, review.periodStart): review.cancelled,
+    };
     var unmapped = 0;
     for (final entry in linked) {
       final resolved = timetable.lessonsFor(
@@ -128,10 +160,7 @@ class WebUntisLessonSync {
           for (final session
               in existingByGroupAndDate[(entry.group.id, lesson.date)] ??
                   const <Session>[])
-            if (session.periodStart == 0 ||
-                (session.periodStart <= lesson.periodEnd &&
-                    lesson.periodStart <= session.periodEnd))
-              session,
+            if (_overlaps(session, lesson)) session,
         ];
         if (matches.isNotEmpty) {
           for (final session in matches) {
@@ -143,6 +172,11 @@ class WebUntisLessonSync {
                     periodEnd: min(session.periodEnd, lesson.periodEnd),
                   );
             lessons.add((
+              change:
+                  reviews[(entry.group.id, lesson.date, session.periodStart)] ??
+                      false
+                  ? WebUntisLessonChange.reinstate
+                  : WebUntisLessonChange.update,
               groupId: entry.group.id,
               groupName: entry.group.name,
               lesson: overlap,
@@ -167,7 +201,14 @@ class WebUntisLessonSync {
                 .where((category) => category.id == slot?.categoryId)
                 .firstOrNull ??
             fallback;
+        final marked = [
+          for (var p = lesson.periodStart; p <= lesson.periodEnd; p++)
+            reviews[(entry.group.id, lesson.date, p)] ?? false,
+        ].contains(true);
         lessons.add((
+          change: marked
+              ? WebUntisLessonChange.reinstate
+              : WebUntisLessonChange.create,
           groupId: entry.group.id,
           groupName: entry.group.name,
           lesson: lesson,
@@ -176,6 +217,88 @@ class WebUntisLessonSync {
           existing: null,
           periods: timetable.periodsOf(link: entry.link, lesson: lesson),
         ));
+      }
+
+      WebUntisLessonImport cancellation(
+        WebUntisScheduledLesson lesson, {
+        Session? session,
+      }) => (
+        change: WebUntisLessonChange.cancel,
+        groupId: entry.group.id,
+        groupName: entry.group.name,
+        lesson: lesson,
+        categoryId: session?.categoryId ?? fallback.id,
+        categoryName: session?.categoryName ?? fallback.name,
+        existing: session,
+        periods: const [],
+      );
+
+      // Lessons in Classi that WebUntis cancelled. One the teacher already
+      // reviewed was held, whatever WebUntis says.
+      final seen = <(DateTime, int)>{};
+      for (final session in existing) {
+        if (session.groupId != entry.group.id) continue;
+        final lesson = (
+          date: normalizeLessonDate(session.date),
+          periodStart: session.periodStart,
+          periodEnd: max(session.periodStart, session.periodEnd),
+        );
+        // The same lesson can be recorded under several grade categories.
+        if (!seen.add((lesson.date, lesson.periodStart))) continue;
+        if (reviews.containsKey((
+          entry.group.id,
+          lesson.date,
+          lesson.periodStart,
+        ))) {
+          continue;
+        }
+        if (timetable.isCancelled(link: entry.link, lesson: lesson)) {
+          lessons.add(cancellation(lesson, session: session));
+        }
+      }
+
+      // Cancelled lessons nobody planned yet are marked as well, so that
+      // planning does not create them later on.
+      final drafts = slots.isNotEmpty
+          ? [for (final slot in slots) LessonSlotDraft.fromSlot(slot)]
+          : inferSlotsFromSessions(
+              await _sessions.sessionsForGroup(entry.group.id),
+            );
+      for (final block in timetable.cancelledLessonsFor(
+        link: entry.link,
+        start: start,
+        end: end,
+      )) {
+        final candidates = drafts.isEmpty
+            ? [block]
+            : [
+                for (final slot in drafts)
+                  if (slot.weekday == block.date.weekday &&
+                      slot.periodStart > 0 &&
+                      slot.periodStart <= block.periodEnd &&
+                      block.periodStart <= slot.periodEnd)
+                    (
+                      date: block.date,
+                      periodStart: slot.periodStart,
+                      periodEnd: slot.periodEnd,
+                    ),
+              ];
+        for (final lesson in candidates) {
+          final planned =
+              existingByGroupAndDate[(entry.group.id, lesson.date)] ??
+              const <Session>[];
+          if (planned.any((session) => _overlaps(session, lesson)) ||
+              reviews.containsKey((
+                entry.group.id,
+                lesson.date,
+                lesson.periodStart,
+              )) ||
+              !timetable.isCancelled(link: entry.link, lesson: lesson) ||
+              !seen.add((lesson.date, lesson.periodStart))) {
+            continue;
+          }
+          lessons.add(cancellation(lesson));
+        }
       }
     }
     lessons.sort((a, b) {
@@ -188,13 +311,92 @@ class WebUntisLessonSync {
     return (lessons: lessons, unmapped: unmapped, hasLinkedGroups: true);
   }
 
+  /// Whether [session] covers any of [lesson]'s periods; a whole-day record
+  /// covers every lesson of its day.
+  static bool _overlaps(Session session, WebUntisScheduledLesson lesson) =>
+      session.periodStart == 0 ||
+      (session.periodStart <= lesson.periodEnd &&
+          lesson.periodStart <= session.periodEnd);
+
+  /// Marks the group's lessons between [start] and [end] that WebUntis
+  /// cancelled and nobody planned yet, so that planning leaves them out.
+  /// Lessons already in Classi are left to the sync, where the teacher sees
+  /// them first. Does nothing without a connection or a linked group.
+  Future<void> markUnplannedCancellations({
+    required int groupId,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    if (await _service.connectionSettings() == null) return;
+    final preview = await load(start: start, end: end, groupId: groupId);
+    await _database.transaction(() async {
+      for (final item in preview.lessons) {
+        if (item.change == WebUntisLessonChange.cancel &&
+            item.existing == null) {
+          await _markCancelled(item);
+        }
+      }
+    });
+  }
+
+  /// Whether WebUntis has the group's lesson on [date] as cancelled. `false`
+  /// without a connection or a linked group.
+  Future<bool> isCancelled({
+    required int groupId,
+    required DateTime date,
+    required int periodStart,
+    required int periodEnd,
+  }) async {
+    if (await _service.connectionSettings() == null) return false;
+    final group = await _groups.watchGroup(groupId).first;
+    final link = group == null ? null : WebUntisGroupLink.ofGroup(group);
+    if (link == null) return false;
+    final timetable = await _service.loadTimetable(
+      start: date,
+      end: date,
+      link: link,
+    );
+    return timetable.isCancelled(
+      link: link,
+      lesson: (
+        date: normalizeLessonDate(date),
+        periodStart: periodStart,
+        periodEnd: max(periodStart, periodEnd),
+      ),
+    );
+  }
+
+  /// Marks [item] as cancelled; returns whether it was not marked before. A
+  /// review written meanwhile is kept, since marking would drop its answers.
+  Future<bool> _markCancelled(WebUntisLessonImport item) async {
+    final review = await _reviews.find(
+      groupId: item.groupId,
+      date: item.lesson.date,
+      periodStart: item.lesson.periodStart,
+    );
+    if (review != null) return false;
+    await _reviews.markCancelled(
+      groupId: item.groupId,
+      date: item.lesson.date,
+      periodStart: item.lesson.periodStart,
+    );
+    return true;
+  }
+
   /// Creates the new lessons among [lessons], then fills every lesson, new
   /// or existing, with what its WebUntis register says: the topic, when one
   /// was entered, and the attendance, once it was taken. Anything WebUntis
   /// has nothing for is left as it is.
+  ///
+  /// Lessons WebUntis cancelled are only marked as such: their topic, grades
+  /// and attendance stay, and the mark can be taken back.
   Future<WebUntisLessonSyncResult> importLessons(
-    List<WebUntisLessonImport> lessons,
+    List<WebUntisLessonImport> selected,
   ) async {
+    final lessons = [
+      for (final item in selected)
+        if (item.change != WebUntisLessonChange.cancel) item,
+    ];
     final toCreate = <int, List<WebUntisLessonImport>>{};
     for (final lesson in lessons) {
       if (lesson.existing == null) {
@@ -211,7 +413,25 @@ class WebUntisLessonSync {
 
     var added = 0;
     var updated = 0;
+    var cancelled = 0;
     await _database.transaction(() async {
+      for (final item in selected) {
+        switch (item.change) {
+          case WebUntisLessonChange.cancel:
+            if (await _markCancelled(item)) cancelled++;
+          case WebUntisLessonChange.reinstate:
+            final start = item.existing?.periodStart ?? item.lesson.periodStart;
+            await _reviews.clearCancelled(
+              groupId: item.groupId,
+              date: item.lesson.date,
+              periodStart: start,
+              periodEnd: item.existing == null ? item.lesson.periodEnd : start,
+            );
+          case WebUntisLessonChange.create || WebUntisLessonChange.update:
+            break;
+        }
+      }
+
       for (final entry in toCreate.entries) {
         added += await _sessions.planLessons(
           groupId: entry.key,
@@ -260,16 +480,21 @@ class WebUntisLessonSync {
           students,
         );
         // A lesson just created counts as added, whatever it was filled with.
-        if (changed) {
-          updated += items.where((item) => item.existing != null).length;
-        }
+        updated += items
+            .where(
+              (item) =>
+                  item.existing != null &&
+                  (changed || item.change == WebUntisLessonChange.reinstate),
+            )
+            .length;
       }
     });
     await _service.markSynced();
     return (
       added: added,
       updated: updated,
-      skipped: lessons.length - added - updated,
+      cancelled: cancelled,
+      skipped: selected.length - added - updated - cancelled,
     );
   }
 
@@ -290,12 +515,7 @@ class WebUntisLessonSync {
               ..orderBy([(t) => OrderingTerm.desc(t.periodStart)]))
             .get();
     return candidates
-        .where(
-          (session) =>
-              session.periodStart == 0 ||
-              (session.periodStart <= lesson.periodEnd &&
-                  lesson.periodStart <= session.periodEnd),
-        )
+        .where((session) => _overlaps(session, lesson))
         .firstOrNull;
   }
 

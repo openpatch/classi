@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:easy_localization/easy_localization.dart';
@@ -9,7 +10,12 @@ import '../../shared/theme/app_ui.dart';
 import '../../shared/utils/grade_categories.dart';
 import '../../shared/widgets/app_error_state.dart';
 import '../lessons/lesson_support.dart';
+import '../reviews/lesson_review.dart';
+import '../reviews/review_providers.dart';
 import '../sessions/session_form.dart';
+import '../webuntis/webuntis_lesson_sync.dart';
+import '../webuntis/webuntis_link.dart';
+import 'lesson_cancellation.dart';
 import 'lesson_schedule.dart';
 import 'lesson_schedule_editor_sheet.dart';
 import 'lesson_schedule_providers.dart';
@@ -51,16 +57,25 @@ Future<List<PlannedLesson>> upcomingSuggestions({
   final slots = saved.isNotEmpty
       ? [for (final slot in saved) LessonSlotDraft.fromSlot(slot)]
       : inferSlotsFromSessions(sessions);
-  if (slots.isEmpty) return const [];
-
-  return upcomingLessons(
+  return suggestLessons(
     slots,
-    from: suggestionAnchor(
-      plannedDates: [for (final session in sessions) session.date],
-      today: DateTime.now(),
-    ),
-    weeks: suggestionCount,
-  ).take(suggestionCount).toList();
+    plannedDates: [for (final session in sessions) session.date],
+    cancelled: await _cancelledLessons(ref, groupId),
+    today: DateTime.now(),
+    count: suggestionCount,
+  );
+}
+
+/// Day and first period of the group's lessons marked as cancelled.
+Future<Set<(DateTime, int)>> _cancelledLessons(
+  WidgetRef ref,
+  int groupId,
+) async {
+  final reviews = await ref
+      .read(lessonReviewRepositoryProvider)
+      .watchAll()
+      .first;
+  return cancelledOfGroup(cancelledLessons(reviews), groupId);
 }
 
 /// Opens the session form for the next lesson the schedule calls for, with
@@ -101,6 +116,26 @@ Future<void> planNextLesson({
           periodStart: result.periodStart,
           periodEnd: result.periodEnd,
         );
+    // Planning a cancelled lesson on purpose means it takes place after all.
+    await ref
+        .read(lessonReviewRepositoryProvider)
+        .clearCancelled(
+          groupId: groupId,
+          date: result.date,
+          periodStart: result.periodStart,
+        );
+    if (context.mounted) {
+      unawaited(
+        checkPlannedLessonInWebUntis(
+          context: context,
+          ref: ref,
+          groupId: groupId,
+          date: result.date,
+          periodStart: result.periodStart,
+          periodEnd: result.periodEnd,
+        ),
+      );
+    }
   } catch (e, st) {
     developer.log(
       'Failed to plan lesson',
@@ -175,7 +210,8 @@ Future<void> editLessonSchedule({
 typedef PlanningRange = ({String label, DateTime start, DateTime end});
 
 /// Lets the teacher pick a range and creates every lesson the schedule calls
-/// for in it. Lessons that already exist are left untouched.
+/// for in it. Lessons that already exist are left untouched, and cancelled
+/// ones are left out; for a linked group WebUntis is asked for those first.
 Future<void> fillTermWithLessons({
   required BuildContext context,
   required WidgetRef ref,
@@ -196,14 +232,27 @@ Future<void> fillTermWithLessons({
   final range = await _pickRange(context: context, ranges: ranges);
   if (range == null || !context.mounted) return;
 
-  final lessons = lessonsInRange(slots, start: range.start, end: range.end);
-  if (lessons.isEmpty) {
+  final scheduled = lessonsInRange(slots, start: range.start, end: range.end);
+  if (scheduled.isEmpty) {
     showErrorSnackBar(context, 'no_lessons_in_range'.tr());
     return;
   }
 
+  final checked = await _markWebUntisCancellations(
+    context: context,
+    ref: ref,
+    groupId: groupId,
+    range: range,
+  );
+  if (!context.mounted) return;
+
   final categoryNames = {for (final c in categories) c.id: c.name};
   try {
+    final lessons = withoutCancelled(
+      scheduled,
+      await _cancelledLessons(ref, groupId),
+    );
+    final leftOut = scheduled.length - lessons.length;
     final created = await ref
         .read(sessionRepositoryProvider)
         .planLessons(
@@ -229,7 +278,16 @@ Future<void> fillTermWithLessons({
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('lessons_planned'.tr(namedArgs: {'count': '$created'})),
+          content: Text(
+            [
+              'lessons_planned'.tr(namedArgs: {'count': '$created'}),
+              if (leftOut > 0)
+                'lessons_left_out_cancelled'.tr(
+                  namedArgs: {'count': '$leftOut'},
+                ),
+              if (!checked) 'webuntis_cancelled_check_failed'.tr(),
+            ].join('\n'),
+          ),
         ),
       );
     }
@@ -249,6 +307,73 @@ Future<void> fillTermWithLessons({
         stackTrace: st,
       );
     }
+  }
+}
+
+/// Marks the lessons WebUntis cancelled in [range], so that filling the term
+/// leaves them out. Returns `false` when WebUntis could not be asked, which
+/// must not keep the teacher from planning. Groups without a link and
+/// libraries without a connection have nothing to check.
+Future<bool> _markWebUntisCancellations({
+  required BuildContext context,
+  required WidgetRef ref,
+  required int groupId,
+  required PlanningRange range,
+}) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final sync = ref.read(webUntisLessonSyncProvider);
+  final settings = await ref.read(webUntisServiceProvider).connectionSettings();
+  final group = await ref
+      .read(groupRepositoryProvider)
+      .watchGroup(groupId)
+      .first;
+  if (settings == null ||
+      group == null ||
+      WebUntisGroupLink.ofGroup(group) == null ||
+      !context.mounted) {
+    return true;
+  }
+
+  final progress = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          children: [
+            const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 3),
+            ),
+            const SizedBox(width: AppSpacing.large),
+            Expanded(child: Text('webuntis_cancelled_checking'.tr())),
+          ],
+        ),
+      ),
+    ),
+  );
+  unawaited(navigator.push(progress));
+  try {
+    await sync
+        .markUnplannedCancellations(
+          groupId: groupId,
+          start: range.start,
+          end: range.end,
+        )
+        .timeout(const Duration(seconds: 30));
+    return true;
+  } catch (e, st) {
+    developer.log(
+      'Failed to check WebUntis for cancelled lessons',
+      name: 'classi.lesson_planning',
+      level: 1000,
+      error: e,
+      stackTrace: st,
+    );
+    return false;
+  } finally {
+    if (progress.isActive) navigator.removeRoute(progress);
   }
 }
 

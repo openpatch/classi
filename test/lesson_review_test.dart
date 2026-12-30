@@ -105,6 +105,43 @@ void main() {
     });
   });
 
+  test('a cancelled mark does not start the reviews and can go', () async {
+    final reviews = LessonReviewRepository(db);
+    final date = DateTime(2027, 1, 11);
+    await reviews.markCancelled(groupId: groupId, date: date, periodStart: 1);
+    final now = DateTime(2099, 1, 20);
+    final all = await reviews.watchAll().first;
+    expect(reviewsStart(all, now), DateTime(2099, 1, 13));
+    expect(cancelledLessons(all), {(groupId, date, 1)});
+
+    await reviews.save(
+      groupId: groupId,
+      date: date,
+      periodStart: 3,
+      rating: LessonRating.good,
+      progress: LessonProgress.done,
+    );
+    for (final period in [1, 3]) {
+      await reviews.clearCancelled(
+        groupId: groupId,
+        date: date,
+        periodStart: period,
+      );
+    }
+    expect((await reviews.watchAll().first).single.periodStart, 3);
+  });
+
+  test('a cancelled day covers its lessons until one takes place', () async {
+    final reviews = LessonReviewRepository(db);
+    final date = DateTime(2027, 1, 11);
+    await hold(date, 1);
+    await reviews.markCancelled(groupId: groupId, date: date, periodStart: 0);
+    expect(await open(DateTime(2027, 1, 12)), isEmpty);
+    await reviews.clearCancelled(groupId: groupId, date: date, periodStart: 1);
+    expect(await reviews.watchAll().first, isEmpty);
+    expect(await open(DateTime(2027, 1, 12)), hasLength(1));
+  });
+
   test('saving again replaces the review, cancelling drops answers', () async {
     final reviews = LessonReviewRepository(db);
     final date = DateTime(2027, 1, 12);

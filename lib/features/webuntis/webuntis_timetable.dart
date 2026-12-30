@@ -60,6 +60,70 @@ class WebUntisTimetable {
       ]);
     }
 
+    return (lessons: _blocks(byDate), unmapped: unmapped);
+  }
+
+  /// The blocks of a group's lessons that WebUntis cancelled, joined like
+  /// those of [lessonsFor]. A period that is still held some other way, such
+  /// as by a replacement lesson of the same group, is not among them.
+  List<WebUntisScheduledLesson> cancelledLessonsFor({
+    required WebUntisGroupLink link,
+    required DateTime start,
+    required DateTime end,
+  }) {
+    final from = normalizeLessonDate(start);
+    final to = normalizeLessonDate(end);
+    final byDate = <DateTime, Set<int>>{};
+    for (final period in periods) {
+      if (!period.cancelled || !link.includes(period)) continue;
+      final date = normalizeLessonDate(period.startDateTime);
+      if (date.isBefore(from) || date.isAfter(to)) continue;
+      final span = _span(period);
+      if (span == null) continue;
+      for (var number = span.first; number <= span.last; number++) {
+        if (isCancelled(
+          link: link,
+          lesson: (date: date, periodStart: number, periodEnd: number),
+        )) {
+          byDate.putIfAbsent(date, () => {}).add(number);
+        }
+      }
+    }
+    return _blocks(byDate);
+  }
+
+  /// Whether WebUntis cancelled [lesson] entirely: it has lessons for the
+  /// group there and none of them is held. A lesson WebUntis does not know at
+  /// all is not cancelled, and neither is one on a day where a held lesson
+  /// could not be matched to the bell times. A [lesson] without periods
+  /// stands for the whole day.
+  bool isCancelled({
+    required WebUntisGroupLink link,
+    required WebUntisScheduledLesson lesson,
+  }) {
+    final date = normalizeLessonDate(lesson.date);
+    var cancelled = false;
+    for (final period in periods) {
+      if (!link.includes(period) ||
+          normalizeLessonDate(period.startDateTime) != date) {
+        continue;
+      }
+      final span = _span(period);
+      if (span == null) {
+        if (!period.cancelled) return false;
+        if (lesson.periodStart > 0) continue;
+      } else if (lesson.periodStart > 0 &&
+          (span.first > lesson.periodEnd || span.last < lesson.periodStart)) {
+        continue;
+      }
+      if (!period.cancelled) return false;
+      cancelled = true;
+    }
+    return cancelled;
+  }
+
+  /// Joins adjacent period numbers of each day into lessons, in order.
+  static List<WebUntisScheduledLesson> _blocks(Map<DateTime, Set<int>> byDate) {
     final lessons = <WebUntisScheduledLesson>[];
     final dates = byDate.keys.toList()..sort();
     for (final date in dates) {
@@ -76,7 +140,7 @@ class WebUntisTimetable {
       }
       lessons.add((date: date, periodStart: first, periodEnd: last));
     }
-    return (lessons: lessons, unmapped: unmapped);
+    return lessons;
   }
 
   /// The periods of [link] that make up [lesson], in time order: those on its

@@ -239,6 +239,7 @@ void main() {
     ({WebUntisService service, List<Map<String, dynamic>> calls}) buildService({
       List<Map<String, dynamic>> absences = const [],
       bool teacher = true,
+      Set<int> cancelled = const {},
     }) {
       final calls = <Map<String, dynamic>>[];
       settings = _FakeSettingsService();
@@ -252,6 +253,7 @@ void main() {
         Map<String, dynamic> period(int id, int minutesAfterStart) => {
           'id': id,
           'lessonId': 50,
+          'is': [cancelled.contains(id) ? 'CANCELLED' : 'REGULAR'],
           'startDateTime':
               '2026-09-25T${(8 + minutesAfterStart ~/ 60).toString().padLeft(2, '0')}:${(minutesAfterStart % 60).toString().padLeft(2, '0')}Z',
           'endDateTime':
@@ -337,6 +339,23 @@ void main() {
         (start: 480, end: 525),
         (start: 530, end: 575),
       ]);
+    });
+
+    test('tells a cancelled lesson from one that never existed', () async {
+      Future<WebUntisLessonDay> read(int start, int end, {int klasse = 11}) =>
+          buildService(cancelled: {1}).service.loadLessonDay(
+            link: WebUntisGroupLink.klasse(klasse),
+            date: DateTime(2026, 9, 25),
+            periods: (start: start, end: end),
+          );
+
+      final gone = await read(1, 1);
+      expect(gone.cancelled, isTrue);
+      expect(gone.lessonCount, 0);
+      final half = await read(1, 2);
+      expect(half.cancelled, isFalse);
+      expect(half.lessons.map((l) => l.id), [2]);
+      expect((await read(1, 1, klasse: 99)).cancelled, isFalse);
     });
 
     test('reading never writes to WebUntis', () async {

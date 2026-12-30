@@ -231,6 +231,25 @@ void main() {
       expect(next.periodStart, 3);
     });
 
+    test('cancelled lessons are skipped and the list stays full', () {
+      final next = suggestLessons(
+        slots,
+        plannedDates: [DateTime(2026, 8, 24)],
+        cancelled: {
+          (DateTime(2026, 8, 28), 3),
+          (DateTime(2026, 8, 31), 0),
+          // Another lesson of that day does not keep this one out.
+          (DateTime(2026, 9, 4), 1),
+        },
+        today: DateTime(2026, 8, 21),
+        count: 2,
+      );
+      expect(
+        [for (final lesson in next) lesson.date],
+        [DateTime(2026, 9, 4), DateTime(2026, 9, 7)],
+      );
+    });
+
     test('a group with nothing planned starts from today', () {
       final anchor = suggestionAnchor(
         plannedDates: const [],
