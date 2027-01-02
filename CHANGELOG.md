@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.41.0] - 2027-01-02
+
+### Features
+
+- *(ui)* Use the desktop width and tidy the phone layout
+- *(webuntis)* Recognise cancelled lessons in sync and planning
+- *(annotations)* Redesign the whiteboard tools for smartboards
+- *(exams)* Mark students who do not write an exam
+
+
 ## [1.40.0] - 2026-12-29
 
 ### Bug Fixes

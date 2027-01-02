@@ -83,6 +83,16 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.41.0" date="2027-01-02">
+      <description>
+        <ul>
+          <li>Use the desktop width and tidy the phone layout</li>
+          <li>Recognise cancelled lessons in sync and planning</li>
+          <li>Redesign the whiteboard tools for smartboards</li>
+          <li>Mark students who do not write an exam</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.40.0" date="2026-12-29">
       <description>
         <ul>
