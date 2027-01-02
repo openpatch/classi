@@ -3,5 +3,6 @@ Features
 - Use the desktop width and tidy the phone layout
 - Recognise cancelled lessons in sync and planning
 - Redesign the whiteboard tools for smartboards
+- Mark students who do not write an exam
 
 
