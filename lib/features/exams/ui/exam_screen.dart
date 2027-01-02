@@ -402,7 +402,7 @@ class StudentRow {
     participant = snapshot.participants[student.id];
     status = statusOf(
       result: result,
-      attendance: participant?.status ?? 'present',
+      attendance: ExamAttendance.parse(participant?.status),
       hasOverride: participant?.gradeOverride != null,
       hasScores: scores.isNotEmpty,
     );
@@ -414,8 +414,12 @@ class StudentRow {
   late final ExamParticipant? participant;
   late final ExamStudentStatus status;
 
-  bool get present =>
-      status != ExamStudentStatus.absent && status != ExamStudentStatus.excused;
+  bool get present => switch (status) {
+    ExamStudentStatus.absent ||
+    ExamStudentStatus.excused ||
+    ExamStudentStatus.notWriting => false,
+    _ => true,
+  };
 
   /// The grade that counts: override, else the grade of a complete result.
   String? get finalGrade =>
@@ -641,26 +645,20 @@ Future<void> showParticipantDialog(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<ExamAttendance>(
-                segments: [
-                  ButtonSegment(
-                    value: ExamAttendance.present,
-                    label: Text('exam_present'.tr()),
-                  ),
-                  ButtonSegment(
-                    value: ExamAttendance.absent,
-                    label: Text('exam_status_absent'.tr()),
-                  ),
-                  ButtonSegment(
-                    value: ExamAttendance.excused,
-                    label: Text('exam_status_excused'.tr()),
-                  ),
+              Wrap(
+                spacing: AppSpacing.small,
+                runSpacing: AppSpacing.xSmall,
+                children: [
+                  for (final value in ExamAttendance.values)
+                    ChoiceChip(
+                      label: Text(labelForAttendance(value)),
+                      selected: attendance == value,
+                      onSelected: (_) => setState(() => attendance = value),
+                    ),
                 ],
-                selected: {attendance},
-                onSelectionChanged: (value) =>
-                    setState(() => attendance = value.single),
               ),
-              if (attendance != ExamAttendance.present)
+              if (attendance == ExamAttendance.absent ||
+                  attendance == ExamAttendance.excused)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('variant_pending'.tr()),

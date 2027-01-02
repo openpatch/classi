@@ -21,6 +21,7 @@ class _RecordingRepository extends ExamRepository {
   _RecordingRepository() : super(AppDatabase.test(NativeDatabase.memory()));
 
   final saved = <(int expectation, int student, double? points)>[];
+  final participations = <(int exam, int student, ExamAttendance attendance)>[];
 
   @override
   Future<void> setScore({
@@ -30,6 +31,19 @@ class _RecordingRepository extends ExamRepository {
     required double? points,
   }) async {
     saved.add((expectationId, studentId, points));
+  }
+
+  @override
+  Future<void> setParticipant({
+    required int examId,
+    required int studentId,
+    ExamAttendance attendance = ExamAttendance.present,
+    String? gradeOverride,
+    String? overrideReason,
+    String? note,
+    bool makeupPending = false,
+  }) async {
+    participations.add((examId, studentId, attendance));
   }
 }
 
@@ -155,5 +169,42 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.chevron_left),
     );
     expect(previous.onPressed, isNull, reason: 'Ada is the first student');
+  });
+
+  testWidgets('the participation dialog can mark a student as not writing', (
+    tester,
+  ) async {
+    wideView(tester);
+    final repository = _RecordingRepository();
+    await tester.pumpWidget(
+      app(const ExamStudentScreen(groupId: 1, examId: 5, studentId: 1), [
+        examRepositoryProvider.overrideWithValue(repository),
+        examSnapshotProvider(5).overrideWithValue(AsyncData(snapshot)),
+        groupProvider(1).overrideWith((ref) => Stream.value(group)),
+        groupStudentsProvider(1)
+            .overrideWith((ref) => Stream.value([ada, grace])),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.how_to_reg_outlined));
+    await tester.pumpAndSettle();
+
+    for (final label in ['Present', 'Absent', 'Excused', 'Not writing']) {
+      expect(find.widgetWithText(ChoiceChip, label), findsOneWidget);
+    }
+
+    // A make-up only makes sense for absent or excused students.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Absent'));
+    await tester.pump();
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Not writing'));
+    await tester.pump();
+    expect(find.byType(CheckboxListTile), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.participations.single, (5, 1, ExamAttendance.notWriting));
   });
 }

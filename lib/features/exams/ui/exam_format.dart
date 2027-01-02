@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../shared/utils/formatting.dart';
+import '../data/exam_repository.dart';
 import '../domain/exam_calculator.dart';
 import '../domain/exam_structure.dart';
 
@@ -91,17 +92,23 @@ enum ExamStudentStatus {
   notStarted,
   absent,
   excused,
+
+  /// The student does not write this exam at all.
+  notWriting,
   overridden,
 }
 
 ExamStudentStatus statusOf({
   required StudentExamResult result,
-  required String attendance,
+  required ExamAttendance attendance,
   required bool hasOverride,
   required bool hasScores,
 }) {
-  if (attendance == 'absent') return ExamStudentStatus.absent;
-  if (attendance == 'excused') return ExamStudentStatus.excused;
+  if (attendance == ExamAttendance.absent) return ExamStudentStatus.absent;
+  if (attendance == ExamAttendance.excused) return ExamStudentStatus.excused;
+  if (attendance == ExamAttendance.notWriting) {
+    return ExamStudentStatus.notWriting;
+  }
   if (hasOverride) return ExamStudentStatus.overridden;
   if (result.complete) return ExamStudentStatus.complete;
   return hasScores
@@ -115,6 +122,7 @@ IconData iconForStatus(ExamStudentStatus status) => switch (status) {
   ExamStudentStatus.notStarted => Icons.radio_button_unchecked,
   ExamStudentStatus.absent => Icons.person_off_outlined,
   ExamStudentStatus.excused => Icons.event_busy_outlined,
+  ExamStudentStatus.notWriting => Icons.edit_off_outlined,
   ExamStudentStatus.overridden => Icons.gavel_outlined,
 };
 
@@ -124,5 +132,14 @@ String labelForStatus(ExamStudentStatus status) => switch (status) {
   ExamStudentStatus.notStarted => 'exam_status_not_started'.tr(),
   ExamStudentStatus.absent => 'exam_status_absent'.tr(),
   ExamStudentStatus.excused => 'exam_status_excused'.tr(),
+  ExamStudentStatus.notWriting => 'exam_status_not_writing'.tr(),
   ExamStudentStatus.overridden => 'exam_status_overridden'.tr(),
+};
+
+/// Label of an attendance status, e.g. in variant descriptions.
+String labelForAttendance(ExamAttendance attendance) => switch (attendance) {
+  ExamAttendance.present => 'exam_present'.tr(),
+  ExamAttendance.absent => 'exam_status_absent'.tr(),
+  ExamAttendance.excused => 'exam_status_excused'.tr(),
+  ExamAttendance.notWriting => 'exam_status_not_writing'.tr(),
 };

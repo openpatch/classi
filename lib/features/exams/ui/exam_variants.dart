@@ -17,7 +17,7 @@ String variantDescription(BuildContext context, ExamPapers papers, int id) {
     '${_name(active)} · ${date.format(active.exam.date)}',
     for (final paper in papers.all)
       if (paper != active && paper.attendanceOf(id) != ExamAttendance.present)
-        '${_name(paper)} · ${(paper.attendanceOf(id) == ExamAttendance.excused ? "exam_status_excused" : "exam_status_absent").tr()}',
+        '${_name(paper)} · ${labelForAttendance(paper.attendanceOf(id))}',
   ].join(' · ');
 }
 

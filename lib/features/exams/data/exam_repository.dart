@@ -12,11 +12,16 @@ import '../domain/grade_scheme.dart';
 enum ExamAttendance {
   present,
   absent,
-  excused;
+  excused,
+
+  /// The student does not write this exam at all; in the Oberstufe students
+  /// can choose against written exams. Gets no grade and no point entry.
+  notWriting;
 
   static ExamAttendance parse(String? raw) => switch (raw) {
     'absent' => ExamAttendance.absent,
     'excused' => ExamAttendance.excused,
+    'notWriting' => ExamAttendance.notWriting,
     _ => ExamAttendance.present,
   };
 }
@@ -193,20 +198,71 @@ class ExamRepository {
     ExamStructureMeta meta = const ExamStructureMeta(),
     String source = 'manual',
   }) {
-    return _db
-        .into(_db.examsTable)
-        .insert(
-          ExamsTableCompanion.insert(
-            groupId: groupId,
-            title: title.trim(),
-            date: _dateOnly(date),
-            categoryId: categoryId,
-            categoryName: categoryName,
-            source: Value(source),
-            gradeSchemeJson: scheme.encode(),
-            structureJson: Value(meta.encode()),
-          ),
-        );
+    return _db.transaction(() async {
+      // Read the previous exam before inserting, so the new exam cannot
+      // become its own template.
+      final previous = await _latestExam(groupId);
+      final id = await _db
+          .into(_db.examsTable)
+          .insert(
+            ExamsTableCompanion.insert(
+              groupId: groupId,
+              title: title.trim(),
+              date: _dateOnly(date),
+              categoryId: categoryId,
+              categoryName: categoryName,
+              source: Value(source),
+              gradeSchemeJson: scheme.encode(),
+              structureJson: Value(meta.encode()),
+            ),
+          );
+      if (previous != null) {
+        await _inheritNotWriting(previous.id, examId: id, groupId: groupId);
+      }
+      return id;
+    });
+  }
+
+  /// The group's most recent exam, the one listed first in the exam list.
+  Future<Exam?> _latestExam(int groupId) {
+    return (_db.select(_db.examsTable)
+          ..where((t) => t.groupId.equals(groupId) & t.parentExamId.isNull())
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.date),
+            (t) => OrderingTerm.desc(t.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Carries the not-writing markings of the previous exam over to the new
+  /// one. In the Oberstufe students opt out of written exams for a whole
+  /// course, not per exam. Only the marking itself is copied, not attendance,
+  /// notes or grades, and only for students still in the group.
+  Future<void> _inheritNotWriting(
+    int sourceId, {
+    required int examId,
+    required int groupId,
+  }) async {
+    final members = await (_db.select(
+      _db.studentsTable,
+    )..where((t) => t.groupId.equals(groupId))).get();
+    final memberIds = {for (final s in members) s.id};
+    for (final p in await getParticipants(sourceId)) {
+      if (p.status != ExamAttendance.notWriting.name ||
+          !memberIds.contains(p.studentId)) {
+        continue;
+      }
+      await _db
+          .into(_db.examParticipantsTable)
+          .insert(
+            ExamParticipantsTableCompanion.insert(
+              examId: examId,
+              studentId: p.studentId,
+              status: Value(ExamAttendance.notWriting.name),
+            ),
+          );
+    }
   }
 
   Stream<List<Exam>> watchVariants(int rootId) =>
@@ -574,7 +630,9 @@ class ExamRepository {
       final companion = ExamParticipantsTableCompanion(
         status: Value(attendance.name),
         makeupPending: Value(
-          makeupPending && attendance != ExamAttendance.present,
+          makeupPending &&
+              (attendance == ExamAttendance.absent ||
+                  attendance == ExamAttendance.excused),
         ),
         gradeOverride: Value(override),
         overrideReason: Value(override == null ? null : overrideReason?.trim()),
@@ -672,7 +730,7 @@ class ExamRepository {
   /// Brings the grade entries owned by the exam in line with the scores.
   ///
   /// Present students with complete scores get the computed grade (or their
-  /// override); absent, excused and incomplete students get none.
+  /// override); absent, excused, not-writing and incomplete students get none.
   Future<void> syncGradeEntries(int examId, {Iterable<int>? studentIds}) async {
     final snapshot = await loadSnapshot(examId);
     if (snapshot == null) return;

@@ -243,6 +243,118 @@ void main() {
     expect(await gradeEntries(), isEmpty);
   });
 
+  test('parses every attendance status', () {
+    expect(ExamAttendance.parse('present'), ExamAttendance.present);
+    expect(ExamAttendance.parse('absent'), ExamAttendance.absent);
+    expect(ExamAttendance.parse('excused'), ExamAttendance.excused);
+    expect(ExamAttendance.parse('notWriting'), ExamAttendance.notWriting);
+    expect(ExamAttendance.parse(null), ExamAttendance.present);
+    expect(ExamAttendance.parse('something else'), ExamAttendance.present);
+  });
+
+  test('not-writing students get no grade and no make-up flag', () async {
+    final examId = await createExam();
+    final a = await exams.addExpectation(examId, item('1', 10));
+    await exams.setScore(
+      examId: examId,
+      expectationId: a,
+      studentId: grace,
+      points: 10,
+    );
+    expect((await gradeEntries()).single.studentId, grace);
+
+    await exams.setParticipant(
+      examId: examId,
+      studentId: grace,
+      attendance: ExamAttendance.notWriting,
+      makeupPending: true,
+    );
+    expect(await gradeEntries(), isEmpty);
+    final participant = (await exams.getParticipants(examId)).single;
+    expect(participant.status, ExamAttendance.notWriting.name);
+    expect(participant.makeupPending, isFalse);
+
+    await exams.setParticipant(examId: examId, studentId: grace);
+    expect((await gradeEntries()).single.studentId, grace);
+  });
+
+  test(
+    'the next exam inherits not-writing markings from the last exam',
+    () async {
+      final first = await createExam();
+      await exams.setParticipant(
+        examId: first,
+        studentId: grace,
+        attendance: ExamAttendance.notWriting,
+        note: 'opted out',
+      );
+      await exams.setParticipant(
+        examId: first,
+        studentId: ada,
+        attendance: ExamAttendance.excused,
+      );
+
+      Future<int> nextExam(String title, DateTime date) => exams.createExam(
+        groupId: groupId,
+        title: title,
+        date: date,
+        categoryId: 'klassenarbeit',
+        categoryName: 'Klassenarbeit',
+        scheme: _scheme,
+      );
+
+      final second = await nextExam('Klassenarbeit 2', DateTime(2026, 11, 10));
+      final inherited = await exams.getParticipants(second);
+      expect(inherited, hasLength(1));
+      expect(inherited.single.studentId, grace);
+      expect(inherited.single.status, ExamAttendance.notWriting.name);
+      expect(
+        inherited.single.note,
+        isNull,
+        reason: 'only the status carries over',
+      );
+      expect(await exams.getParticipants(first), hasLength(2));
+
+      // The newest exam is the template: markings changed there win.
+      await exams.setParticipant(examId: second, studentId: grace);
+      await exams.setParticipant(
+        examId: second,
+        studentId: ada,
+        attendance: ExamAttendance.notWriting,
+      );
+      final third = await nextExam('Klassenarbeit 3', DateTime(2026, 11, 17));
+      final propagated = await exams.getParticipants(third);
+      expect(propagated, hasLength(1));
+      expect(propagated.single.studentId, ada);
+    },
+  );
+
+  test('markings of students outside the group are not inherited', () async {
+    final otherGroup = await GroupRepository(database)
+        .createGroup(name: '9b', gradeScale: defaultGradeScaleEntries);
+    final outsider = await StudentRepository(database).addStudent(
+      groupId: otherGroup,
+      firstName: 'Edsger',
+      lastName: 'Dijkstra',
+    );
+    final first = await createExam();
+    await exams.setParticipant(
+      examId: first,
+      studentId: outsider,
+      attendance: ExamAttendance.notWriting,
+    );
+
+    final second = await exams.createExam(
+      groupId: groupId,
+      title: 'Klassenarbeit 2',
+      date: DateTime(2026, 11, 10),
+      categoryId: 'klassenarbeit',
+      categoryName: 'Klassenarbeit',
+      scheme: _scheme,
+    );
+    expect(await exams.getParticipants(second), isEmpty);
+  });
+
   test('points outside 0..max are rejected', () async {
     final examId = await createExam();
     final a = await exams.addExpectation(examId, item('1', 2));
